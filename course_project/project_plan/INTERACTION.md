@@ -129,6 +129,9 @@ mode and works by it:
   the setting, not as a point in its automation, and it may overwrite automation already there (a part parked while
   playing is parked from bar 1). Automation the producer asks for ("add motion") is still automation. Parked parts are
   still never deleted.
+  Changes happen as soon as possible, not scheduled for a bar (the producer, 2026-12-03, session bd682b90: "in compose
+  mode changes should happen as soon as possible. they should not be scheduled"); automation over the loop is written
+  into its lane at once, not as moves that wait for their bars.
 - **Perform.** Keep it smooth and lose nothing: changes glide and parts fade, the producer's hand moves are
   recorded, a setting whose automation would be switched off is left alone, and with the loop off, bars already
   played are the producer's take. This is today's behaviour while playing.
