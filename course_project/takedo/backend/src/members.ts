@@ -49,7 +49,7 @@ const barOf = (pos: string): number => Number(pos.split(".")[0])
 // as a whole, keeping its spacing ("mute at the next bar, back two bars later"). Not in a loop, where a passed bar
 // comes round again. Returns the bars it slid by.
 const slide = (steps: Step[], now: Snapshot): number => {
-    if (now.playback.loop.on || !now.playback.playing) {return 0}
+    if (now.playback.loop.on || !now.playback.playing || now.playback.mode === "compose") {return 0}
     // Anchored bars count bars of playing from the message (the page lands a late one on the next bar line).
     const bars = steps.flatMap(step => step.when.at === "bar" && step.when.from === undefined ? [step.when.bar] : [])
     if (bars.length === 0) {return 0}

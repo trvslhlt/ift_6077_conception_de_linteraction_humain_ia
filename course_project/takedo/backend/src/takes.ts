@@ -121,7 +121,7 @@ export const recallOf = (take: Snapshot, now: Snapshot, scope: Scope = everythin
     // A value with an automation lane can be recalled in a loop-off jam, where the page writes the change into the lane
     // where it lands; with the loop on (or stopped) the lane would override a set, and the page refuses it (2026-11-25:
     // every agent change in a loop-off jam is a lane, so a trap dial skipped every level and mute after its first move).
-    const timeline = now.playback.playing && !now.playback.loop.on
+    const timeline = now.playback.playing && !now.playback.loop.on && now.playback.mode !== "compose"
     const laned = (lanes: ReadonlyArray<string>, ref: string): boolean => !timeline && lanes.includes(ref)
     // A mute is a switch, not a number: brought back only when no other direction changed it too.
     const mutes = (ref: string) => scope.owns(`value ${ref}.mix.mute`) && !scope.shared(`value ${ref}.mix.mute`)

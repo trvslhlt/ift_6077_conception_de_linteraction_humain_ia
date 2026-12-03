@@ -52,7 +52,7 @@ export type Track = {
 // position: the playhead in pulses. played: pulses played since the page began following this project, counting each
 // pass of the loop; with position, an anchor that bars of playing can be counted from (When's from).
 export type Playback = { playing: boolean, pos: string, bar: number, loop: { on: boolean, from: string, to: string },
-    position: number, played: number }
+    position: number, played: number, mode?: SessionMode }       // mode: the session's, once the producer picked it
 export type Snapshot = {
     // seq: the adapter's change counter this snapshot reflects. revision: counts every update to the project, including
     // kinds not yet reported as changes (tracks, regions, notes), so "has anything changed since" can be answered.

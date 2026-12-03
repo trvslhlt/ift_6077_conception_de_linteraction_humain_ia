@@ -9,6 +9,7 @@ import {performStep, projectFor} from "./members.ts"
 import {type AgentState, Kinds, type Kind} from "./notebook.ts"
 import {asChatLine, Inbox, replyProblem} from "./utility.ts"
 import {Styles} from "./mixProfiles.ts"
+import {modeBrief} from "./knowledge.ts"
 import {genresIn} from "./soundStyles.ts"
 import {ruleLine} from "./restyle.ts"
 import {MaxControls, MaxTotalControls, memberActor, type MemberName, MemberNames, Members} from "./team.ts"
@@ -225,6 +226,7 @@ export class Captain {
             ...(this.#unheard.length > 0 ? {since_you_last_heard: this.#unheard.splice(0)} : {}),
             [turn.kind]: turn.text,
             ...(voice !== this.agent ? {reply_as: voice.replace("agent:", "")} : {}),
+            ...(modeBrief(snapshot) !== undefined ? {mode: modeBrief(snapshot)} : {}),
             ...(hand.length > 0 ? {producer_changed: hand} : {}),
             ...(outstanding.length > 0 ? {coming_steps: outstanding.map(({direction, steps}) => ({for: direction?.text ?? "?",
                 steps: steps.map(step => `${step.id.slice(0, 8)}: ${step.says} (${step.job !== undefined ? `${step.job}'s, ` : ""}bar ${step.bar}, ${step.state === "staged" ? "being planned" : "waiting"})`)}))} : {}),

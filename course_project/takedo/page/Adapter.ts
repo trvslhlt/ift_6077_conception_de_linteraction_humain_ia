@@ -13,7 +13,7 @@ import {AudioSendRouting, AudioUnitType, IconSymbol} from "@opendaw/studio-enums
 import {EffectFactories, type EffectFactory, type Project, RegionClipResolver, StudioPreferences} from "@opendaw/studio-core"
 import type {
     Actor, AddEffectPlan, Apply, BackendToPage, Change, Content, Detail, Device, FailReason, Note, ParamState, Playback, Region,
-    ModulatePlan, RemoveEffectPlan, ScriptPlan, SendPlan, Snapshot, Status, Track
+    ModulatePlan, RemoveEffectPlan, ScriptPlan, SendPlan, SessionMode, Snapshot, Status, Track
 } from "@/takedo_shared/protocol"
 import {numeric, primitives} from "./Catalog"
 import {touchedBetween} from "@/takedo_shared/touched"
@@ -403,9 +403,18 @@ export class Adapter implements Terminable {
             playing: engine.isPlaying.getValue(), pos: this.#pos(), bar: Math.floor(position / this.#bar()) + 1,
             loop: {on: loopArea.enabled.getValue(), from: this.#pos(loopArea.from.getValue()),
                 to: this.#pos(loopArea.to.getValue())},
-            position, played: this.#played
+            position, played: this.#played,
+            ...(this.#mode !== null ? {mode: this.#mode} : {})
         }
     }
+
+    // The session's mode (INTERACTION.md, "Modes"), set by the team view once the producer picks it; null until then,
+    // which works as perform. compose: every edit lands at once (no bar waited for), nothing played is a take, a set or
+    // ramp is the parameter's setting for the whole song (its automation cleared), and no glide is added.
+    #mode: SessionMode | null = null
+    get mode(): SessionMode | null {return this.#mode}
+    setMode(mode: SessionMode | null): void {this.#mode = mode}
+    #composing(): boolean {return this.#mode === "compose"}
 
     // Walks the whole project each time, so nothing added meanwhile is missed (TAKEDO_API.md, "Snapshot").
     snapshot(detail: Detail = "outline"): Snapshot {
@@ -565,6 +574,7 @@ export class Adapter implements Terminable {
         // A lane gets the change itself in a loop-off jam (#automate). Otherwise, while openDAW records, a write is recorded
         // over the lane (only the recorded span is replaced), so it's allowed; else it would switch the lane off until stop.
         const laneRefused = (): boolean => parameter.track.nonEmpty() && !this.#project.engine.isRecording.getValue() && !this.#onTimeline()
+            && !this.#composing()
         const laneDetail = "this parameter has an automation lane and the loop is on or playback stopped; writing it would switch the lane off until stop" +
             (this.#modulation(parameter) !== null ? "; a modulation plays on it: modulate changes it, or takes it off (low equal to high)" : "")
         if (laneRefused()) {return this.#status(request, {state: "failed", reason: "not_allowed", detail: laneDetail})}
@@ -594,11 +604,16 @@ export class Adapter implements Terminable {
         if (held()) {return this.#status(request, {state: "dropped", reason: "held"})}
         // No jumps (2026-11-25, the producer: every change that can be gradual is, short, not slow): a continuous value
         // glides at least a sixteenth; a switch or a stepped choice is a step.
-        const glide = (beats: number): number => isStepped(parameter) ? 0 : Math.max(beats, GlideBeats)
+        // In compose a change may jump (2026-12-03): only the ramp asked for.
+        const glide = (beats: number): number => isStepped(parameter) ? 0 : this.#composing() ? beats : Math.max(beats, GlideBeats)
         // A parameter openDAW gives no lane (a send's level) glides as a mixer setting even in a jam: heard, not in the
         // song's automation (2026-11-25: a send left silent because its ramp was refused).
         if (this.#onTimeline() && parameter.optTracks().nonEmpty()) {return this.#automate(request, param, to, glide(plan.op === "ramp" ? plan.beats : 0))}
         if (laneRefused()) {return this.#status(request, {state: "failed", reason: "not_allowed", detail: laneDetail})}
+        // Compose: the setting holds for the whole song, so automation on it goes (2026-12-03, session 8805f711: a park
+        // written into the lane at bar 21 left the old drums playing in bars 1-20, and every fix was refused for the lane).
+        const cleared = this.#composing() && parameter.track.nonEmpty() ? this.#clearLane(request, parameter) : null
+        if (cleared === false) {return this.#status(request, {state: "failed", reason: "opendaw_error", detail: "its automation couldn't be cleared"})}
         const from = numeric(parameter.getValue())
         const beats = this.#project.engine.isPlaying.getValue() ? glide(plan.op === "ramp" ? plan.beats : 0) : 0
         if (plan.op === "ramp" && beats > GlideBeats) {this.#status(request, {state: "running", landsAt: this.#pos()})}
@@ -610,7 +625,22 @@ export class Adapter implements Terminable {
         if (Math.abs(read - to) > Math.max(0.05, Math.abs(to) * 0.001)) {
             return this.#status(request, {state: "failed", reason: "value_not_taken", detail: `read back ${read}`})
         }
-        this.#status(request, {state: "applied", result: {ref: plan.ref, label: param.label, from, to: read}})
+        this.#status(request, {state: "applied", ...(cleared === true ? {detail: "its automation cleared: this is its setting for the whole song"} : {}),
+            result: {ref: plan.ref, label: param.label, from, to: read}})
+    }
+
+    // A parameter's whole automation lane deleted, its regions first: the field is what plays from then on. The field
+    // starts at the value the lane was playing, so only the change asked for is heard.
+    #clearLane(request: Apply, parameter: AutomatableParameterFieldAdapter): boolean {
+        const playing = numeric(this.valueAt(parameter, this.#project.engine.position.getValue()))
+        return this.#tagged(request, () => this.#project.editing.modify(() => {
+            parameter.track.ifSome(track => {
+                track.regions.collection.asArray().forEach(region => region.box.delete())
+                track.box.delete()
+            })
+            parameter.field.setValue(playing as never)
+            return true
+        }).unwrapOrNull()) === true
     }
 
     async #addEffect(request: Apply, plan: AddEffectPlan): Promise<void> {
@@ -989,7 +1019,7 @@ export class Adapter implements Terminable {
     // it was placed. One that would end by then is moved whole. Moved or lengthened regions are still refused.
     #playedProblem(before: Map<string, { position: ppqn, complete: ppqn }>): string | null {
         const {engine, timelineBox} = this.#project
-        if (!engine.isPlaying.getValue() || timelineBox.loopArea.enabled.getValue()) {return null}
+        if (!engine.isPlaying.getValue() || timelineBox.loopArea.enabled.getValue() || this.#composing()) {return null}
         const bar = this.#bar()
         const played = Math.floor(engine.position.getValue() / bar) * bar
         const problems = [...this.#spans()].flatMap(([address, {position, complete, box}]) => {
@@ -1027,7 +1057,7 @@ export class Adapter implements Terminable {
     // ref unchanged) starts there with the new ones, its pattern in phase. An unchanged one's copy is dropped.
     #keepingPast(): Kept[] {
         const {engine, timelineBox} = this.#project
-        if (!engine.isPlaying.getValue() || timelineBox.loopArea.enabled.getValue()) {return []}
+        if (!engine.isPlaying.getValue() || timelineBox.loopArea.enabled.getValue() || this.#composing()) {return []}
         const at = Math.ceil(engine.position.getValue() / PPQN.SemiQuaver) * PPQN.SemiQuaver
         return this.#units().flatMap(unit => unit.tracks.values().flatMap(track => track.regions.collection.asArray()))
             .filter((region): region is NoteRegionBoxAdapter => region instanceof NoteRegionBoxAdapter)
@@ -1146,8 +1176,9 @@ export class Adapter implements Terminable {
     }
 
     // Playing with the loop off (a jam, recorded or not): the song runs on, so a change belongs at its place in the timeline.
+    // Not in compose, where a change is the song's setting throughout and nothing played is a take.
     #onTimeline(): boolean {
-        return this.#project.engine.isPlaying.getValue() && !this.#project.timelineBox.loopArea.enabled.getValue()
+        return this.#project.engine.isPlaying.getValue() && !this.#project.timelineBox.loopArea.enabled.getValue() && !this.#composing()
     }
 
     // A modulation (ModulatePlan): one value region on the parameter's lane, its cycle looping, written as boxes (as
@@ -1492,7 +1523,9 @@ export class Adapter implements Terminable {
             return true
         }
         if (cancelled()) {return false}
-        if (!engine.isPlaying.getValue() || request.when.at === "asap") {
+        // In compose nothing waits for a bar (2026-12-03, the producer: "in compose mode changes should happen as soon as
+        // possible. they should not be scheduled").
+        if (!engine.isPlaying.getValue() || request.when.at === "asap" || this.#composing()) {
             this.#status(request, {state: "scheduled", landsAt: this.#pos()})
             return true
         }

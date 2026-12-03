@@ -16,10 +16,12 @@ branches in takes.ts and members.ts, the prompt line on the producer's recording
 **Proposed.**
 1. Built 2026-12-03: the picker in place of the chat, the mode in the session log and kept by the backend (and
    picked in the smoke test and the scenarios, `"mode"` in a scenario, perform if not set). Not yet: in the snapshot.
-2. The page in Compose: no played-bars check, no glides or fades required, a plain set written to the setting for
-   the whole song, clearing its automation (no refusal); automation asked for is still written as automation.
+2. Built 2026-12-03: the page in Compose: every edit lands at once (no bar waited for), no played-bars check, no
+   glide added, a plain set written to the setting for the whole song, clearing its automation (no refusal). The mode
+   is in the snapshot. Still to come: automation asked for written into the lane at once (an automate operation).
 3. The page in Perform: as today.
-4. The backend: the mode replaces `jamming`; members and the Team Lead are told the mode and what it means.
+4. Built 2026-12-03: the backend: `jamming`, the plan slide and the takes' timeline check are off in Compose;
+   members and the Team Lead get the mode and what it means with every job and turn.
 5. Scenarios carry a mode. A compose scenario: playing with the loop off, swap the drum kit; the new kit plays from
    bar 1 and the old one is silent throughout.
 

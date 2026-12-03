@@ -488,6 +488,33 @@ try {
     check("loop off: a tempo step is written on the tempo track, and the snapshot reports the tempo playing",
         stepped.state === "applied" && tempo.tempoAutomated === true && Math.abs(tempo.bpm - 100) < 0.5, JSON.stringify(tempo))
 
+    // ---------- compose (INTERACTION.md, "Modes"): the same transport, nothing waits and nothing played is a take ----------
+    // Playing with the loop off. An edit for a bar four ahead lands at once; a set on a parameter that has automation
+    // clears it and is the setting for the whole song; a part can start at bar 1.
+    await page.evaluate(() => window.takedo.adapter.setMode("compose"))
+    const laterBar = (await page.evaluate(() => window.takedo.adapter.playback().bar)) + 4
+    const composeStart = Date.now()
+    const composeSet = await apply({op: "set", ref: `${pastTrack}.mix.volume`, to: -6}, {at: "bar", bar: laterBar})
+    const composeMs = Date.now() - composeStart
+    const composeMute = await apply({op: "set", ref: `${pastTrack}.mix.mute`, to: 1})
+    const composePart = await apply({op: "script", description: "a part from bar 1", code: `
+        const unit = project.rootBoxAdapter.audioUnits.adapters().find(unit => unit.label === "Past")
+        api.createNoteRegion({trackBox: api.createNoteTrack(unit.box), position: 0, duration: 8 * bar, loopDuration: bar, name: "from the top"})`})
+    const composed = await page.evaluate(() => {
+        const {project} = window.takedo.service.projectProfileService.getValue().unwrap()
+        const unit = project.rootBoxAdapter.audioUnits.adapters().find(unit => unit.label === "Past")
+        const {mute, volume} = unit.namedParameter
+        const top = window.takedo.adapter.snapshot("full").tracks.find(track => track.name === "Past").regions.find(region => region.name === "from the top")
+        return {volumeLane: volume.track.nonEmpty(), muteLane: mute.track.nonEmpty(), volume: volume.getValue(), mute: mute.getValue(),
+            top: top?.from ?? null, playback: window.takedo.adapter.playback()}
+    })
+    await page.evaluate(() => window.takedo.adapter.setMode("perform"))
+    check("compose: an edit for a later bar lands at once; a set clears the parameter's automation and holds for the whole song; a part starts at bar 1 while playing",
+        composeSet.state === "applied" && composeMs < 2000 && composeMute.state === "applied" && composePart.state === "applied"
+            && !composed.volumeLane && !composed.muteLane && Math.abs(composed.volume + 6) < 0.1 && composed.mute === true
+            && composed.top === "1.1.1" && composed.playback.mode === "compose" && composed.playback.playing && !composed.playback.loop.on,
+        JSON.stringify({set: composeSet.state, ms: composeMs, detail: composeSet.detail, mute: composeMute.state, part: composePart.state, partDetail: composePart.detail?.slice(0, 160), ...composed}))
+
 
     // ---------- mentions: autocomplete from the team, styled in the input ----------
     await page.getByTestId("takedo-input").fill("")

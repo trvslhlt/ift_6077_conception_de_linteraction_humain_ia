@@ -79,7 +79,22 @@ export type Planned =
 export type IndexLine = { key: string, summary: string, tags: string[], draft?: true, group?: string, label?: string }
 
 // A jam: playing with the loop off, where bars played are the producer's take and parts start where their edits land.
-export const jamming = (snapshot: Snapshot): boolean => snapshot.playback.playing && !snapshot.playback.loop.on
+// Never in compose (INTERACTION.md, "Modes"), where nothing played is a take and every edit lands at once.
+export const jamming = (snapshot: Snapshot): boolean =>
+    snapshot.playback.playing && !snapshot.playback.loop.on && snapshot.playback.mode !== "compose"
+
+// The session's mode, for the Team Lead's turns and the workers' jobs: what it means for their edits.
+export const modeBrief = (snapshot: Snapshot): string | undefined => {
+    switch (snapshot.playback.mode) {
+        case "compose": return "compose: the producer is building the song. Every edit lands at once, whatever its at_bar: " +
+            "nothing waits for a bar, so steps meant for different bars all land now and the last one wins. Bars already played " +
+            "can change (nothing is a take; a part can start at bar 1 while the song plays). A set or ramp is the parameter's " +
+            "setting for the whole song: it clears any automation on it (a modulation included). Jumps are fine."
+        case "perform": return "perform: the producer is playing it live. Keep it smooth and lose nothing: edits land on their " +
+            "bars, continuous changes glide, and with the loop off the bars already played are the producer's take."
+        default: return undefined
+    }
+}
 const FixedOps = ["add_effect", "set_param", "remove_effect", "volume", "pan", "mute"] as const
 const Ops = [...FixedOps, "instrument", "dx7", "kit", "sampler", "soundfont", "pattern", "tempo", "script", "entry"]
 const ParamTypes = ["track", "amount", "number", "key", "text"]

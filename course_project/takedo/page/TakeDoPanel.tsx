@@ -213,7 +213,8 @@ export const TakeDoPanel = ({lifecycle, service, visible}: Construct): HTMLEleme
     let team: ReadonlyArray<TeamMember> = []
     const composer = MentionInput({team: () => team, onSend: text => connection.send({type: "chat", text})})
     const {input} = composer
-    const gate = ModeGate(connection, () => {
+    const gate = ModeGate(connection, mode => {
+        handle.adapter?.setMode(mode)
         chat.style.display = "flex"
         composer.element.style.display = ""
         input.focus()
@@ -650,6 +651,7 @@ input.takedo-dial:active::-webkit-slider-thumb { cursor: grabbing; background: r
         opening = crypto.randomUUID()
         optProfile.ifSome(({project}) => {
             const adapter = projectRuntime.own(new Adapter(project, connection))
+            adapter.setMode(gate.mode)
             projectRuntime.own(adapter.subscribeActivity(showActivity))
             handle.adapter = adapter
         })
