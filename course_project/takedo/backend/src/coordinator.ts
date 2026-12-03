@@ -647,7 +647,7 @@ export class Coordinator {
         this.card({agent: control.owner, name: memberOf(control.owner) === null ? captain.name : Members[memberOf(control.owner)!].name, doing: `heard: ✗ on ${name}`})
         captain.later(this, async () => {
             const snapshot = await this.snapshot()
-            return snapshot === null ? null : {turn: {kind: "control_moved", controls: [control.ref],
+            return snapshot === null ? null : {turn: {kind: "control_moved", controls: [control.ref], voice: control.owner,
                 text: `The producer pressed ✗ on your control "${control.label}" (${control.ref}, on ${control.owner.replace("agent:", "")}'s card): undo what it did, back to how the project was before its direction, and the control is gone. It meant: ${control.meaning}`}, snapshot}
         }).catch(error => this.say("agent:team_lead", `Something went wrong: ${String(error)}`))
     }
@@ -737,7 +737,10 @@ export class Coordinator {
                 const text = describe()
                 if (text !== "" && was !== undefined && versioned) {await this.#keepLanded(ref, was)}
                 const snapshot = text === "" ? null : await this.snapshot()
-                return snapshot === null ? null : {turn: {kind: "control_moved", text, controls}, snapshot}
+                // Said by the member whose controls these are, when they're all one member's.
+                const owners = new Set(this.controls().filter(candidate => controls.includes(candidate.ref)).map(candidate => candidate.owner))
+                const voice = owners.size === 1 ? [...owners][0] : undefined
+                return snapshot === null ? null : {turn: {kind: "control_moved", text, controls, ...(voice !== undefined ? {voice} : {})}, snapshot}
             }).catch(error => this.say("agent:team_lead", `Something went wrong: ${String(error)}`))
         }
         // Only a dial or a switch lies between two versions of the project (its takes); a choice's or a button's move is

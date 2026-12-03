@@ -67,13 +67,15 @@ Rules:
 - A new part (chords, a pad, a lead) gets a new track of its own: tracks ["new"], never an existing part's track; the worker makes the track as it writes the part.
 - A style direction adds what the style needs as well as changing what's there: "lush" or "fuller" means parts and space added across the whole loop (a chord bed or pad heard from its first bar, reverb); thinning and softening every part at once empties the track.
 - To take back one piece's steps, cancel that piece's (coming_steps says whose each step is); a piece that reported changing nothing has nothing to cancel.
+- reply_as: the turn is about a member's control, and your reply shows in the chat as that member's line. Write it as them, in the first person ("my card", "I'm widening the sweep"), never naming them in the third person.
 - Keep turns short: decide, assign, reply. Your own bookkeeping (a cancel with nothing to cancel, a correction to what you said) isn't news for the producer.`
 
 type Session = { inbox: Inbox, query: Query }
 // What a turn is about: the producer's message (or a control move: the producer's too), or the team's own news.
 // controls: the dials a control_moved turn is about (their moves are directions of theirs, in the ledger).
+// voice: the member whose control moved; what's said about the move is said as them.
 export type Turn = { kind: "producer_message" | "control_moved", text: string, history?: ReadonlyArray<{ from: string, text: string }>,
-    controls?: string[] }
+    controls?: string[], voice?: Actor }
     | { kind: "job_finished" | "job_failed" | "job_failed_later" | "restarted", text: string, direction?: Direction }
 // The turn being worked on: its direction (the producer's message's, or the job's it reports on) and anchor.
 // revising: a job this turn cancelled while it was planning; the pieces assigned after it join its plan.
@@ -101,6 +103,9 @@ export class Captain {
     #reconciled: { coming: Step[], lost: Step[], jobs: Job[] } | null = null
     // Anchors of directions this session, so a job's follow-up pieces count bars from the same place.
     readonly #anchors = new Map<string, Anchor | null>()
+    // Who speaks for a direction a member's control started (2026-12-03, the producer: a change made in a control owned
+    // by a team member is reported in the chat by that member): its reply and its jobs' reports, as that member.
+    readonly #voices = new Map<string, Actor>()
 
     // source: openDAW's source tree, the session's working directory (as the utility's, so sessions are found).
     constructor(source: string) {this.#source = source}
@@ -204,6 +209,8 @@ export class Captain {
             : context.board.direction(turn.text, turn.kind === "control_moved")
         if (!this.#anchors.has(direction.id)) {this.#anchors.set(direction.id, anchorOf(snapshot))}
         if (turn.kind === "control_moved") {(turn.controls ?? []).forEach(ref => context.ledger.dial(ref, direction.id))}
+        if (turn.kind === "control_moved" && turn.voice !== undefined && turn.voice !== this.agent) {this.#voices.set(direction.id, turn.voice)}
+        const voice = this.#voices.get(direction.id) ?? this.agent
         const current: Current = {context, turn, direction, anchor: this.#anchors.get(direction.id) ?? null, calls: 0,
             ...(turn.kind === "producer_message" ? {before: context.snapshot("full")} : {})}
         this.#current = current
@@ -217,6 +224,7 @@ export class Captain {
             ...(fresh && "history" in turn && turn.history !== undefined && turn.history.length > 0 ? {conversation: turn.history} : {}),
             ...(this.#unheard.length > 0 ? {since_you_last_heard: this.#unheard.splice(0)} : {}),
             [turn.kind]: turn.text,
+            ...(voice !== this.agent ? {reply_as: voice.replace("agent:", "")} : {}),
             ...(hand.length > 0 ? {producer_changed: hand} : {}),
             ...(outstanding.length > 0 ? {coming_steps: outstanding.map(({direction, steps}) => ({for: direction?.text ?? "?",
                 steps: steps.map(step => `${step.id.slice(0, 8)}: ${step.says} (${step.job !== undefined ? `${step.job}'s, ` : ""}bar ${step.bar}, ${step.state === "staged" ? "being planned" : "waiting"})`)}))} : {}),
@@ -234,7 +242,7 @@ export class Captain {
             this.#okTurns++
             if (this.#sessionId !== null) {context.notebook?.setAgentState({session: this.#sessionId, pending: null})}
             const said = current.said ?? (producers ? asChatLine(result) : "")
-            if (said !== "") {context.say(this.agent, said)}
+            if (said !== "") {context.say(voice, said)}
             const jobs = context.board.running()
             context.card({agent: this.agent, name: this.name, doing: jobs.length > 0 ? `${jobs.length} job${jobs.length > 1 ? "s" : ""} running` : "idle"})
         } catch (error) {

@@ -21,11 +21,15 @@ bandmate mid-session: short, plain, no technical reports. The producer talks to 
 The other members speak in the chat only when:
 - the producer addresses one (`@mix_engineer …`): it answers itself;
 - one has a direct question for the producer;
-- one has controls ready for the producer to use.
+- one has controls ready for the producer to use;
+- the producer moved one of its controls (decided 2026-12-03): what's said about the move, the reply and the
+  reports on the work it started, comes from the member that owns the control, in the first person. The Team
+  Lead still decides and assigns; only the voice is the member's. A move of several members' controls at once
+  stays the Team Lead's.
 
 Otherwise what members do shows in the activity column and their cards, not the chat. A piece of a direction that
 didn't happen (refused, failed, a held control) is passed on by the Team Lead in a line. Built in the backend
-(`Coordinator.report`); members' questions and controls aren't built yet.
+(`Coordinator.report`; a control's owner's voice in `Captain`); members' questions and controls aren't built yet.
 
 ## A session, step by step
 
