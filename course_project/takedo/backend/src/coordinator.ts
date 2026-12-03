@@ -917,7 +917,7 @@ export class Coordinator {
     }
 
     // Jev in front of the Team Lead (triage.ts, fastpath.ts): one mixer move it's sure of is done by code at once, the
-    // reply from the Team Lead's name; the line goes into the chat history, so the Team Lead's next turn sees it.
+    // reply from the Team Lead's name; the exchange is noticed to the Team Lead, so its next turn sees it.
     // Anything else, or Jev unavailable, goes to the Team Lead as before.
     async #fastPath(message: string, snapshot: Snapshot, history: Line[]): Promise<boolean> {
         if (!this.#gateway.available("fast_path")) {return false}
@@ -942,6 +942,10 @@ export class Coordinator {
             : mixed === null && single !== null ? memberActor(this.#effectMember(message, judged.effect))
             : member !== undefined && (MemberNames as readonly string[]).includes(member) ? memberActor(member as MemberName) : "agent:team_lead"
         this.say(agent, fast.says)
+        // The Team Lead's session never saw this exchange (its conversation is only its own turns), so a follow-up
+        // ("more", "again", "too much") would reach it without what it follows (2026-12-03, session 04ff53b7: "turn the
+        // piano down" done here, then "more" read as more chords).
+        this.#captain.notice(`The producer said "${message}" and code did it at once, in ${agent.replace("agent:", "")}'s name: "${fast.says}". A follow-up ("more", "again", "less", "too much") continues this.`)
         // Its own direction on the board, so the edit is owned (the ledger) and an effect it adds gets its knob (#effectKnob).
         const direction = this.board.direction(message)
         if (single === null && full !== null) {void this.#tweakDial(agent, judged, message, full, direction.id).catch(error => this.#log.write("tweak_dial", {error: String(error)}))}
