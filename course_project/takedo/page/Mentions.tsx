@@ -3,10 +3,12 @@ import type {TeamMember} from "@/takedo_shared/protocol"
 
 // @mentions in the team view: who can be mentioned (the backend's "team" message), mentions styled in chat lines and
 // in the input while typing, and an autocomplete list that opens on "@". The input's own text is transparent over a
-// mirror that draws the same text with mentions coloured; no bold, so both lay out the same.
+// mirror that draws the same text with mentions coloured; no bold, so both lay out the same. It grows with the text
+// (up to MaxInputPx, then scrolls), so a long message can be read whole before it's sent (the producer, 2026-12-03).
 
 const MentionStyle = {color: "#7fd", background: "rgba(127, 255, 221, 0.14)", borderRadius: "3px"}
 const Token = /@(\w+)/g
+const MaxInputPx = 200
 
 // Text with each @role of a team member as a styled span; other text (and unknown @names) as is.
 export const withMentions = (text: string, team: ReadonlyArray<TeamMember>): Array<Node> => {
@@ -28,16 +30,16 @@ type Construct = { team: () => ReadonlyArray<TeamMember>, onSend: (text: string)
 export const MentionInput = ({team, onSend}: Construct) => {
     const font = {fontFamily: "inherit", fontSize: "15px", lineHeight: "20px", letterSpacing: "normal"}
     const box = {padding: "0.6em 0.75em", border: "1px solid transparent", borderRadius: "4px", boxSizing: "border-box",
-        width: "100%", whiteSpace: "pre", ...font} as const
+        width: "100%", whiteSpace: "pre-wrap", overflowWrap: "break-word", ...font} as const
     const mirror: HTMLElement = (
         <div aria-hidden="true" style={{...box, position: "absolute", inset: "0", overflow: "hidden",
             color: "inherit", pointerEvents: "none"}}/>
     )
-    const input: HTMLInputElement = (
-        <input data-testid="takedo-input" type="text" placeholder="Message the team (@ to mention someone)"
+    const input: HTMLTextAreaElement = (
+        <textarea data-testid="takedo-input" rows={1} placeholder="Message the team (@ to mention someone)"
                autocomplete="off" spellcheck={false}
-               style={{...box, position: "relative", background: "transparent", color: "transparent",
-                   caretColor: "#cfd8dc", border: "1px solid #444"}}/>
+               style={{...box, display: "block", position: "relative", background: "transparent", color: "transparent",
+                   caretColor: "#cfd8dc", border: "1px solid #444", resize: "none", overflowY: "hidden"}}/>
     )
     const list: HTMLElement = (
         <ul data-testid="takedo-mention-list" role="listbox"
@@ -52,8 +54,12 @@ export const MentionInput = ({team, onSend}: Construct) => {
     let selected = 0
 
     const render = (): void => {
-        mirror.replaceChildren(...withMentions(input.value, team()))
-        mirror.scrollLeft = input.scrollLeft
+        mirror.replaceChildren(...withMentions(input.value, team()), document.createTextNode("\u200b"))
+        input.style.height = "auto"
+        const height = Math.min(input.scrollHeight + 2, MaxInputPx)
+        input.style.height = `${height}px`
+        input.style.overflowY = input.scrollHeight + 2 > MaxInputPx ? "auto" : "hidden"
+        mirror.scrollTop = input.scrollTop
     }
     // The "@partial" just before the caret, if the caret is in one.
     const partial = (): { start: number, text: string } | null => {
@@ -106,7 +112,7 @@ export const MentionInput = ({team, onSend}: Construct) => {
 
     input.oninput = update
     input.onclick = update
-    input.onscroll = () => mirror.scrollLeft = input.scrollLeft
+    input.onscroll = () => mirror.scrollTop = input.scrollTop
     input.onblur = close
     input.onkeydown = (event: KeyboardEvent) => {
         if (matches.length > 0) {
@@ -124,7 +130,9 @@ export const MentionInput = ({team, onSend}: Construct) => {
                 return close()
             }
         }
-        if (event.key === "Enter" && input.value.trim() !== "") {
+        if (event.key === "Enter" && !event.shiftKey) {
+            event.preventDefault()
+            if (input.value.trim() === "") {return}
             onSend(input.value.trim())
             input.value = ""
             render()

@@ -243,7 +243,10 @@ export class Captain {
             const result = await this.#turn(context, session, pending)
             this.#okTurns++
             if (this.#sessionId !== null) {context.notebook?.setAgentState({session: this.#sessionId, pending: null})}
-            const said = current.said ?? (producers ? asChatLine(result) : "")
+            // A job's news too (2026-12-03, session 2dc3f2ff: two reports written as the turn's last words, reply never
+            // called, so the producer heard nothing of the Bits redo or the snare).
+            const reports = turn.kind === "job_finished" || turn.kind === "job_failed" || turn.kind === "job_failed_later"
+            const said = current.said ?? (producers || reports ? asChatLine(result) : "")
             if (said !== "") {context.say(voice, said)}
             const jobs = context.board.running()
             context.card({agent: this.agent, name: this.name, doing: jobs.length > 0 ? `${jobs.length} job${jobs.length > 1 ? "s" : ""} running` : "idle"})

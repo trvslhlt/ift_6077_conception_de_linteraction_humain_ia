@@ -210,6 +210,12 @@ export const TakeDoPanel = ({lifecycle, service, visible}: Construct): HTMLEleme
             style={{flex: "1 0 0", overflow: "auto", margin: "0", padding: "0", listStyle: "none",
                 display: "flex", flexDirection: "column", rowGap: "0.6em", paddingRight: "0.4em"}}/>
     )
+    // Kept at the newest line (the producer, 2026-12-03): a line added while the chat was hidden (the gate, the Sounds
+    // tab, the view closed) couldn't scroll it, so it's scrolled again whenever its size changes; reading back up stops that.
+    let pinned = true
+    const toNewest = (): void => {chat.scrollTop = chat.scrollHeight}
+    chat.onscroll = () => {if (chat.clientHeight > 0) {pinned = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 40}}
+    new ResizeObserver(() => {if (pinned) {toNewest()}}).observe(chat)
     let team: ReadonlyArray<TeamMember> = []
     const composer = MentionInput({team: () => team, onSend: text => connection.send({type: "chat", text})})
     const {input} = composer
@@ -217,6 +223,8 @@ export const TakeDoPanel = ({lifecycle, service, visible}: Construct): HTMLEleme
         handle.adapter?.setMode(mode)
         chat.style.display = "flex"
         composer.element.style.display = ""
+        pinned = true
+        toNewest()
         input.focus()
     })
     const lockChat = (): void => {
@@ -252,7 +260,8 @@ export const TakeDoPanel = ({lifecycle, service, visible}: Construct): HTMLEleme
                 <div>{withMentions(line.text, team)}</div>
             </li>
         )
-        chat.scrollTop = chat.scrollHeight
+        if (fromUser) {pinned = true}
+        if (pinned) {toNewest()}
     }
     // A member's controls, drawn from the data the backend sends with widgets the page owns (INTERACTION.md's A2UI
     // note): a dial is a range input between its two named ends. Letting go sends the position, a direction to the

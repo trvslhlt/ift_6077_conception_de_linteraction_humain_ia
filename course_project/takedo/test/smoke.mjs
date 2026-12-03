@@ -551,6 +551,18 @@ try {
     check("autocomplete completes a mention", completed === "@team_lead ", `"${completed}"`)
     check("mention styled while typing", await page.locator("[data-testid=takedo-mention][data-role=team_lead]").count() === 1)
     await page.getByTestId("takedo-input").fill("")
+    // The input grows with a long message, and the chat shows its newest line (2026-12-03).
+    const inputHeight = () => page.getByTestId("takedo-input").evaluate(input => input.getBoundingClientRect().height)
+    const oneLine = await inputHeight()
+    await page.getByTestId("takedo-input").fill("a long message ".repeat(30))
+    await page.getByTestId("takedo-input").dispatchEvent("input")
+    const grown = await inputHeight()
+    await page.getByTestId("takedo-input").fill("")
+    await page.getByTestId("takedo-input").dispatchEvent("input")
+    check("the chat input grows with a long message, and shrinks back", grown > oneLine * 2 && await inputHeight() <= oneLine + 1,
+        `${oneLine} → ${grown} → ${await inputHeight()} px`)
+    const chatEnd = await page.getByTestId("takedo-chat").evaluate(chat => chat.scrollHeight - chat.scrollTop - chat.clientHeight)
+    check("the chat is scrolled to its newest line", chatEnd < 40, `${chatEnd.toFixed(0)} px below`)
 
     // ---------- the open path: an effect by fixed operation, a track by script, faded in by a ramp ----------
     const reverbed = await apply({op: "add_effect", track: keys, device: "DattorroReverb", factory: "DattorroReverb", settings: []})
