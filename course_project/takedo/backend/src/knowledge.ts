@@ -87,7 +87,7 @@ export const jamming = (snapshot: Snapshot): boolean =>
 export const modeBrief = (snapshot: Snapshot): string | undefined => {
     switch (snapshot.playback.mode) {
         case "compose": return "compose: the producer is building the song. Every edit lands at once, whatever its at_bar: " +
-            "nothing waits for a bar, so steps meant for different bars all land now and the last one wins. Bars already played " +
+            "nothing waits for a bar, so steps meant for different bars all land now and the last one wins: movement over time is automate (points on the song's bars, written at once), never a set per bar. Bars already played " +
             "can change (nothing is a take; a part can start at bar 1 while the song plays). A set or ramp is the parameter's " +
             "setting for the whole song: it clears any automation on it (a modulation included). Jumps are fine."
         case "perform": return "perform: the producer is playing it live. Keep it smooth and lose nothing: edits land on their " +

@@ -13,7 +13,7 @@ import {AudioSendRouting, AudioUnitType, IconSymbol} from "@opendaw/studio-enums
 import {EffectFactories, type EffectFactory, type Project, RegionClipResolver, StudioPreferences} from "@opendaw/studio-core"
 import type {
     Actor, AddEffectPlan, Apply, BackendToPage, Change, Content, Detail, Device, FailReason, Note, ParamState, Playback, Region,
-    ModulatePlan, RemoveEffectPlan, ScriptPlan, SendPlan, SessionMode, Snapshot, Status, Track
+    AutomatePlan, ModulatePlan, RemoveEffectPlan, ScriptPlan, SendPlan, SessionMode, Snapshot, Status, Track
 } from "@/takedo_shared/protocol"
 import {numeric, primitives} from "./Catalog"
 import {touchedBetween} from "@/takedo_shared/touched"
@@ -44,6 +44,8 @@ const GlideBeats = 0.25          // the shortest change of a continuous value: a
 const HeartbeatSeconds = 5     // a heartbeat to the session log (Meter.ts)
 const EffectFadeBeats = 1        // an effect added or parked fades through its wet or mix over a beat
 const ModulationLabel = "Modulation"   // a modulate plan's region (#modulate), found again by its label
+const AutomationLabel = "Automation"   // an automate plan's region (#draw), found again by its label
+const MaxPoints = 512
 const LeadMs = 200              // edits land at least this far ahead of the playhead (STRATEGY.md, "Timing")
 const GestureFoldMs = 300       // value changes on a ref with no further change for this long form one change event
 
@@ -388,6 +390,7 @@ export class Adapter implements Terminable {
                 return plan.low === plan.high ? `${label}: modulation off, to ${plan.low.toFixed(2)}`
                     : `${label} sweeping ${plan.low.toFixed(2)}–${plan.high.toFixed(2)} every ${plan.beats} beats`
             }
+            case "automate": return `${this.#param(plan.ref)?.label ?? plan.ref}: automation, bars ${plan.from}–${plan.to - 1}, ${plan.points.length} points`
             case "add_effect": return `${plan.device} on ${track(plan.track)}`
             case "remove_effect": return `remove ${this.#units().flatMap(unit => this.#effects(unit))
                 .find(effect => effect.ref === plan.ref)?.label ?? plan.ref}`
@@ -505,7 +508,7 @@ export class Adapter implements Terminable {
     #modulation(parameter: AutomatableParameterFieldAdapter): string | null {
         const position = this.#project.engine.position.getValue()
         return parameter.track.mapOr(track => track.regions.collection.asArray().find(region =>
-            region.label.startsWith(ModulationLabel) && region.position <= position && position < region.complete)?.label ?? null, null)
+            (region.label.startsWith(ModulationLabel) || region.label.startsWith(AutomationLabel)) && region.position <= position && position < region.complete)?.label ?? null, null)
     }
 
     #region(region: AnyRegionBoxAdapter, bar: ppqn, detail: Detail): Region {
@@ -567,6 +570,7 @@ export class Adapter implements Terminable {
         if (plan.op === "send") {return this.#send(request, plan)}
         if (plan.op === "script") {return this.#script(request, plan)}
         if (plan.op === "modulate") {return this.#modulate(request, plan)}
+        if (plan.op === "automate") {return this.#draw(request, plan)}
         const param = this.#param(plan.ref)
         if (param === null) {return this.#status(request, {state: "failed", reason: "unknown_ref", detail: plan.ref})}
         const {parameter} = param
@@ -1283,6 +1287,87 @@ export class Adapter implements Terminable {
         }).unwrapOrNull()) === true
         if (!written) {return this.#status(request, {state: "failed", reason: "opendaw_error", detail: "the automation lane couldn't be written"})}
         this.#status(request, {state: "applied", detail: `${label}, ${lane}`, result: {ref: param.ref, label: param.label, from, to: high}})
+    }
+
+    // Automation drawn point by point (AutomatePlan): one value region on the parameter's lane over timeline bars from..to,
+    // written at once as boxes (as #writeLane), replacing what the lane had there. A point before the first one holds the
+    // value playing at the span's start, so the span begins where the song was. Switches and stepped choices only step.
+    async #draw(request: Apply, plan: AutomatePlan): Promise<void> {
+        const param = this.#param(plan.ref)
+        if (param === null) {return this.#status(request, {state: "failed", reason: "unknown_ref", detail: plan.ref})}
+        const {parameter} = param
+        if (parameter.optTracks().isEmpty()) {return this.#status(request, {state: "failed", reason: "not_allowed", detail: `${param.label} can't have an automation lane`})}
+        const bar = this.#bar()
+        const invalid = (detail: string) => this.#status(request, {state: "failed", reason: "invalid_args", detail})
+        if (!Number.isInteger(plan.from) || !Number.isInteger(plan.to) || plan.from < 1 || plan.to <= plan.from) {
+            return invalid(`bars ${plan.from} to ${plan.to}: from is a bar from 1, to a later one (not included)`)
+        }
+        const start = (plan.from - 1) * bar, span = (plan.to - plan.from) * bar
+        if (!Array.isArray(plan.points) || plan.points.length === 0 || plan.points.length > MaxPoints) {
+            return invalid(`${plan.points?.length ?? 0} points: 1 to ${MaxPoints}`)
+        }
+        const outside = plan.points.find(point => !Number.isFinite(point.beat) || !Number.isFinite(point.value)
+            || point.beat < 0 || point.beat * PPQN.Quarter >= span)
+        if (outside !== undefined) {return invalid(`a point at beat ${outside.beat} (value ${outside.value}): beats run from 0 to under ${span / PPQN.Quarter}, the span's length`)}
+        const switched = isSwitch(parameter), stepped = switched || isStepped(parameter)
+        const ceiling = ceilingOf(parameter.field)
+        const ranged = (value: number): number => {
+            if (switched) {return value !== 0 ? 1 : 0}
+            const clamped = numeric(parameter.valueMapping.clamp(value as never))
+            const capped = ceiling !== null && clamped > ceiling ? ceiling : clamped
+            return isStepped(parameter) ? Math.round(capped) : capped
+        }
+        const points = [...plan.points].sort((a, b) => a.beat - b.beat)
+            .map(point => ({at: Math.round(point.beat * PPQN.Quarter), value: ranged(point.value), glide: point.glide === true && !stepped}))
+        const held = (): boolean => this.#held.has(parameter.address.toString())
+        if (held()) {return this.#status(request, {state: "dropped", reason: "held"})}
+        if (!(await this.#land(request))) {return}
+        if (held()) {return this.#status(request, {state: "dropped", reason: "held"})}
+        // Perform with the loop off: the bars played, the one playing included, are the producer's take.
+        const {engine, editing, boxGraph, boxAdapters} = this.#project
+        const next = (Math.floor(engine.position.getValue() / bar) + 1) * bar
+        if (this.#onTimeline() && start < next) {
+            return this.#status(request, {state: "failed", reason: "not_allowed", detail: `the loop is off and bars before ` +
+                `${this.#pos(next)} are already played or playing (the producer's take): start the span at bar ${next / bar + 1} or later`})
+        }
+        const before = numeric(this.valueAt(parameter, start))
+        if (points[0].at > 0) {points.unshift({at: 0, value: before, glide: false})}
+        const unit = (value: number): number => numeric(parameter.valueMapping.x((switched ? value !== 0 : value) as never))
+        const label = `${AutomationLabel}, bars ${plan.from}–${plan.to - 1}, ${plan.points.length} points`
+        const written = this.#tagged(request, () => editing.modify(() => {
+            const owner = parameter.optTracks().unwrap()
+            const track = owner.controls(parameter.field).unwrapOrElse(() =>
+                boxAdapters.adapterFor(owner.create(TrackType.Value, parameter.field), TrackBoxAdapter))
+            RegionClipResolver.fromRange(track, start, start + span)()
+            const collection = ValueEventCollectionBox.create(boxGraph, UUID.generate())
+            ValueRegionBox.create(boxGraph, UUID.generate(), box => {
+                box.position.setValue(start)
+                box.duration.setValue(span)
+                box.loopDuration.setValue(span)
+                box.hue.setValue(ColorCodes.forTrackType(TrackType.Value))
+                box.label.setValue(label)
+                box.events.refer(collection.owners)
+                box.regions.refer(track.box.regions)
+            })
+            // Two points at one position (a step) take indexes 0 and 1; openDAW keeps at most two there.
+            const indexes = new Map<number, number>()
+            points.forEach(point => {
+                const index = indexes.get(point.at) ?? 0
+                if (index > 1) {return}
+                indexes.set(point.at, index + 1)
+                const event = ValueEventBox.create(boxGraph, UUID.generate(), box => {
+                    box.events.refer(collection.events)
+                    box.position.setValue(point.at)
+                    box.index.setValue(index)
+                    box.value.setValue(unit(point.value))
+                })
+                InterpolationFieldAdapter.write(event.interpolation, point.glide ? Interpolation.Linear : Interpolation.None)
+            })
+            return true
+        }).unwrapOrNull()) === true
+        if (!written) {return this.#status(request, {state: "failed", reason: "opendaw_error", detail: "the automation lane couldn't be written"})}
+        this.#status(request, {state: "applied", detail: `${label}, in the timeline${engine.isPlaying.getValue() && this.#project.timelineBox.loopArea.enabled.getValue() ? " (every pass of the loop it covers)" : ""}`,
+            result: {ref: param.ref, label: param.label, from: before, to: points[points.length - 1].value}})
     }
 
     // An agent's set or ramp in a loop-off jam, written into the parameter's automation lane where it lands (2026-11-25:

@@ -508,7 +508,27 @@ try {
         return {volumeLane: volume.track.nonEmpty(), muteLane: mute.track.nonEmpty(), volume: volume.getValue(), mute: mute.getValue(),
             top: top?.from ?? null, playback: window.takedo.adapter.playback()}
     })
+    // Automation drawn point by point (AutomatePlan), at once: steps and a glide over bars 2-3, then drawn again over
+    // it (replacing it). Perform with the loop off: a span in bars already played is refused.
+    const drawn = await apply({op: "automate", ref: `${pastTrack}.mix.volume`, from: 2, to: 4,
+        points: [{beat: 0, value: -3, glide: false}, {beat: 1.5, value: -12, glide: false}, {beat: 3, value: -6, glide: true}, {beat: 6, value: -18, glide: false}]},
+        {at: "bar", bar: laterBar})
+    const redrawn = await apply({op: "automate", ref: `${pastTrack}.mix.volume`, from: 2, to: 4,
+        points: [{beat: 0, value: -1, glide: false}, {beat: 5, value: -9, glide: false}]})
+    const lane = await page.evaluate(() => {
+        const {project} = window.takedo.service.projectProfileService.getValue().unwrap()
+        const {volume} = project.rootBoxAdapter.audioUnits.adapters().find(unit => unit.label === "Past").namedParameter
+        const at = (bar, beat) => Number(window.takedo.adapter.valueAt(volume, (bar - 1) * 3840 + beat * 960))
+        return {regions: volume.track.mapOr(track => track.regions.collection.asArray().map(region => region.label), []),
+            values: [at(2, 0.5), at(2, 2), at(3, 1.5)]}
+    })
     await page.evaluate(() => window.takedo.adapter.setMode("perform"))
+    const taken = await apply({op: "automate", ref: `${pastTrack}.mix.volume`, from: 1, to: 3, points: [{beat: 0, value: -3, glide: false}]})
+    check("automate: drawn point by point at once (steps and glides), drawn again replaces it; in perform, bars already played are refused",
+        drawn.state === "applied" && redrawn.state === "applied" && lane.regions.length === 1 && /^Automation, bars 2–3/.test(lane.regions[0])
+            && Math.abs(lane.values[0] + 1) < 0.1 && Math.abs(lane.values[1] + 1) < 0.1 && Math.abs(lane.values[2] + 9) < 0.1
+            && taken.state === "failed" && /already played/.test(taken.detail ?? ""),
+        JSON.stringify({drawn: drawn.state, drawnDetail: drawn.detail, redrawn: redrawn.state, ...lane, taken: taken.state, takenDetail: taken.detail?.slice(0, 120)}))
     check("compose: an edit for a later bar lands at once; a set clears the parameter's automation and holds for the whole song; a part starts at bar 1 while playing",
         composeSet.state === "applied" && composeMs < 2000 && composeMute.state === "applied" && composePart.state === "applied"
             && !composed.volumeLane && !composed.muteLane && Math.abs(composed.volume + 6) < 0.1 && composed.mute === true

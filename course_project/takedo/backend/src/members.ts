@@ -270,7 +270,7 @@ export class EffectDesigner extends LlmMember {
 
     may(plan: Plan): boolean {
         return plan.op === "add_effect" || plan.op === "remove_effect"
-            || ((plan.op === "ramp" || plan.op === "set" || plan.op === "modulate") && /\.(m?fx\d+|in)\./.test(plan.ref))
+            || ((plan.op === "ramp" || plan.op === "set" || plan.op === "modulate" || plan.op === "automate") && /\.(m?fx\d+|in)\./.test(plan.ref))
     }
 
     #choices() {
@@ -316,6 +316,13 @@ export class EffectDesigner extends LlmMember {
                 param: {type: "string", enum: params}, low: {type: "number"}, high: {type: "number"},
                 cycle_beats: {type: "integer", enum: [1, 2, 4, 8, 16, 32], description: "Beats per cycle, low to high and back"},
                 shape: {type: "string", enum: ["triangle", "sine"], description: "triangle: straight up and down; sine: easing at the ends"},
+                at_bar: AtBar}))
+            tools.push(tool("automate", "Draw a parameter's automation over bars of the song, point by point, written at once and kept: movement with a shape of your own (irregular, rhythmic, random-sounding, hand-like), where modulate is a regular wave and set_param one change. Bars are the song's timeline bars (bar 1 is the song's first), not bars of playing; with the loop on, draw over the loop's bars and it plays every pass. It replaces any automation on those bars, a modulation included. Each point: a value in the parameter's units at a beat counted from from_bar's downbeat (0; 4 is the next bar's in 4/4; fractions for off-beats), then held until the next point (glide false: a step) or gliding to it (glide true). Vary the spacing and the values for no obvious repeat.", {
+                param: {type: "string", enum: params},
+                from_bar: {type: "integer", description: "The song's bar the span starts on (1 is the first)"},
+                to_bar: {type: "integer", description: "The bar after the span's last (from_bar 1, to_bar 33: bars 1 to 32)"},
+                points: {type: "array", items: {type: "object", additionalProperties: false, required: ["beat", "value", "glide"],
+                    properties: {beat: {type: "number"}, value: {type: "number"}, glide: {type: "boolean"}}}},
                 at_bar: AtBar}))
         }
         if (effects.length > 0) {
@@ -370,6 +377,17 @@ export class EffectDesigner extends LlmMember {
             return {plan: {op: "modulate", ref, low: Math.min(low, high), high: Math.max(low, high), beats, shape}, when: whenFor(bar),
                 says: low === high ? `${param.effect.name} ${param.param.name}: modulation off, to ${low}`
                     : `${param.effect.name} ${param.param.name} sweeping ${Math.min(low, high)}–${Math.max(low, high)} every ${beats} beats`}
+        }
+        if (name === "automate") {
+            const ref = String(input.param)
+            const param = paramsOf(snapshot).find(entry => entry.param.ref === ref)
+            if (param === undefined) {return `no parameter ${ref}`}
+            const from = Number(input.from_bar), to = Number(input.to_bar)
+            const points = (input.points as Array<{ beat: number, value: number, glide: boolean }> | undefined ?? [])
+                .map(({beat, value, glide}) => ({beat: Number(beat), value: Math.min(param.param.max, Math.max(param.param.min, Number(value))), glide: glide === true}))
+            if (points.length === 0) {return "no points"}
+            return {plan: {op: "automate", ref, from, to, points}, when: whenFor(bar),
+                says: `${param.effect.name} ${param.param.name}: automation over bars ${from}–${to - 1}, ${points.length} points`}
         }
         if (name === "remove_effect") {
             const ref = String(input.effect)

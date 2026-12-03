@@ -1,0 +1,17 @@
+{
+  "//": "Erratic Crusher automation in compose (2026-12-03, session bd682b90: \"add eratic but rhythmic automation to crusher's crunch and bits. neither should have an obvious repeating pattern\" came out as one set a bar, each waiting for its bar and playing once, then as modulate's regular sine; the last 32 jumps were refused for the sine's lane and reported done). In compose, both should be drawn at once into their lanes across the loop (automate), irregular, every pass; asked again, redrawn in place, not refused.",
+  "project": "01_good_base.odb",
+  "mode": "compose",
+  "messages": [
+    {"watch": "t1.fx1.crush"},
+    {"watch": "t1.fx1.bits"},
+    {"text": "add eratic but rhythmic automation to crusher's crunch and bits. neither should have an obvious repeating pattern"},
+    {"wait_ms": 5000},
+    {"watch": "t1.fx1.crush"},
+    {"watch": "t1.fx1.bits"},
+    {"text": "yes, lots of random movement on those 2 params, wider"},
+    {"wait_ms": 5000},
+    {"watch": "t1.fx1.crush"},
+    {"watch": "t1.fx1.bits"}
+  ]
+}

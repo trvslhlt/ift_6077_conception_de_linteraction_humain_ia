@@ -23,7 +23,8 @@ export type Via = "edit" | "gesture" | "undo" | "redo" | "recording" | "control"
 export type Detail = "outline" | "full"
 // A parameter as agents see it: value in the parameter's own units (dB, Hz, 0..1, an index for stepped ones), display
 // as the UI prints it.
-// modulation: what a modulate plan left playing on it ("Modulation 0.10–1.00, every 8 beats, triangle").
+// modulation: what a modulate or automate plan left playing on it where the playhead is ("Modulation 0.10–1.00, every
+// 8 beats, triangle"; "Automation, bars 1–32, 40 points").
 export type ParamState = { ref: string, name: string, value: number, display: string, min: number, max: number,
     stepped: boolean, modulation?: string }
 // key: the device type ("Vaporisateur"). Effects have a ref (t1.fx1, master.fx1) and their parameters.
@@ -82,6 +83,14 @@ export type SetPlan = { op: "set", ref: string, to: number }
 // off, on to the song's end. It picks up where the value is playing, so nothing jumps. low equal to high takes it off,
 // gliding to that value. Replaces any modulation already there.
 export type ModulatePlan = { op: "modulate", ref: string, low: number, high: number, beats: number, shape: "triangle" | "sine" }
+// Automation drawn point by point (2026-12-03, session bd682b90: "erratic but rhythmic … no obvious repeating pattern"
+// came out as one set a bar, each waiting for its bar and playing once, or as modulate's regular wave): one value region on
+// the parameter's lane from timeline bar `from` up to bar `to` (not included), written at once and replacing what the lane
+// had there (a modulation too). Each point: a value (the parameter's units) at `beat`, quarter notes from bar `from`'s
+// downbeat, held to the next point (glide false) or gliding to it (glide true). With the loop on, a span inside the loop
+// plays every pass. In perform with the loop off, a span that starts in bars already played is refused (the take).
+export type AutomatePlan = { op: "automate", ref: string, from: number, to: number,
+    points: Array<{ beat: number, value: number, glide: boolean }> }
 // Appended to the chain, with settings (parameter paths, as the catalog lists them) applied in the same edit.
 export type AddEffectPlan = { op: "add_effect", track: string, device: string, factory: string,
     settings: Array<{ param: string, value: number }> }
@@ -131,7 +140,7 @@ export type DrumEntry = { verdict: "kept" | "rejected", piece: DrumPiece, tags: 
     styles?: Genre[], moods?: Mood[] }
 export type LibraryDrum = { id: string, machine: string, piece: DrumPiece, duration: number, entry: DrumEntry | null, guess: StyleGuess }
 
-export type Plan = RampPlan | SetPlan | ModulatePlan | AddEffectPlan | RemoveEffectPlan | SendPlan | ScriptPlan
+export type Plan = RampPlan | SetPlan | ModulatePlan | AutomatePlan | AddEffectPlan | RemoveEffectPlan | SendPlan | ScriptPlan
 // Who decided an edit (2026-11-25, the activity view's icons): a model's turn, Jev (a fast judgment, code filling it
 // in), or code alone (a rule: a dial's blend, a recall). Every edit is carried out by code; this is what chose it.
 export type Decided = { by: "model" | "jev" | "code", ms?: number }

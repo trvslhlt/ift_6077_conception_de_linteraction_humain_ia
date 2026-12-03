@@ -44,7 +44,9 @@ plan built since (sine or triangle, looping) is a regular wave, also not what wa
 **Proposed.**
 1. A member sees the demonstration: the recent moves on the parameter, one by one (where in the bar, from → to, how
    long each took), plus a summary (range ridden, how often it moved, steps or glides, regular or not).
-2. `modulate` takes a drawn curve: points over a cycle of a few bars, each a step or a glide, looping as now.
+2. Built 2026-12-03 as its own operation, `automate`: points over the song's bars, each a step or a glide, written
+   at once into the lane and replacing what's there (with the loop on, a span inside the loop plays every pass).
+   Members still don't see the demonstration's moves (step 1).
 3. The member is told to match the demonstration's character (range, density and speed of moves, steps vs glides,
    irregularity) in its own way, neither copying it nor substituting a regular wave.
 4. A "how wide" dial scales the member's curve around its middle instead of starting a new wave.
