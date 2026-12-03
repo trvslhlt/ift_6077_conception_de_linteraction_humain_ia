@@ -310,7 +310,7 @@ export class EffectDesigner extends LlmMember {
                 items: {type: "object", additionalProperties: false, required: ["param", "to", "over_beats", "at_bar"],
                     properties: {param: {type: "string"}, to: {type: "number"}, over_beats: OverBeats, at_bar: AtBar}}}})]
         if (params.length > 0) {
-            tools.push(tool("set_param", "Set or ramp a parameter of an effect already on a track (for one you're adding, use add_effect's then).", {
+            tools.push(tool("set_param", "Set or ramp a parameter of an effect already on a track, a MIDI effect (t1.mfx1.groove/amount) or the instrument (t2.in.cutoff) (for an effect you're adding, use add_effect's then).", {
                 param: {type: "string", enum: params}, to: {type: "number"}, over_beats: OverBeats, at_bar: AtBar}))
         }
         if (effects.length > 0) {
@@ -345,7 +345,10 @@ export class EffectDesigner extends LlmMember {
         }
         if (name === "set_param") {
             const ref = String(input.param), beats = Number(input.over_beats)
-            const param = [...snapshot.tracks.flatMap(track => track.effects), ...snapshot.master.effects]
+            // A MIDI effect's (t1.mfx1.groove/amount, the swing dials') and the instrument's own (t2.in.cutoff) too: the
+            // member-dials scenario's performer was refused the groove's Amount twice and reported its swing undone (2026-12-03).
+            const param = [...snapshot.tracks.flatMap(track => [...track.midiEffects, ...track.effects, ...(track.device === null ? [] : [track.device])]),
+                ...snapshot.master.effects]
                 .flatMap(effect => (effect.params ?? []).map(param => ({effect, param}))).find(entry => entry.param.ref === ref)
             if (param === undefined) {return `no parameter ${ref}`}
             const to = Math.min(param.param.max, Math.max(param.param.min, Number(input.to)))
