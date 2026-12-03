@@ -49,7 +49,7 @@ export const pieceLine = ({kind, tracks, goal, from_bar, to_bar, steps, member}:
 // A piece of a direction the captain handed to a worker (a fresh agent session); lost: cut off by a restart.
 // cancelled: taken back while its worker was still planning (its steps with it; anything it stages after is refused).
 export type Job = { id: string, direction: string, piece: string, state: "running" | "done" | "failed" | "lost" | "cancelled", t: number,
-    summary?: string, kind?: PieceKind, tracks?: string[] }
+    summary?: string, kind?: PieceKind, tracks?: string[], changed?: boolean }   // changed false: it reported, having changed nothing
 
 export class Board {
     readonly #log: (data: object) => void
@@ -187,12 +187,13 @@ export class Board {
         return job
     }
 
-    jobDone(id: string, state: "done" | "failed", summary: string): void {
+    jobDone(id: string, state: "done" | "failed", summary: string, changed = true): void {
         const job = this.#jobs.find(candidate => candidate.id === id)
         if (job === undefined || job.state !== "running") {return}
         job.state = state
         job.summary = summary
-        this.#log({event: "job_done", id, state, summary})
+        if (!changed) {job.changed = false}
+        this.#log({event: "job_done", id, state, summary, ...(changed ? {} : {changed})})
         this.#save()
     }
 
@@ -201,7 +202,9 @@ export class Board {
     // playing; the producer's session: a fix-up job made "Trap Kit 2"). A failed or cancelled one can be given again.
     sameAs(direction: string, task: Piece): Job | undefined {
         const tracks = task.tracks.filter(track => track !== "new")
-        return this.#jobs.find(job => job.direction === direction && (job.state === "running" || job.state === "done")
+        // One that changed nothing doesn't count (2026-12-03, session 44528510: a conductor's intro and outro changed nothing,
+        // and the Team Lead's three tries to give it again were each refused as "j1 made this change").
+        return this.#jobs.find(job => job.direction === direction && (job.state === "running" || (job.state === "done" && job.changed !== false))
             && job.kind === task.kind && tracks.some(track => job.tracks?.includes(track)))
     }
 

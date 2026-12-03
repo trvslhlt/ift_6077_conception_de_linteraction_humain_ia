@@ -129,6 +129,7 @@ export class Coordinator {
     // The session's mode (INTERACTION.md, "Modes"): picked by the producer before the chat opens; null until then.
     // Recorded for now; what each mode changes comes next (BACKLOG.md, "Compose or Perform").
     #mode: SessionMode | null = null
+    readonly #changedBy = new Set<string>()      // jobs with an edit applied (board.ts, sameAs)
     #overview: "none" | "writing" | "done" = "none"   // for the open project; written once, refreshed on request
     #overviewLines: ReadonlyArray<{ label: string, text: string }> | null = null
     // Controls moved since their owner last heard; whether a turn to tell it is already queued (only the latest
@@ -397,6 +398,7 @@ export class Coordinator {
             this.#requests.set(id, status => {
                 onStatus(status)
                 if (status.state === "applied") {
+                    if (belongs?.job !== undefined) {this.#changedBy.add(belongs.job)}
                     this.#recordActivity(request, status, belongs)
                     void this.#effectKnob(request, status, belongs)
                     if (request.plan.op === "remove_effect") {this.#dropKnobs(request.plan.ref)}
@@ -1013,7 +1015,7 @@ export class Coordinator {
             if (snapshot === null) {throw new Error("no project is open")}
             return worker.job(this, {id: job.id, piece, task, message: direction.text, direction, anchor}, snapshot)
         })().then(async report => {
-            this.board.jobDone(job.id, "done", report)
+            this.board.jobDone(job.id, "done", report, this.#changedBy.has(job.id) || this.board.staged(direction.id).some(step => step.job === job.id))
             // Its staged edits go out now; the report waits a little for them, so it carries what was refused (2026-12-03,
             // session bd682b90: 32 crush jumps refused at once, and the Team Lead, told only the worker's "staged 32 jumps",
             // said they were in). Ones landing bars later are reported if they fail (jobLate).

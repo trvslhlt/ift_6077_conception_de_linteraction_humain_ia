@@ -317,14 +317,14 @@ export class EffectDesigner extends LlmMember {
                 cycle_beats: {type: "integer", enum: [1, 2, 4, 8, 16, 32], description: "Beats per cycle, low to high and back"},
                 shape: {type: "string", enum: ["triangle", "sine"], description: "triangle: straight up and down; sine: easing at the ends"},
                 at_bar: AtBar}))
-            tools.push(tool("automate", "Draw a parameter's automation over bars of the song, point by point, written at once and kept: movement with a shape of your own (irregular, rhythmic, random-sounding, hand-like), where modulate is a regular wave and set_param one change. Bars are the song's timeline bars (bar 1 is the song's first), not bars of playing; with the loop on, draw over the loop's bars and it plays every pass. It replaces any automation on those bars, a modulation included. Each point: a value in the parameter's units at a beat counted from from_bar's downbeat (0; 4 is the next bar's in 4/4; fractions for off-beats), then held until the next point (glide false: a step) or gliding to it (glide true). Vary the spacing and the values for no obvious repeat.", {
-                param: {type: "string", enum: params},
+        }
+        tools.push(tool("automate", "Draw a parameter's automation (an effect's, the instrument's, or a track's or the master's volume, pan or mute: an intro without drums, a fade-out, a part dropping out for a few bars; refs like t1.mix.volume (dB), t1.mix.mute (1 muted), t2.fx1.crush) over bars of the song, point by point, written at once and kept: movement with a shape of your own (irregular, rhythmic, random-sounding, hand-like), where modulate is a regular wave and set_param one change. Bars are the song's timeline bars (bar 1 is the song's first), not bars of playing; with the loop on, draw over the loop's bars and it plays every pass. It replaces any automation on those bars, a modulation included. Each point: a value in the parameter's units at a beat counted from from_bar's downbeat (0; 4 is the next bar's in 4/4; fractions for off-beats), then held until the next point (glide false: a step) or gliding to it (glide true). Vary the spacing and the values for no obvious repeat.", {
+                param: {type: "string", enum: automatableOf(snapshot).map(({param}) => param.ref)},
                 from_bar: {type: "integer", description: "The song's bar the span starts on (1 is the first)"},
                 to_bar: {type: "integer", description: "The bar after the span's last (from_bar 1, to_bar 33: bars 1 to 32)"},
                 points: {type: "array", items: {type: "object", additionalProperties: false, required: ["beat", "value", "glide"],
                     properties: {beat: {type: "number"}, value: {type: "number"}, glide: {type: "boolean"}}}},
                 at_bar: AtBar}))
-        }
         if (effects.length > 0) {
             tools.push(tool("remove_effect", "Remove an effect from a track, from a bar on.", {
                 effect: {type: "string", enum: effects.map(effect => effect.ref ?? "")}, at_bar: AtBar}))
@@ -379,9 +379,16 @@ export class EffectDesigner extends LlmMember {
                     : `${param.effect.name} ${param.param.name} sweeping ${Math.min(low, high)}–${Math.max(low, high)} every ${beats} beats`}
         }
         if (name === "automate") {
-            const ref = String(input.param)
-            const param = paramsOf(snapshot).find(entry => entry.param.ref === ref)
-            if (param === undefined) {return `no parameter ${ref}`}
+            // A track's level as "t1.volume" or "t1.mute" (session 44528510: the conductor's every try at an intro, refused
+            // as "no parameter t1.volume", the tools showing no refs): the mix's.
+            const ref = String(input.param).replace(/^(t\d+|master)\.(volume|pan|mute)$/, "$1.mix.$2")
+            const all = automatableOf(snapshot)
+            const param = all.find(entry => entry.param.ref === ref)
+            if (param === undefined) {
+                const owner = ref.split(".")[0]
+                const near = all.filter(entry => entry.param.ref.startsWith(`${owner}.`)).map(entry => entry.param.ref)
+                return `no parameter ${ref}. ${near.length > 0 ? `${owner}'s: ${near.slice(0, 24).join(", ")}${near.length > 24 ? ", …" : ""}` : "Refs look like t1.mix.volume, t1.mix.mute, t2.fx1.crush"}`
+            }
             const from = Number(input.from_bar), to = Number(input.to_bar)
             const points = (input.points as Array<{ beat: number, value: number, glide: boolean }> | undefined ?? [])
                 .map(({beat, value, glide}) => ({beat: Number(beat), value: Math.min(param.param.max, Math.max(param.param.min, Number(value))), glide: glide === true}))
@@ -404,5 +411,20 @@ export class EffectDesigner extends LlmMember {
 const paramsOf = (snapshot: Snapshot): Array<{ effect: Device, param: ParamState }> =>
     [...snapshot.tracks.flatMap(track => [...track.midiEffects, ...track.effects, ...(track.device === null ? [] : [track.device])]),
         ...snapshot.master.effects].flatMap(effect => (effect.params ?? []).map(param => ({effect, param})))
+
+// What automate can draw: those, and each track's and the master's mix (2026-12-03, session 44528510: an intro and outro,
+// the drums out and the bass fading, couldn't be drawn, automate offering no volume or mute, and in compose the volume
+// tool's ramp is the setting for the whole song; nothing changed).
+const automatableOf = (snapshot: Snapshot): Array<{ effect: Device, param: ParamState }> => [
+    ...paramsOf(snapshot),
+    ...[...snapshot.tracks.map(track => ({ref: track.ref, name: track.name, mix: track.mix})),
+        {ref: "master", name: "Master", mix: {volume: snapshot.master.volume, pan: 0, mute: false}}].flatMap(({ref, name, mix}) => {
+        const effect: Device = {key: "mix", name, enabled: true}
+        const entry = (key: string, label: string, value: number, min: number, max: number, stepped: boolean) =>
+            ({effect, param: {ref: `${ref}.mix.${key}`, name: label, value, display: String(value), min, max, stepped}})
+        return [entry("volume", "Volume (dB)", mix.volume, MinDb, MaxDb, false),
+            ...(ref === "master" ? [] : [entry("pan", "Pan", mix.pan, -1, 1, false), entry("mute", "Mute (1 muted, 0 not)", mix.mute ? 1 : 0, 0, 1, true)])]
+    })
+]
 
 export const createTeam = (catalog: Catalog): LlmMember[] => [new MixEngineer(), new Arranger(), new EffectDesigner(catalog)]

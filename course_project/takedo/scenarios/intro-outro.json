@@ -1,0 +1,19 @@
+{
+  "//": "An intro and outro drawn as automation in compose (2026-12-03, session 44528510: \"keep the length but give the song an intro and outro\": the conductor planned drums out for bars 1-4 and the drums dropping and the bass fading over the last 4, but automate offered no volume or mute and in compose a volume ramp is the setting for the whole song, so nothing changed). The drums' mute and the bass's volume should be drawn on their lanes.",
+  "project": "01_good_base.odb",
+  "mode": "compose",
+  "messages": [
+    {
+      "text": "keep the length but give the song an intro and outro"
+    },
+    {
+      "wait_ms": 5000
+    },
+    {
+      "watch": "t1.mix.volume"
+    },
+    {
+      "watch": "t2.mix.volume"
+    }
+  ]
+}
