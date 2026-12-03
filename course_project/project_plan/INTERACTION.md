@@ -127,13 +127,15 @@ mode and works by it:
 - **Compose.** Anything may change, anywhere in the song, including bars already played: nothing played is a take.
   Changes needn't glide or fade; jumps are fine. A plain change of a setting holds for the whole song: it's written to
   the setting, not as a point in its automation, and it may overwrite automation already there (a part parked while
-  playing is parked from bar 1). Automation the producer asks for ("add motion") is still automation. Parked parts are
-  still never deleted.
+  playing is parked from bar 1). Automation the producer asks for ("add motion") is still automation. Parts and effects
+  may be deleted (the producer, 2026-12-03: "in compose mode it should be able to delete elements. it is already doing
+  that implicitly by applying destructive actions to clips and automation points"): one taken out or replaced is
+  deleted, and parked ones when the producer asks.
   Changes happen as soon as possible, not scheduled for a bar (the producer, 2026-12-03, session bd682b90: "in compose
   mode changes should happen as soon as possible. they should not be scheduled"); automation over the loop is written
   into its lane at once, not as moves that wait for their bars.
-- **Perform.** Keep it smooth and lose nothing: changes glide and parts fade, the producer's hand moves are
-  recorded, a setting whose automation would be switched off is left alone, and with the loop off, bars already
+- **Perform.** Keep it smooth and lose nothing: changes glide and parts fade, nothing is deleted (a part or effect
+  taken out is parked), the producer's hand moves are recorded, a setting whose automation would be switched off is left alone, and with the loop off, bars already
   played are the producer's take. This is today's behaviour while playing.
 
 Why: the 2026-12-03 session (8805f711). The producer was building a song, each play from bar 1, but playing with the
@@ -145,7 +147,8 @@ Built (2026-12-03): the gate. The chat column shows the two choices in place of 
 "Compose mode" or "Perform mode" line under its heading; picked again for each project opened. The backend logs it and
 keeps it (`Coordinator`, the `mode` message). Compose acts (same day): every edit lands at once, nothing played is a
 take, a plain change clears the setting's automation and holds for the whole song, no glide is added, a worker's edits
-go out at once with their results; automation is drawn point by point (`automate`). The team is told the mode with every
+go out at once with their results; automation is drawn point by point (`automate`); a replaced part and an effect taken out are deleted, and scripts may
+delete a track. The team is told the mode with every
 turn and job. Perform is the behaviour from before.
 
 Open: whether the mode can be switched mid-session (and how, in the chat or the picker); what the Team Lead says

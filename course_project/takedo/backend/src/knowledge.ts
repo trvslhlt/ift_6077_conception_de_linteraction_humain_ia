@@ -89,9 +89,12 @@ export const modeBrief = (snapshot: Snapshot): string | undefined => {
         case "compose": return "compose: the producer is building the song. Every edit lands at once, whatever its at_bar: " +
             "nothing waits for a bar, so steps meant for different bars all land now and the last one wins: movement over time is automate (points on the song's bars, written at once), never a set per bar. Bars already played " +
             "can change (nothing is a take; a part can start at bar 1 while the song plays). A set or ramp is the parameter's " +
-            "setting for the whole song: it clears any automation on it (a modulation included). Jumps are fine."
+            "setting for the whole song: it clears any automation on it (a modulation included). Jumps are fine. Parts and effects " +
+            "may be deleted: a part taken out or replaced is deleted, not parked (a part: a script, api.deleteAudioUnit(ref(\"t3\").box); " +
+            "an effect: remove_effect), and parked parts are deleted when the producer asks."
         case "perform": return "perform: the producer is playing it live. Keep it smooth and lose nothing: edits land on their " +
-            "bars, continuous changes glide, and with the loop off the bars already played are the producer's take."
+            "bars, continuous changes glide, and with the loop off the bars already played are the producer's take. Nothing is " +
+            "deleted: a part or effect taken out is parked."
         default: return undefined
     }
 }

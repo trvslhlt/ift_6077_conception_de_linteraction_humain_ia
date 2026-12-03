@@ -135,7 +135,7 @@ export class Adapter implements Terminable {
         this.#project = project
         this.#connection = connection
         this.#env = scriptEnv(project, ref => this.#resolve(ref), () => this.snapshot(), () => this.#bar(),
-            position => this.#pos(position))
+            position => this.#pos(position), () => this.#composing())
         void loadTakedoPresets()
         this.#terminator.own(connection.subscribeMessages(message => this.#receive(message)))
         this.#terminator.own(project.boxGraph.subscribeToAllUpdates({onUpdate: update => this.#observe(update)}))
@@ -802,7 +802,14 @@ export class Adapter implements Terminable {
         const effect = this.#units().flatMap(unit => this.#effects(unit)).find(effect => effect.ref === this.#named(plan.ref))
         if (effect === undefined) {return this.#status(request, {state: "failed", reason: "unknown_ref", detail: plan.ref})}
         if (!(await this.#land(request))) {return}
-        // Parked, not deleted (2026-11-25): switched off, its settings kept, so a dial or a later request can bring it back.
+        // In compose, deleted (the producer, 2026-12-03: "in compose mode it should be able to delete elements").
+        if (this.#composing()) {
+            const label = effect.label
+            this.#tagged(request, () => this.#project.editing.modify(() => Devices.deleteEffectDevices([effect.adapter])))
+            this.#params = null
+            return this.#status(request, {state: "applied", result: {ref: plan.ref, label: `${label} (deleted)`}})
+        }
+        // In perform, parked, not deleted (2026-11-25): switched off, its settings kept, so a dial or a later request can bring it back.
         // First it fades out through its amount (no jumps), which is then set back, so it returns as it was.
         const amount = this.#amountOf(effect.adapter.box)
         const {engine} = this.#project

@@ -495,7 +495,7 @@ export class Utility implements Member {
                 key: z.string(),
                 args: z.record(z.string(), Value).describe("The entry's params by name: {\"track\": \"t2\", \"amount\": 2}, {\"track\": \"t3\", \"key\": \"G major\"}; {} when it has none"),
                 at_bar: z.number().int().describe("Bars of playing after the producer's message its first edit lands on (1: the next bar line); 0 for as soon as possible. Its later edits keep their spacing from it."),
-                replaces: z.string().describe("The track this new part takes over from (t1), parked on the same bar line the part comes in on, so the two never play together and leave no gap; \"\" for none")},
+                replaces: z.string().describe("The track this new part takes over from (t1): in perform parked on the same bar line the part comes in on, so the two never play together and leave no gap; in compose deleted; \"\" for none")},
                 handler(async (current, input) => {
                     const snapshot = await current.context.snapshot()
                     if (snapshot === null) {return "Not applied: no project is open."}
@@ -547,7 +547,7 @@ export class Utility implements Member {
             from_bar: z.number().int().describe("With the loop on or playback stopped: the timeline bar the part's region starts on; 0 to cover the bars the other parts cover. Ignored while the song plays with the loop off: the part starts on the bar its edit lands on (at_bar)"),
             bars: z.number().int().describe("How many bars the region runs (with the loop off: to the song's end); 0 for the default"),
             at_bar: z.number().int().describe("Bars of playing after the producer's message the edit lands on (1: the next bar line); 0 for as soon as possible"),
-            replaces: z.string().describe("The track this new part takes over from (t1), parked on the same bar line the part comes in on, so the two never play together and leave no gap; \"\" for none")}
+            replaces: z.string().describe("The track this new part takes over from (t1): in perform parked on the same bar line the part comes in on, so the two never play together and leave no gap; in compose deleted; \"\" for none")}
         const placed = (input: Record<string, unknown>, notes: Record<string, unknown>): Record<string, unknown> =>
             ({...notes, from_bar: Number(input.from_bar) || 0, bars: Number(input.bars) || 0})
         // The tool's input as the kit and sampler ops take it (knowledge.ts).
@@ -884,7 +884,16 @@ export class Utility implements Member {
     // parts playing for a bar (2026-11-25, the trap scenario: each worker said so in its report).
     async #replacing(current: Current, replaces: string, atBar: number, snapshot: Snapshot, write: (bar: number) => Promise<string>): Promise<string> {
         if (replaces === "") {return write(atBar)}
-        if (!snapshot.tracks.some(track => track.ref === replaces)) {return `Not done: no track ${replaces} to replace.`}
+        const old = snapshot.tracks.find(track => track.ref === replaces)
+        if (old === undefined) {return `Not done: no track ${replaces} to replace.`}
+        // In compose, the old part is deleted once the new one is in (the producer, 2026-12-03: "in compose mode it should
+        // be able to delete elements"; session 04ff53b7 left two parked chord tracks they then asked to have deleted).
+        if (snapshot.playback.mode === "compose") {
+            const written = await write(0)
+            if (/^Not\b|failed/.test(written)) {return written}
+            return `${written}\n${await this.#run(current, `${old.name} deleted (replaced)`,
+                `api.deleteAudioUnit(ref(${JSON.stringify(replaces)}).box); return ${JSON.stringify(`${old.name} deleted`)}`, 0)}`
+        }
         const owner = this.#owners.get("mute")
         if (owner === undefined) {return "Not done: no member offers mute."}
         const bar = atBar > 0 || !snapshot.playback.playing ? atBar : 1
