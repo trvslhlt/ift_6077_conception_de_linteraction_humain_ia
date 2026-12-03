@@ -3,6 +3,26 @@
 Work not started yet, for the producer to review and prioritize. Unordered until then. Each item says where it came
 from and what's known; the design docs (FEATURES.md, INTERACTION.md) hold the decided behaviour.
 
+## Compose or Perform, picked before the chat opens
+
+**From.** 2026-12-03, decided by the producer (INTERACTION.md, "Modes"), after the review of session 8805f711: the
+808 parked while playing was muted only from bar 21 and kept playing under the new kit, the Team Lead's fix was
+refused for its automation, and the acoustic kit couldn't go in before bar 8. Fixes both.
+
+**Where the guess lives today** (to be replaced by the mode): `jamming` (backend/src/knowledge.ts), the loop-off
+branches in takes.ts and members.ts, the prompt line on the producer's recording (utility.ts), and in the page
+`Adapter.#jamming`, the take rule (the played-bars check in scripts), the lane refusals and the glides.
+
+**Proposed.**
+1. The page: a mode picker in the team view; the chat input locked until one is picked; the mode in the session
+   log and in every snapshot.
+2. The page in Compose: no played-bars check, no glides or fades required, a plain set written to the setting for
+   the whole song, clearing its automation (no refusal); automation asked for is still written as automation.
+3. The page in Perform: as today.
+4. The backend: the mode replaces `jamming`; members and the Team Lead are told the mode and what it means.
+5. Scenarios carry a mode. A compose scenario: playing with the loop off, swap the drum kit; the new kit plays from
+   bar 1 and the old one is silent throughout.
+
 ## A member does something similar to the producer's demonstration
 
 **From.** The 2026-12-03 session: the producer rode the drums' Crusher crush by hand for about 40 s (a dozen moves,

@@ -36,7 +36,8 @@ didn't happen (refused, failed, a held control) is passed on by the Team Lead in
 The sketch's example: evolve a lo-fi beat into a house track.
 
 1. **Open.** The producer clicks the team button. The view shows the project overview (FEATURES.md, "Project
-   overview") and the team lead asking what they want to do.
+   overview") and asks for the mode, Compose or Perform ("Modes"); the chat opens once one is picked, with the team
+   lead asking what they want to do.
 2. **Say the goal.** "Let's slowly evolve the base project from a lo-fi beat to a house track." The team lead
    says who it's bringing in; their cards appear, each with its **direction** (what it understood its job to be)
    and the **controls** it proposes ("Designing synths from a range of time periods", with a 1980–2000 dial).
@@ -120,12 +121,28 @@ got a one-sentence reply and its ramps within ~5 s each.
 
 ## Modes
 
-The sketch has four: Ready, Planning, Performing, Post-mortem. They bound what the team does (no edits while
-planning; no long proposals while performing), but the producer may not need to see or switch them.
+**Compose or Perform, picked before the chat opens.** Decided by the producer (2026-12-03). A session starts with
+the producer picking one of two modes; until they do, the chat is locked (nothing can be sent). The team is told the
+mode and works by it:
+- **Compose.** Anything may change, anywhere in the song, including bars already played: nothing played is a take.
+  Changes needn't glide or fade; jumps are fine. A plain change of a setting holds for the whole song: it's written to
+  the setting, not as a point in its automation, and it may overwrite automation already there (a part parked while
+  playing is parked from bar 1). Automation the producer asks for ("add motion") is still automation. Parked parts are
+  still never deleted.
+- **Perform.** Keep it smooth and lose nothing: changes glide and parts fade, the producer's hand moves are
+  recorded, a setting whose automation would be switched off is left alone, and with the loop off, bars already
+  played are the producer's take. This is today's behaviour while playing.
 
-One option: the team's mode follows what the producer is already doing, with no mode switch of its own. Stopped
-with no members yet: planning. Transport running: performing. Stopped after a run: reviewing. The prototype tries
-this, with the mode shown small in the corner so we can see whether it ever matters.
+Why: the 2026-12-03 session (8805f711). The producer was building a song, each play from bar 1, but playing with the
+loop off was taken for a jam (`jamming`: playing and loop off). The acoustic kit couldn't go in before bar 8 (bars
+already played), and the 808, parked while playing, was muted only from bar 21: it kept playing under the new kit
+in bars 1–20, and every fix was refused for its automation. The mode replaces that guess.
+
+Open: whether the mode can be switched mid-session (and how, in the chat or the picker); what the Team Lead says
+when an ask fits the other mode better ("make the whole song…" while performing).
+
+Superseded: the sketch's four modes (Ready, Planning, Performing, Post-mortem) and the idea of following the
+transport with no switch of its own.
 
 ## Inactive roles
 
