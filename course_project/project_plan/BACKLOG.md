@@ -34,12 +34,41 @@ producer's 2026-12-03 words ask for something similar instead. Which reading app
 should change. Also its other open points: what counts as a burst, and whether the team offers to turn one into
 something.
 
-## The producer's hand on a parameter that a modulation is playing
+## The producer's hand on a parameter that has automation (a demo overriding the agents' lane)
 
 **From.** 2026-12-03, `modulate` (commit 732a6fe), not tested. A card's direct dial (the starter Crunch dial) can be
-bound to a parameter that a modulation is now playing on its automation lane. In openDAW, grabbing a knob that has a
-lane switches the lane off until stop (FEATURES.md, "Requests by demonstration"; OPENDAW.md, check 3). What the
-producer hears, and what the team should say or do, isn't known yet.
+bound to a parameter that a modulation, or any agent's automation, is playing on its lane. In openDAW, grabbing a
+knob that has a lane switches the lane off until stop (FEATURES.md, "Requests by demonstration"; OPENDAW.md, check
+3), so a demonstration ends the agents' control of that parameter for the rest of the take. What the producer hears,
+and what the team should say or do, isn't known yet.
+
+**How openDAW does it** (`studio/core/src/project/AutomationSuspension.ts`, read 2026-12-03). Any write through the
+parameter adapter while playing (hand, MIDI, our code) suspends that lane's automation; runtime only, nothing in the
+project; dropped on pause, stop and stopRecording. There is `engine.suspendAutomation(uuid)` but no resume. The
+suspension is per lane: a new device's or track's lanes aren't suspended.
+
+**The producer's idea: duplicates, agents resuming on the new one.** After a demo, a copy of what the hand overrode,
+and the agents' automation carries on there.
+- Effects: copy (`api.copyEffects`), the copy gets the agents' lane, the original is parked. A device's lanes go
+  with it; effect swaps were gapless (OPENDAW.md, check 7). The card dial rebinds to the copy; grabbing it again
+  repeats the cycle. Cheapest case.
+- Tracks: works (a new track was gapless, check 7) but doubles the instrument and its strip, and dropouts grew with
+  devices and updates in the producer's sessions. Only for an instrument's own parameters.
+- Takes: TakeDo snapshots, not openDAW components; suspension doesn't touch them (a recall is refused on a laned
+  parameter with the loop on, a TakeDo rule).
+- Watch for: the copy starting at the value playing (no jump); parked originals piling up (parked parts are never
+  deleted); the team knowing a card dial now points at a different device.
+
+**Cheaper for TakeDo's own card dials.**
+1. Write the hand into the lane instead of the field, as the page already does for recorded loop-off gestures
+   (`Adapter.#handDone`): no suspension, agents keep the lane. With the loop on, the lane repeats every pass, so the
+   hand's move would need to stay in its pass.
+2. A resume in openDAW (TakeDo already carries `opendaw.patch`): re-arm the lane when the hand lets go. The engine
+   side, in openDAW's audio engine (likely the WASM core), isn't read yet.
+Neither covers openDAW's own knobs in the studio; there, duplicates (or the resume patch) are the way.
+
+**Suggested.** Card dials: hand into the lane, or resume on let-go. The studio's knobs: effect copies, track copies
+as the fallback for instrument parameters.
 
 ## The offline test count
 
