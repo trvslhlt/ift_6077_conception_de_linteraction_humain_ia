@@ -143,8 +143,10 @@ in bars 1–20, and every fix was refused for its automation. The mode replaces 
 
 Built (2026-12-03): the gate. The chat column shows the two choices in place of the chat until one is picked, then a
 "Compose mode" or "Perform mode" line under its heading; picked again for each project opened. The backend logs it and
-keeps it (`Coordinator`, the `mode` message); nothing acts on it yet: the team isn't told, and the page still guesses a
-jam from the loop and the transport.
+keeps it (`Coordinator`, the `mode` message). Compose acts (same day): every edit lands at once, nothing played is a
+take, a plain change clears the setting's automation and holds for the whole song, no glide is added, a worker's edits
+go out at once with their results; automation is drawn point by point (`automate`). The team is told the mode with every
+turn and job. Perform is the behaviour from before.
 
 Open: whether the mode can be switched mid-session (and how, in the chat or the picker); what the Team Lead says
 when an ask fits the other mode better ("make the whole song…" while performing).
