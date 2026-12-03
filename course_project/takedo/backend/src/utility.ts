@@ -1088,7 +1088,12 @@ export class Utility implements Member {
         this.#handSeen = 0
         session.inbox.push(JSON.stringify({
             ...(this.#member !== null ? {who_you_are: memberBrief(this.#member)} : {}),
-            your_task: job.task, producer_message: job.message,
+            your_task: job.task,
+            // A control's move, worded for the Team Lead ("moved your control"), sent workers looking for what the dial was
+            // wired to; finding nothing, the 2026-12-03 session's sound designer staged nothing (its piece was plain).
+            ...(job.direction.control ? {producer_moved_a_dial: `${job.message.replace("moved your control", "moved the control")} ` +
+                "The Team Lead turned that move into your_task: do your_task. The dial is wired to nothing for you to find; what you stage is what it does."}
+                : {producer_message: job.message}),
             ...this.#hand(context, "producer_changed"),
             project: {...focus(projectFor(snapshot, true), job.task.tracks), regions: snapshot.tracks.map(track => ({track: track.ref,
                 regions: track.regions.map(({ref, name, from, to, loop}) => ({ref, name, from, to, loop}))}))},
