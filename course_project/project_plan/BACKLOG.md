@@ -14,8 +14,8 @@ branches in takes.ts and members.ts, the prompt line on the producer's recording
 `Adapter.#jamming`, the take rule (the played-bars check in scripts), the lane refusals and the glides.
 
 **Proposed.**
-1. The page: a mode picker in the team view; the chat input locked until one is picked; the mode in the session
-   log and in every snapshot.
+1. Built 2026-12-03: the picker in place of the chat, the mode in the session log and kept by the backend (and
+   picked in the smoke test and the scenarios, `"mode"` in a scenario, perform if not set). Not yet: in the snapshot.
 2. The page in Compose: no played-bars check, no glides or fades required, a plain set written to the setting for
    the whole song, clearing its automation (no refusal); automation asked for is still written as automation.
 3. The page in Perform: as today.

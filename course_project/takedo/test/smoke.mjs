@@ -74,6 +74,20 @@ try {
     const session = await page.getByTestId("takedo-session").textContent()
     check("backend welcomes the page", /session [0-9a-f-]{36}/.test(session), session)
 
+    // ---------- the session's mode, picked before the chat opens (INTERACTION.md, "Modes") ----------
+    const gated = await page.evaluate(() => ({
+        picker: document.querySelector("[data-testid=takedo-mode-picker]")?.checkVisibility() === true,
+        input: document.querySelector("[data-testid=takedo-input]")?.checkVisibility() === true
+    }))
+    check("the chat is locked until a mode is picked", gated.picker && !gated.input, JSON.stringify(gated))
+    await page.getByTestId("takedo-mode-perform").click()
+    const picked = await page.evaluate(() => ({
+        picker: document.querySelector("[data-testid=takedo-mode-picker]")?.checkVisibility() === true,
+        input: document.querySelector("[data-testid=takedo-input]")?.checkVisibility() === true,
+        mode: document.querySelector("[data-testid=takedo-mode]")?.dataset.mode
+    }))
+    check("picking a mode opens the chat", !picked.picker && picked.input && picked.mode === "perform", JSON.stringify(picked))
+
     // The Team Lead's overview (one Claude call): Music, Style and Tracks lines, plus the page's live playback line.
     const overviewLines = () => page.evaluate(() =>
         [...document.querySelectorAll("[data-testid=takedo-overview-body] [data-testid=takedo-overview-line]")]

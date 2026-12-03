@@ -9,7 +9,7 @@ import type {Activity, Adapter as AdapterType} from "./Adapter"
 import {Adapter} from "./Adapter"
 import {type CatalogResult, generateCatalog} from "./Catalog"
 import {Connection, type ConnectionState} from "./Connection"
-import type {Actor, BackendToPage, ChatLine, Control, MemberCard, Playback, TeamMember} from "@/takedo_shared/protocol"
+import type {Actor, BackendToPage, ChatLine, Control, MemberCard, Playback, SessionMode, TeamMember} from "@/takedo_shared/protocol"
 import {MentionInput, withMentions} from "./Mentions"
 import {SoundBench} from "./SoundBench"
 
@@ -70,6 +70,55 @@ const Labels: Record<ConnectionState["status"], string> = {
 }
 
 const PlaybackMs = 250
+
+// The session's mode, picked before the chat opens (INTERACTION.md, "Modes", decided 2026-12-03).
+const Modes: ReadonlyArray<{ mode: SessionMode, name: string, says: string }> = [
+    {mode: "compose", name: "Compose", says: "Build and rework the song. Anything can change anywhere, bars already played " +
+            "included, and changes can jump: no glides or fades needed."},
+    {mode: "perform", name: "Perform", says: "Play it live. Keep it smooth and lose nothing: changes glide, parts fade, " +
+            "what has played stays as played."}
+]
+
+// In place of the chat until a mode is picked: two choices, each with what it means. Once picked, a line under the chat's
+// heading says which, and the chat shows. Picked again for each project opened.
+const ModeGate = (connection: Connection, onPick: (mode: SessionMode) => void) => {
+    let mode: SessionMode | null = null
+    const choice = ({mode: value, name, says}: typeof Modes[number]): HTMLButtonElement => {
+        const button: HTMLButtonElement = (
+            <button data-testid={`takedo-mode-${value}`} style={{textAlign: "left", padding: "0.8em 1em", borderRadius: "8px",
+                border: "1px solid #555", background: "rgba(42, 47, 53, 0.95)", color: "inherit", cursor: "pointer",
+                display: "flex", flexDirection: "column", rowGap: "0.35em"}}>
+                <span style={{fontSize: "16px", fontWeight: "bold"}}>{name}</span>
+                <span style={{fontSize: "13px", lineHeight: "1.45", opacity: "0.8"}}>{says}</span>
+            </button>
+        )
+        button.onclick = () => pick(value)
+        return button
+    }
+    const picker: HTMLElement = (
+        <div data-testid="takedo-mode-picker" style={{display: "flex", flexDirection: "column", rowGap: "0.8em", paddingTop: "0.4em"}}>
+            <div style={{fontSize: "15px", lineHeight: "1.45"}}>How are we working this session? Pick one to start the chat.</div>
+            {Modes.map(choice)}
+        </div>
+    )
+    const label: HTMLElement = <div data-testid="takedo-mode" style={{fontSize: "11px", opacity: "0.7", display: "none"}}/>
+    const pick = (value: SessionMode): void => {
+        mode = value
+        label.textContent = `${Modes.find(entry => entry.mode === value)?.name} mode`
+        label.dataset.mode = value
+        label.style.display = "block"
+        picker.style.display = "none"
+        connection.send({type: "mode", mode: value})
+        onPick(value)
+    }
+    const reset = (): void => {
+        mode = null
+        delete label.dataset.mode
+        label.style.display = "none"
+        picker.style.display = "flex"
+    }
+    return {picker, label, reset, get mode() {return mode}}
+}
 
 const playbackText = ({playing, pos, loop}: Playback): string =>
     `${playing ? "playing" : "stopped"} at ${pos}${loop.on ? `, looping ${loop.from} to ${loop.to}` : ""}`
@@ -164,6 +213,17 @@ export const TakeDoPanel = ({lifecycle, service, visible}: Construct): HTMLEleme
     let team: ReadonlyArray<TeamMember> = []
     const composer = MentionInput({team: () => team, onSend: text => connection.send({type: "chat", text})})
     const {input} = composer
+    const gate = ModeGate(connection, () => {
+        chat.style.display = "flex"
+        composer.element.style.display = ""
+        input.focus()
+    })
+    const lockChat = (): void => {
+        gate.reset()
+        chat.style.display = "none"
+        composer.element.style.display = "none"
+    }
+    lockChat()
 
     const show = (state: ConnectionState): void => {
         const text = state.error === null ? Labels[state.status] : `${Labels[state.status]} (${state.error})`
@@ -579,12 +639,14 @@ input.takedo-dial:active::-webkit-slider-thumb { cursor: grabbing; background: r
         connection.flush()
         if (handle.adapter !== null) {connection.send({type: "waiting", requests: handle.adapter.waiting()})}
         connection.send({type: "view", open: visible.getValue()})
+        if (gate.mode !== null) {connection.send({type: "mode", mode: gate.mode})}
     }
     lifecycle.own(visible.subscribe(owner => connection.send({type: "view", open: owner.getValue()})))
     lifecycle.own(service.projectProfileService.catchupAndSubscribe(optProfile => {
         projectRuntime.terminate()
         handle.adapter = null
         overview.clear()
+        lockChat()
         opening = crypto.randomUUID()
         optProfile.ifSome(({project}) => {
             const adapter = projectRuntime.own(new Adapter(project, connection))
@@ -628,6 +690,8 @@ input.takedo-dial:active::-webkit-slider-thumb { cursor: grabbing; background: r
             </div>
             <div data-testid="takedo-column-chat" style={column}>
                 {heading("Chat")}
+                {gate.label}
+                {gate.picker}
                 {chat}
                 {composer.element}
             </div>

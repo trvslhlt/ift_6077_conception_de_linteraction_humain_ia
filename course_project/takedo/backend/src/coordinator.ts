@@ -1,7 +1,7 @@
 import {randomUUID} from "node:crypto"
 import {
     type Actor, type Apply, type Decided, type BackendToPage, type ChangeEvent, type Control, type Detail, type Device, type MemberCard, type PageToBackend,
-    type Plan, type Snapshot, type Track, type DrumPiece, type DrumTuning, type Genre, type SoundRole, type SoundTuning, type Status, target, type When
+    type Plan, type SessionMode, type Snapshot, type Track, type DrumPiece, type DrumTuning, type Genre, type SoundRole, type SoundTuning, type Status, target, type When
 } from "../../shared/protocol.ts"
 import type {Catalog} from "./catalog.ts"
 import type {Gateway, ModelLog} from "./gateway.ts"
@@ -125,6 +125,9 @@ export class Coordinator {
     #notebook: Notebook | null = null       // the open project's
     #startKept = false                      // whether this session has kept the project's starting state
     #viewOpen = false
+    // The session's mode (INTERACTION.md, "Modes"): picked by the producer before the chat opens; null until then.
+    // Recorded for now; what each mode changes comes next (BACKLOG.md, "Compose or Perform").
+    #mode: SessionMode | null = null
     #overview: "none" | "writing" | "done" = "none"   // for the open project; written once, refreshed on request
     #overviewLines: ReadonlyArray<{ label: string, text: string }> | null = null
     // Controls moved since their owner last heard; whether a turn to tell it is already queued (only the latest
@@ -182,7 +185,10 @@ export class Coordinator {
                 const name = message.open ? (message.name ?? "untitled") : null
                 // The team's sessions belong to one opening of a project: another project, or the same one opened anew,
                 // starts them fresh (notebook.ts); a reconnect or a backend restart carries on.
-                if (name !== this.#project || (message.opening !== undefined && message.opening !== this.#opening)) {this.close()}
+                if (name !== this.#project || (message.opening !== undefined && message.opening !== this.#opening)) {
+                    this.close()
+                    this.#mode = null
+                }
                 this.#project = name
                 this.#opening = message.opening
                 this.#notebook = this.#project === null ? null : new Notebook(this.#notebooks, this.#project, message.opening)
@@ -209,6 +215,10 @@ export class Coordinator {
                 this.#viewOpen = message.open
                 this.#log.write("view", {open: message.open})
                 this.#maybeOverview()
+                return
+            case "mode":
+                if (message.mode !== this.#mode) {this.#log.write("mode", {mode: message.mode})}
+                this.#mode = message.mode
                 return
             case "overview":
                 if (this.#overview !== "writing") {this.#writeOverview()}

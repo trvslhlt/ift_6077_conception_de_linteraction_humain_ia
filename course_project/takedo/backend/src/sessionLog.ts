@@ -5,7 +5,7 @@ import {join} from "node:path"
 // arrival order. Lines the backend adds carry the latest page seq they had seen. Checkpoint and raw updates come later.
 
 export type LogType = "session" | "project" | "chat" | "route" | "claim" | "request" | "status" | "change" | "model"
-    | "card" | "view" | "overview" | "by_hand" | "look" | "engine" | "unsaid"
+    | "card" | "view" | "mode" | "overview" | "by_hand" | "look" | "engine" | "unsaid"
     | "agent_session" | "controls" | "control" | "board" | "take" | "activity" | "blend" | "blend_failed" | "triage" | "library" | "tweak_dial" | "heartbeat" | "strip"
 
 // One descriptor held open, each line written at its own offset (2026-11-27: appending by reopening the file, through the

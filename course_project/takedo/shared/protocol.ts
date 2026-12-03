@@ -6,8 +6,12 @@
 // directory holds erasable TypeScript only: types and plain functions, no enums, no parameter properties.
 import type {Touched} from "./touched.ts"
 
-export const ProtocolVersion = 6
+export const ProtocolVersion = 7
 export const SocketPath = "/takedo"
+
+// The session's mode, picked by the producer before the chat opens (INTERACTION.md, "Modes"). compose: anything may
+// change anywhere, played bars included, jumps fine; perform: smooth, nothing lost (today's behaviour while playing).
+export type SessionMode = "compose" | "perform"
 
 // ---------- TakeDoAPI subset ----------
 
@@ -195,6 +199,7 @@ export type PageToBackend =
     // page reconnects (a backend restart resumes the work); a new one when a project is opened anew.
     | { type: "project", open: boolean, name?: string, opening?: string }
     | { type: "view", open: boolean }                     // the team view was shown or hidden
+    | { type: "mode", mode: SessionMode }                 // the producer picked the session's mode (sent again on reconnect)
     | { type: "overview" }                                // the producer asked for a fresh overview
     | { type: "chat", text: string }                      // the producer typed in the team view
     | { type: "control", ref: string, value: number }     // the producer let go of a control at this value

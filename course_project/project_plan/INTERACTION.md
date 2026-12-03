@@ -138,6 +138,11 @@ loop off was taken for a jam (`jamming`: playing and loop off). The acoustic kit
 already played), and the 808, parked while playing, was muted only from bar 21: it kept playing under the new kit
 in bars 1–20, and every fix was refused for its automation. The mode replaces that guess.
 
+Built (2026-12-03): the gate. The chat column shows the two choices in place of the chat until one is picked, then a
+"Compose mode" or "Perform mode" line under its heading; picked again for each project opened. The backend logs it and
+keeps it (`Coordinator`, the `mode` message); nothing acts on it yet: the team isn't told, and the page still guesses a
+jam from the loop and the transport.
+
 Open: whether the mode can be switched mid-session (and how, in the chat or the picker); what the Team Lead says
 when an ask fits the other mode better ("make the whole song…" while performing).
 

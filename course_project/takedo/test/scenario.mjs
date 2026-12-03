@@ -67,6 +67,9 @@ try {
     }
     await page.getByTestId("takedo-toggle").click()
     await page.waitForFunction(() => document.querySelector("[data-testid=takedo-status]")?.dataset.status === "open")
+    // The session's mode, picked before the chat opens (INTERACTION.md, "Modes"); perform, today's behaviour, unless set.
+    run.mode = scenario.mode ?? "perform"
+    await page.getByTestId(`takedo-mode-${run.mode}`).click()
     const sessionShown = async () => (await page.getByTestId("takedo-session").textContent()).replace("session ", "")
     run.session = await sessionShown()
     run.sessions = [run.session]
