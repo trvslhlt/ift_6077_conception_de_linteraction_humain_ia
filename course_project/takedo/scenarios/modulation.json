@@ -1,0 +1,16 @@
+{
+  "//": "Modulation that keeps going (2026-12-03, the producer: \"can you add modulation to crushed, similar to what I was doing?\" got three ramps that played once, then sat still, and its Crush motion dial did nothing). The crush is watched across the loop before, after the ask (it should sweep), after the team's dial goes to wide (a wider sweep), and after it's stopped (steady).",
+  "project": "01_good_base.odb",
+  "messages": [
+    {"watch": "t1.fx1.crush"},
+    {"text": "can you add modulation to the crush on the drums, sweeping it up and down like I'd ride it by hand?"},
+    {"wait_ms": 15000},
+    {"watch": "t1.fx1.crush"},
+    {"control": "", "widget": "dial", "kind": "intent", "value": 1},
+    {"wait_ms": 15000},
+    {"watch": "t1.fx1.crush"},
+    {"text": "stop the crush modulation, leave it steady"},
+    {"wait_ms": 12000},
+    {"watch": "t1.fx1.crush"}
+  ]
+}

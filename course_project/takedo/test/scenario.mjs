@@ -176,6 +176,16 @@ try {
             console.log(`> ${text}`)
             continue
         }
+        if (step.watch !== undefined) {
+            // {"watch": "<ref>"}: the parameter across the loop as it plays now (Adapter.sweep), its lowest and highest.
+            const values = await page.evaluate(ref => window.takedo.adapter.sweep(ref), step.watch)
+            const range = values === null ? "no such parameter" : `${Math.min(...values).toFixed(2)} to ${Math.max(...values).toFixed(2)} over the loop`
+            text = `(watched ${step.watch}: ${range})`
+            run.watched = [...run.watched ?? [], {ref: step.watch, values}]
+            run.messages.push({text, watch: step.watch, replyMs: 0, settledMs: 0, settled: true, replies: []})
+            console.log(`> ${text}`)
+            continue
+        }
         if (step.screenshot !== undefined) {
             // The team view as it looks now: {"screenshot": "<name>"} saves <name>.png with the run.
             const shots = join(dirname(file), "runs", `${run.started.replace(/[:.]/g, "-")}_${name}`)

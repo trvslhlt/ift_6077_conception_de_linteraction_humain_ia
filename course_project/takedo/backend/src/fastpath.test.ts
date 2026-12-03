@@ -34,6 +34,10 @@ describe("the effect fast path", () => {
         assert.deepEqual(fastEffect(effect("t1", "crusher", "add", {amount: 3}), "destroy the drums with a crusher", snapshot)?.step.plan,
             {op: "add_effect", track: "t1", device: "Crusher", factory: "Crusher", settings: [{param: "crush", value: 0.4}, {param: "bits", value: 10}]})
     })
+    it("leaves movement asked of an effect to the Team Lead (a modulation, not an add)", () => {
+        assert.equal(fastEffect(effect("t1", "crusher", "add"), "can you add modulation to the crush on the drums, sweeping it up and down?", snapshot), null)
+        assert.equal(fastEffect(effect("t1", "reverb", "add"), "give the drums a reverb that wobbles", snapshot), null)
+    })
     it("makes more of one there, adds one where there's none", () => {
         assert.deepEqual(fastEffect(effect("whole_mix", "reverb", "more"), "more reverb", withReverb)?.step.plan,
             {op: "ramp", ref: "master.fx1.wet", to: -7, beats: 2})

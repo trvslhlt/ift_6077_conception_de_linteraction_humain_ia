@@ -98,9 +98,14 @@ const EffectPlans: Record<string, EffectPlan> = {
     tremolo: {device: "Tidal", at: level => [{param: "depth", value: [0.3, 0.5, 0.75, 1][level]}]}
 }
 
+const Motion = /\b(modulat\w*|sweep\w*|lfo|wobbl\w*|movement|moving|automat\w*|ride|riding|pulsing|pulse)\b/i
+
 export const fastEffect = (judged: Triage, message: string, snapshot: Snapshot): FastMix | null => {
     if (judged.path !== "effect" || judged.pathP < SurePath || judged.partP < SurePart || Math.min(judged.effectP, judged.actionP) < Sure) {return null}
     if (/\d/.test(message) || judged.when === "later" || judged.effect === "other") {return null}
+    // Movement asked of an effect is a modulation, the Team Lead's (2026-12-03: "add modulation to the crush on the
+    // drums, sweeping it up and down" was judged an add, and a second Crusher went on).
+    if (Motion.test(message)) {return null}
     const plan = EffectPlans[judged.effect]
     const master = judged.part === "whole_mix"
     const track = snapshot.tracks.find(track => track.ref === judged.part)

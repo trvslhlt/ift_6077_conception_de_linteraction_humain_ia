@@ -13,7 +13,7 @@ import {AudioSendRouting, AudioUnitType, IconSymbol} from "@opendaw/studio-enums
 import {EffectFactories, type EffectFactory, type Project, RegionClipResolver, StudioPreferences} from "@opendaw/studio-core"
 import type {
     Actor, AddEffectPlan, Apply, BackendToPage, Change, Content, Detail, Device, FailReason, Note, ParamState, Playback, Region,
-    RemoveEffectPlan, ScriptPlan, SendPlan, Snapshot, Status, Track
+    ModulatePlan, RemoveEffectPlan, ScriptPlan, SendPlan, Snapshot, Status, Track
 } from "@/takedo_shared/protocol"
 import {numeric, primitives} from "./Catalog"
 import {touchedBetween} from "@/takedo_shared/touched"
@@ -43,6 +43,7 @@ const ParkAfterMs = 2000         // a track muted this long has its instrument a
 const GlideBeats = 0.25          // the shortest change of a continuous value: a sixteenth's glide, never a jump
 const HeartbeatSeconds = 5     // a heartbeat to the session log (Meter.ts)
 const EffectFadeBeats = 1        // an effect added or parked fades through its wet or mix over a beat
+const ModulationLabel = "Modulation"   // a modulate plan's region (#modulate), found again by its label
 const LeadMs = 200              // edits land at least this far ahead of the playhead (STRATEGY.md, "Timing")
 const GestureFoldMs = 300       // value changes on a ref with no further change for this long form one change event
 
@@ -382,6 +383,11 @@ export class Adapter implements Terminable {
                 const to = Number.isInteger(plan.to) ? plan.to : plan.to.toFixed(2)
                 return plan.op === "ramp" && plan.beats > 0 ? `${label} → ${to} over ${plan.beats} beats` : `${label} → ${to}`
             }
+            case "modulate": {
+                const label = this.#param(plan.ref)?.label ?? plan.ref
+                return plan.low === plan.high ? `${label}: modulation off, to ${plan.low.toFixed(2)}`
+                    : `${label} sweeping ${plan.low.toFixed(2)}–${plan.high.toFixed(2)} every ${plan.beats} beats`
+            }
             case "add_effect": return `${plan.device} on ${track(plan.track)}`
             case "remove_effect": return `remove ${this.#units().flatMap(unit => this.#effects(unit))
                 .find(effect => effect.ref === plan.ref)?.label ?? plan.ref}`
@@ -483,7 +489,14 @@ export class Adapter implements Terminable {
     #state({ref, parameter}: Param): ParamState {
         return {ref, name: parameter.name, value: this.#now(parameter), display: print(parameter, this.valueAt(parameter, this.#project.engine.position.getValue())),
             min: numeric(parameter.valueMapping.y(0)), max: numeric(parameter.valueMapping.y(1)),
-            stepped: isStepped(parameter)}
+            stepped: isStepped(parameter), ...(this.#modulation(parameter) !== null ? {modulation: this.#modulation(parameter)!} : {})}
+    }
+
+    // The modulation playing on a parameter now (#modulate's region, by its label), if any.
+    #modulation(parameter: AutomatableParameterFieldAdapter): string | null {
+        const position = this.#project.engine.position.getValue()
+        return parameter.track.mapOr(track => track.regions.collection.asArray().find(region =>
+            region.label.startsWith(ModulationLabel) && region.position <= position && position < region.complete)?.label ?? null, null)
     }
 
     #region(region: AnyRegionBoxAdapter, bar: ppqn, detail: Detail): Region {
@@ -544,6 +557,7 @@ export class Adapter implements Terminable {
         if (plan.op === "remove_effect") {return this.#removeEffect(request, plan)}
         if (plan.op === "send") {return this.#send(request, plan)}
         if (plan.op === "script") {return this.#script(request, plan)}
+        if (plan.op === "modulate") {return this.#modulate(request, plan)}
         const param = this.#param(plan.ref)
         if (param === null) {return this.#status(request, {state: "failed", reason: "unknown_ref", detail: plan.ref})}
         const {parameter} = param
@@ -551,7 +565,8 @@ export class Adapter implements Terminable {
         // A lane gets the change itself in a loop-off jam (#automate). Otherwise, while openDAW records, a write is recorded
         // over the lane (only the recorded span is replaced), so it's allowed; else it would switch the lane off until stop.
         const laneRefused = (): boolean => parameter.track.nonEmpty() && !this.#project.engine.isRecording.getValue() && !this.#onTimeline()
-        const laneDetail = "this parameter has an automation lane and the loop is on or playback stopped; writing it would switch the lane off until stop"
+        const laneDetail = "this parameter has an automation lane and the loop is on or playback stopped; writing it would switch the lane off until stop" +
+            (this.#modulation(parameter) !== null ? "; a modulation plays on it: modulate changes it, or takes it off (low equal to high)" : "")
         if (laneRefused()) {return this.#status(request, {state: "failed", reason: "not_allowed", detail: laneDetail})}
         const switched = isSwitch(parameter)
         const ranged = switched ? (plan.to !== 0 ? 1 : 0)
@@ -1135,6 +1150,110 @@ export class Adapter implements Terminable {
         return this.#project.engine.isPlaying.getValue() && !this.#project.timelineBox.loopArea.enabled.getValue()
     }
 
+    // A modulation (ModulatePlan): one value region on the parameter's lane, its cycle looping, written as boxes (as
+    // #writeLane). Loop on: over the loop's bars, the cycle fitted to divide them, so every pass plays it whole and the
+    // passes join. Loop off: from where it lands to the song's end. Its phase puts the value where it lands at the one
+    // playing there, on its way up, so nothing jumps (2026-11-25, the producer: no value jumps). Off (low = high): the
+    // modulation is cleared from where it lands (the whole loop, loop on), gliding to that value; a lane left empty
+    // goes, so the parameter is the mixer's setting again.
+    async #modulate(request: Apply, plan: ModulatePlan): Promise<void> {
+        const param = this.#param(plan.ref)
+        if (param === null) {return this.#status(request, {state: "failed", reason: "unknown_ref", detail: plan.ref})}
+        const {parameter} = param
+        if (isSwitch(parameter) || isStepped(parameter)) {
+            return this.#status(request, {state: "failed", reason: "invalid_args", detail: `${param.label} is a switch or a choice: it can't sweep`})
+        }
+        if (parameter.optTracks().isEmpty()) {return this.#status(request, {state: "failed", reason: "not_allowed", detail: `${param.label} can't have an automation lane`})}
+        if (![plan.low, plan.high, plan.beats].every(Number.isFinite) || plan.beats <= 0) {
+            return this.#status(request, {state: "failed", reason: "invalid_args", detail: `low ${plan.low}, high ${plan.high}, beats ${plan.beats}`})
+        }
+        const ceiling = ceilingOf(parameter.field)
+        const ranged = (value: number): number => {
+            const clamped = numeric(parameter.valueMapping.clamp(value as never))
+            return ceiling !== null && clamped > ceiling ? ceiling : clamped
+        }
+        const low = ranged(Math.min(plan.low, plan.high)), high = ranged(Math.max(plan.low, plan.high))
+        const held = (): boolean => this.#held.has(parameter.address.toString())
+        if (held()) {return this.#status(request, {state: "dropped", reason: "held"})}
+        if (!(await this.#land(request))) {return}
+        if (held()) {return this.#status(request, {state: "dropped", reason: "held"})}
+        const {engine, timelineBox, editing, boxGraph, boxAdapters} = this.#project
+        const lead = LeadMs * engine.bpm.getValue() * PPQN.Quarter / 60000
+        const at = Math.ceil((engine.position.getValue() + lead) / PPQN.SemiQuaver) * PPQN.SemiQuaver
+        const {loopArea} = timelineBox
+        const looped = loopArea.enabled.getValue()
+        const [start, end] = looped ? [loopArea.from.getValue(), loopArea.to.getValue()]
+            : [at, Math.max(timelineBox.durationInPulses.getValue(), at + 64 * PPQN.Quarter)]
+        const from = numeric(this.valueAt(parameter, at))
+        const unit = (value: number): number => numeric(parameter.valueMapping.x(value as never))
+        const lane = `in the timeline (automation, ${looped ? "the loop" : `from ${this.#pos(at)}`})`
+        if (high - low < 1e-6) {
+            let emptied = false
+            const cleared = this.#tagged(request, () => editing.modify(() => {
+                parameter.track.ifSome(track => {
+                    RegionClipResolver.fromRange(track, looped ? start : at, end)()
+                    if (track.regions.collection.asArray().length > 0) {return}
+                    // The field plays once the lane is gone: it starts where the modulation was, then glides.
+                    parameter.field.setValue(from as never)
+                    track.box.delete()
+                    emptied = true
+                })
+                return true
+            }).unwrapOrNull()) === true
+            if (!cleared) {return this.#status(request, {state: "failed", reason: "opendaw_error", detail: "the modulation couldn't be cleared"})}
+            if (emptied) {
+                await this.#ramp(request, parameter, from, low, GlideBeats)
+            } else {
+                this.#writeLane(request, parameter, looped ? start : at, looped ? end - start : GlideBeats * PPQN.Quarter, looped ? low : from, low, true)
+            }
+            return this.#status(request, {state: "applied", detail: `modulation off, ${lane}`, result: {ref: param.ref, label: param.label, from, to: low}})
+        }
+        const asked = plan.beats * PPQN.Quarter
+        const period = Math.round(looped ? (end - start) / Math.max(1, Math.round((end - start) / asked)) : asked)
+        const triangle = plan.shape !== "sine"
+        // phase 0 is low, 0.5 high.
+        const value = (phase: number): number => triangle
+            ? phase < 0.5 ? low + (high - low) * 2 * phase : high - (high - low) * 2 * (phase - 0.5)
+            : low + (high - low) * (1 - Math.cos(2 * Math.PI * phase)) / 2
+        const u = (Math.min(high, Math.max(low, from)) - low) / (high - low)
+        const first = triangle ? u / 2 : Math.acos(1 - 2 * u) / (2 * Math.PI)
+        const wrap = (x: number, n: number): number => ((x % n) + n) % n
+        const offset = wrap(at - start, period)                 // where it lands in the cycle
+        const phaseAt = (t: number): number => wrap(first + (t - offset) / period, 1)
+        const corners = triangle ? [0, 0.5] : Array.from({length: 16}, (_, k) => k / 16)
+        const times = [...new Set([0, period, ...corners.map(corner => Math.round(wrap((corner - first) * period + offset, period)))])].sort((a, b) => a - b)
+        const beats = Number((period / PPQN.Quarter).toFixed(2))
+        const label = `${ModulationLabel} ${low.toFixed(2)}–${high.toFixed(2)}, every ${beats} beats, ${triangle ? "triangle" : "sine"}`
+        const written = this.#tagged(request, () => editing.modify(() => {
+            const owner = parameter.optTracks().unwrap()
+            const track = owner.controls(parameter.field).unwrapOrElse(() =>
+                boxAdapters.adapterFor(owner.create(TrackType.Value, parameter.field), TrackBoxAdapter))
+            RegionClipResolver.fromRange(track, start, end)()
+            const collection = ValueEventCollectionBox.create(boxGraph, UUID.generate())
+            ValueRegionBox.create(boxGraph, UUID.generate(), box => {
+                box.position.setValue(start)
+                box.duration.setValue(end - start)
+                box.loopDuration.setValue(period)
+                box.hue.setValue(ColorCodes.forTrackType(TrackType.Value))
+                box.label.setValue(label)
+                box.events.refer(collection.owners)
+                box.regions.refer(track.box.regions)
+            })
+            times.forEach(t => {
+                const event = ValueEventBox.create(boxGraph, UUID.generate(), box => {
+                    box.events.refer(collection.events)
+                    box.position.setValue(t)
+                    box.index.setValue(0)
+                    box.value.setValue(unit(value(phaseAt(t === period ? 0 : t))))
+                })
+                InterpolationFieldAdapter.write(event.interpolation, Interpolation.Linear)
+            })
+            return true
+        }).unwrapOrNull()) === true
+        if (!written) {return this.#status(request, {state: "failed", reason: "opendaw_error", detail: "the automation lane couldn't be written"})}
+        this.#status(request, {state: "applied", detail: `${label}, ${lane}`, result: {ref: param.ref, label: param.label, from, to: high}})
+    }
+
     // An agent's set or ramp in a loop-off jam, written into the parameter's automation lane where it lands (2026-11-25:
     // parks and fades were mixer settings only, so an export played the final mix for the whole song: parts muted from
     // bar 1, a master faded to -60 dB). A small value region per change, just ahead of the playhead: a step (the value
@@ -1286,6 +1405,17 @@ export class Adapter implements Terminable {
     // A parameter set as the producer would (not tagged as an agent's): tests, and a direct control on a card (the
     // producer's own hand, so it's recorded and the Team Lead sees it as theirs). False if there's no such ref. A
     // gesture's writes go unmarked (mark false) between gestureMark() calls, so a drag is one undo step, as a knob's is.
+    // A parameter's value across the loop (or the 4 bars from the playhead, loop off), `points` evenly spaced, as the
+    // engine plays it: for scenarios to see a modulation move (test/scenario.mjs, a watch step). null: no such parameter.
+    sweep(ref: string, points: number = 64): number[] | null {
+        const param = this.#param(ref)
+        if (param === null) {return null}
+        const {timelineBox: {loopArea}, engine} = this.#project
+        const [from, to] = loopArea.enabled.getValue() ? [loopArea.from.getValue(), loopArea.to.getValue()]
+            : [engine.position.getValue(), engine.position.getValue() + 16 * PPQN.Quarter]
+        return Array.from({length: points}, (_, k) => numeric(this.valueAt(param.parameter, from + (to - from) * k / points)))
+    }
+
     setAsProducer(ref: string, value: number, mark: boolean = true): boolean {
         // An effect switched on or off by hand ("t3.fx1.enabled": a bypass toggle on a member's card, 2026-11-26).
         const effect = this.#enabledOf(ref)

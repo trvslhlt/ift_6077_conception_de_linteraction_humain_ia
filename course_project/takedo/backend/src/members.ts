@@ -1,6 +1,6 @@
 import type {Activity} from "./ledger.ts"
 import type Anthropic from "@anthropic-ai/sdk"
-import {type Actor, type Decided, type Device, type Plan, type Snapshot, type Status, target, type When} from "../../shared/protocol.ts"
+import {type Actor, type Decided, type Device, type ParamState, type Plan, type Snapshot, type Status, target, type When} from "../../shared/protocol.ts"
 import type {Catalog} from "./catalog.ts"
 import type {Coordinator} from "./coordinator.ts"
 import type {Hints} from "./router.ts"
@@ -270,7 +270,7 @@ export class EffectDesigner extends LlmMember {
 
     may(plan: Plan): boolean {
         return plan.op === "add_effect" || plan.op === "remove_effect"
-            || ((plan.op === "ramp" || plan.op === "set") && /\.fx\d+\./.test(plan.ref))
+            || ((plan.op === "ramp" || plan.op === "set" || plan.op === "modulate") && /\.(m?fx\d+|in)\./.test(plan.ref))
     }
 
     #choices() {
@@ -297,7 +297,7 @@ export class EffectDesigner extends LlmMember {
     tools(snapshot: Snapshot): Anthropic.Tool[] {
         const tracks = ["master", ...snapshot.tracks.map(track => track.ref)]
         const effects = [...snapshot.tracks.flatMap(track => track.effects), ...snapshot.master.effects]
-        const params = effects.flatMap(effect => effect.params ?? []).map(param => param.ref)
+        const params = paramsOf(snapshot).map(({param}) => param.ref)
         const choices = this.#choices().map(device => device.key)
         const tools = [tool("effect_params", "Look up the parameters of an effect you're about to add: each one's path, range and default. Changes nothing. Look up only the effects you've chosen, before adding them with settings.", {
             effect: {type: "string", enum: choices}}),
@@ -312,6 +312,11 @@ export class EffectDesigner extends LlmMember {
         if (params.length > 0) {
             tools.push(tool("set_param", "Set or ramp a parameter of an effect already on a track, a MIDI effect (t1.mfx1.groove/amount) or the instrument (t2.in.cutoff) (for an effect you're adding, use add_effect's then).", {
                 param: {type: "string", enum: params}, to: {type: "number"}, over_beats: OverBeats, at_bar: AtBar}))
+            tools.push(tool("modulate", "Make a parameter sweep between two values over and over, a cycle every few beats, for as long as the song or loop plays (a filter or crush that moves, a tremolo-like level, a parameter the producer was riding by hand): it's written into the parameter's automation, so it keeps going on its own, every pass of the loop. A ramp or set_param happens once; this repeats. It picks up from the value playing, so nothing jumps. Call it again to change the range or speed (it replaces the one there; the project shows a parameter's modulation), or with low equal to high to stop it, gliding to that value. Values in the parameter's units, like set_param.", {
+                param: {type: "string", enum: params}, low: {type: "number"}, high: {type: "number"},
+                cycle_beats: {type: "integer", enum: [1, 2, 4, 8, 16, 32], description: "Beats per cycle, low to high and back"},
+                shape: {type: "string", enum: ["triangle", "sine"], description: "triangle: straight up and down; sine: easing at the ends"},
+                at_bar: AtBar}))
         }
         if (effects.length > 0) {
             tools.push(tool("remove_effect", "Remove an effect from a track, from a bar on.", {
@@ -347,13 +352,24 @@ export class EffectDesigner extends LlmMember {
             const ref = String(input.param), beats = Number(input.over_beats)
             // A MIDI effect's (t1.mfx1.groove/amount, the swing dials') and the instrument's own (t2.in.cutoff) too: the
             // member-dials scenario's performer was refused the groove's Amount twice and reported its swing undone (2026-12-03).
-            const param = [...snapshot.tracks.flatMap(track => [...track.midiEffects, ...track.effects, ...(track.device === null ? [] : [track.device])]),
-                ...snapshot.master.effects]
-                .flatMap(effect => (effect.params ?? []).map(param => ({effect, param}))).find(entry => entry.param.ref === ref)
+            const param = paramsOf(snapshot).find(entry => entry.param.ref === ref)
             if (param === undefined) {return `no parameter ${ref}`}
             const to = Math.min(param.param.max, Math.max(param.param.min, Number(input.to)))
             return {plan: {op: "ramp", ref, to, beats}, when: whenFor(bar),
                 says: `${param.effect.name} ${param.param.name} ${param.param.display} → ${to}${beats > 0 ? ` over ${beats} beats` : ""}`}
+        }
+        if (name === "modulate") {
+            const ref = String(input.param), beats = Number(input.cycle_beats)
+            const param = paramsOf(snapshot).find(entry => entry.param.ref === ref)
+            if (param === undefined) {return `no parameter ${ref}`}
+            if (param.param.stepped) {return `${ref} is a switch or a choice: it can't sweep`}
+            if (!(beats > 0)) {return "cycle_beats must be above 0"}
+            const clamp = (value: number) => Math.min(param.param.max, Math.max(param.param.min, value))
+            const low = clamp(Number(input.low)), high = clamp(Number(input.high))
+            const shape = input.shape === "sine" ? "sine" : "triangle"
+            return {plan: {op: "modulate", ref, low: Math.min(low, high), high: Math.max(low, high), beats, shape}, when: whenFor(bar),
+                says: low === high ? `${param.effect.name} ${param.param.name}: modulation off, to ${low}`
+                    : `${param.effect.name} ${param.param.name} sweeping ${Math.min(low, high)}–${Math.max(low, high)} every ${beats} beats`}
         }
         if (name === "remove_effect") {
             const ref = String(input.effect)
@@ -364,5 +380,11 @@ export class EffectDesigner extends LlmMember {
         return `unknown tool ${name}`
     }
 }
+
+// Every parameter a member's fixed operations reach, with its device: audio effects, a MIDI effect's (the Zeitgeist's
+// groove, the swing dials'), the instrument's own (t2.in.cutoff), the master's.
+const paramsOf = (snapshot: Snapshot): Array<{ effect: Device, param: ParamState }> =>
+    [...snapshot.tracks.flatMap(track => [...track.midiEffects, ...track.effects, ...(track.device === null ? [] : [track.device])]),
+        ...snapshot.master.effects].flatMap(effect => (effect.params ?? []).map(param => ({effect, param})))
 
 export const createTeam = (catalog: Catalog): LlmMember[] => [new MixEngineer(), new Arranger(), new EffectDesigner(catalog)]

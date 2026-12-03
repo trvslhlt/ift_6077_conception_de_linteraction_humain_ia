@@ -19,8 +19,9 @@ export type Via = "edit" | "gesture" | "undo" | "redo" | "recording" | "control"
 export type Detail = "outline" | "full"
 // A parameter as agents see it: value in the parameter's own units (dB, Hz, 0..1, an index for stepped ones), display
 // as the UI prints it.
+// modulation: what a modulate plan left playing on it ("Modulation 0.10–1.00, every 8 beats, triangle").
 export type ParamState = { ref: string, name: string, value: number, display: string, min: number, max: number,
-    stepped: boolean }
+    stepped: boolean, modulation?: string }
 // key: the device type ("Vaporisateur"). Effects have a ref (t1.fx1, master.fx1) and their parameters.
 export type Device = { key: string, name: string, enabled: boolean, ref?: string, params?: ParamState[] }
 export type Content =                               // what a note triggers
@@ -71,6 +72,12 @@ export type When = { at: "asap" } | { at: "next", unit: "beat" | "bar" }
     | { at: "bar", bar: number, from?: { position: number, played: number } }
 export type RampPlan = { op: "ramp", ref: string, to: number, beats: number }
 export type SetPlan = { op: "set", ref: string, to: number }
+// A parameter swinging between low and high over and over, a cycle every `beats` (2026-12-03, the producer: "add
+// modulation to the crush, similar to what I was doing" got three ramps that played once, then sat still): one looping
+// value region on its automation lane, through the loop (every pass; the cycle fitted to the loop's length) or, loop
+// off, on to the song's end. It picks up where the value is playing, so nothing jumps. low equal to high takes it off,
+// gliding to that value. Replaces any modulation already there.
+export type ModulatePlan = { op: "modulate", ref: string, low: number, high: number, beats: number, shape: "triangle" | "sine" }
 // Appended to the chain, with settings (parameter paths, as the catalog lists them) applied in the same edit.
 export type AddEffectPlan = { op: "add_effect", track: string, device: string, factory: string,
     settings: Array<{ param: string, value: number }> }
@@ -120,7 +127,7 @@ export type DrumEntry = { verdict: "kept" | "rejected", piece: DrumPiece, tags: 
     styles?: Genre[], moods?: Mood[] }
 export type LibraryDrum = { id: string, machine: string, piece: DrumPiece, duration: number, entry: DrumEntry | null, guess: StyleGuess }
 
-export type Plan = RampPlan | SetPlan | AddEffectPlan | RemoveEffectPlan | SendPlan | ScriptPlan
+export type Plan = RampPlan | SetPlan | ModulatePlan | AddEffectPlan | RemoveEffectPlan | SendPlan | ScriptPlan
 // Who decided an edit (2026-11-25, the activity view's icons): a model's turn, Jev (a fast judgment, code filling it
 // in), or code alone (a rule: a dial's blend, a recall). Every edit is carried out by code; this is what chose it.
 export type Decided = { by: "model" | "jev" | "code", ms?: number }
