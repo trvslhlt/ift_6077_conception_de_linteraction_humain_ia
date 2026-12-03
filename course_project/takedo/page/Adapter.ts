@@ -571,7 +571,7 @@ export class Adapter implements Terminable {
         if (plan.op === "script") {return this.#script(request, plan)}
         if (plan.op === "modulate") {return this.#modulate(request, plan)}
         if (plan.op === "automate") {return this.#draw(request, plan)}
-        const param = this.#param(plan.ref)
+        const param = this.#param(plan.ref) ?? await this.#madeBy(request, plan.ref)
         if (param === null) {return this.#status(request, {state: "failed", reason: "unknown_ref", detail: plan.ref})}
         const {parameter} = param
         if (!Number.isFinite(plan.to)) {return this.#status(request, {state: "failed", reason: "invalid_args", detail: `to: ${plan.to}`})}
@@ -1606,6 +1606,28 @@ export class Adapter implements Terminable {
     waiting(): string[] {return [...this.#labels.keys()]}
 
     // Reports scheduled and waits for the landing; false (after reporting failed) if it can't land.
+    // A ref by a track's name that isn't there yet: the part the same plan stages for this bar, made as the bar comes
+    // (2026-12-03, session 10f89262: a new pad's fade by name was refused on arrival, before its track was made). Waits
+    // for it until two bars past its landing.
+    async #madeBy(request: Apply, ref: string): Promise<Param | null> {
+        const {engine} = this.#project
+        if (/^(t\d+|master)(\.|$)/.test(ref) || request.when.at !== "bar" || !engine.isPlaying.getValue()) {return null}
+        const landing = this.#landing(request)
+        if ("error" in landing) {return null}
+        let last = engine.position.getValue()
+        const limit = (landing.after ?? Math.max(0, landing.at - last)) + 2 * this.#bar()
+        let played = 0
+        while (engine.isPlaying.getValue() && played < limit) {
+            await this.#clock.tick()
+            const found = this.#param(ref)
+            if (found !== null) {return found}
+            const position = engine.position.getValue()
+            played += this.#advance(last, position)
+            last = position
+        }
+        return null
+    }
+
     async #land(request: Apply): Promise<boolean> {
         const {engine} = this.#project
         // Taken back by an agent before it landed (BackendToPage "cancel"): dropped, and said so.

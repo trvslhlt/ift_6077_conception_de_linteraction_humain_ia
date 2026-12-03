@@ -55,7 +55,8 @@ type Work = { done: string[], pending: Promise<string>[], late: string[] }
 // The message being worked on, for the tools' handlers (one at a time: they share the session). direction: its entry
 // on the board, which holds its timed edits until the turn ends.
 type Current = { context: Coordinator, task: Task, work: Work, calls: number, said?: string, direction: Direction,
-    anchor: Anchor | null, applied?: string[], appliedBars?: number, job?: string, ownDrumsShown?: boolean }   // job: a worker's piece   // applied: what a knowledge entry's steps said they'd do (the fast route's reply)
+    anchor: Anchor | null, applied?: string[], appliedBars?: number, job?: string, ownDrumsShown?: boolean,
+    refs?: ReadonlySet<string>, made?: string[] }   // refs: the tracks when the job started; made: the parts it made, by name   // job: a worker's piece   // applied: what a knowledge entry's steps said they'd do (the fast route's reply)
 const anchored = (when: When, anchor: Anchor | null): When =>
     when.at === "bar" && anchor !== null ? {...when, from: {position: anchor.position, played: anchor.played}} : when
 
@@ -586,8 +587,14 @@ export class Utility implements Member {
             const made = knowledge[kind](shape(kind, input), snapshot)
             if (typeof made === "string") {return `Not done: ${made}.`}
             current.context.card({agent: this.agent, name: this.name, doing: kind === "kit" ? "building a drum kit…" : kind === "soundfont" ? "bringing in an instrument…" : "setting up a sampler…"})
-            return this.#replacing(current, String(input.replaces ?? ""), Number(input.at_bar) || 0, snapshot,
+            const name = String(input.name ?? "")
+            const result = await this.#replacing(current, String(input.replaces ?? ""), Number(input.at_bar) || 0, snapshot,
                 bar => this.#run(current, made.says, made.code, bar))
+            if (/^Not\b|failed/.test(result)) {return result}
+            current.made?.push(name)
+            // Staged, it has no ref until it lands (2026-12-03, session 10f89262: a worker aimed its new kit's fades at a guessed
+            // t5, which by then was another worker's new bass).
+            return /^Staged/.test(result) ? `${result}\nIt has no ref until it lands: for its volume, pan, mute or send, give its name ${JSON.stringify(name)} as the track, never a guessed tN.` : result
         }
         return [
             tool("samples", "Find drum and percussion samples in TakeDo's collections (~2,800 one-shots from 70 classic drum machines: TR-808, TR-909, LinnDrum, MPC60, SP-12, DMX, ...) by machine, role and words; all empty lists the machines. Whole kits played as one instrument (GeneralUser GS's General MIDI kits: standard, room, jazz, brush, acoustic and more, and the producer's kept kits) are in sounds with role drums: look there too before saying a kind of kit doesn't exist.", {
@@ -972,6 +979,18 @@ export class Utility implements Member {
         return settle ? finished : Promise.race([early, finished])
     }
 
+    // A track ref a job didn't see when it started and didn't make: another worker's new part, or one that doesn't exist yet
+    // (a part staged in this plan has no ref until it lands; its name stands for it).
+    #guessedTrack(current: Current, input: Record<string, unknown>, snapshot: Snapshot): string | null {
+        const track = typeof input.track === "string" ? input.track : null
+        if (current.refs === undefined || track === null || !/^t\d+$/.test(track) || current.refs.has(track)) {return null}
+        const now = snapshot.tracks.find(entry => entry.ref === track)
+        if (now !== undefined && (current.made ?? []).includes(now.name)) {return null}
+        const mine = (current.made ?? []).map(name => JSON.stringify(name)).join(", ")
+        return `${track} ${now === undefined ? "isn't in the project" : `is ${JSON.stringify(now.name)}, another part`}. ` +
+            (mine === "" ? "Use a ref from the project." : `A part you made is named by its name until it lands: ${mine}.`)
+    }
+
     // A fixed operation, borrowed: a lookup answers at once; anything else becomes the owner's step on a fresh
     // snapshot, run as the utility's.
     // A timed one is staged on the board (#stage) unless it's being sent (sending: the board's step, #commit).
@@ -981,6 +1000,8 @@ export class Utility implements Member {
         const {context, task, work} = current
         const snapshot = await context.snapshot()
         if (snapshot === null) {return "Not done: no project is open."}
+        const guessed = sending === undefined ? this.#guessedTrack(current, input, snapshot) : null
+        if (guessed !== null) {return `Not done: ${guessed}`}
         const step = owner.step(name, input, snapshot)
         if (typeof step === "string") {return `Not done: ${step}.`}
         // Compose: nothing waits for a bar, so nothing is staged; the edit goes out now and its result is the answer.
@@ -1099,7 +1120,7 @@ export class Utility implements Member {
         const session = this.#session = this.#open(context, snapshot, job.task.kind)
         const work: Work = {done: [], pending: [], late: []}
         const current: Current = {context, task: {message: job.message, piece: job.piece, hints: null}, work, calls: 0,
-            direction: job.direction, anchor: job.anchor, job: job.id}
+            direction: job.direction, anchor: job.anchor, job: job.id, refs: new Set(snapshot.tracks.map(track => track.ref)), made: []}
         this.#current = current
         this.#handSeen = 0
         session.inbox.push(JSON.stringify({
