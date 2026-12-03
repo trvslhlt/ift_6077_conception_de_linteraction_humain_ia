@@ -45,3 +45,25 @@ producer hears, and what the team should say or do, isn't known yet.
 
 **From.** 2026-12-03. Recent commit messages report 165 offline tests; `make knowledge` runs 160 (161 after the
 fast-path test added that day). Find out whether tests were dropped from the run or the earlier count was wrong.
+
+## openDAW's own widgets on TakeDo's cards
+
+**From.** 2026-12-03, the producer asked whether openDAW's UI widgets can be reused; maybe later. The card dials are
+hand-made today (a range input under a drawn knob, page/TakeDoPanel.tsx).
+
+**What's known.** The page is built inside the studio (compose mounts page/ at packages/app/studio/src/takedo), with
+the same JSX, and already imports a studio component (`@/ui/components/Icon`), so `Knob`, `ParameterLabelKnob`,
+`VolumeSlider`, `Checkbox`, `RadioGroup`, `PeakMeter`, `NumberInput` and `ControlBuilder.createKnob` are one import
+away, styles included. Two catches:
+- Direct dials: openDAW's knobs write the parameter themselves, past what `Adapter.setAsProducer` does (writing past
+  the recorder while recording, the 10:54 crackle fix in 09118b5; one undo step and one reported change per gesture;
+  macros over several parameters with their own ranges; lanes). They'd need their writes routed through it.
+  `ControlBuilder.createKnob` would add openDAW's automation menu and MIDI learn.
+- Intent dials: the drawn `Knob` can show a lib-std `DefaultParameter` holding the dial's position, but the dragging
+  and labels live in `ParameterLabelKnob` and its helpers, which expect a real parameter with editing; TakeDo would
+  keep its own "let go sends the direction".
+- Studio components are openDAW internals, not an API: a bump of the pinned commit can break the imports (the page
+  already leans on internals). Sizes and colours are set for device panels, to adjust for the cards' member colours.
+
+**Suggested.** Reuse the visuals (`Knob`, `PeakMeter`, `Checkbox`) with TakeDo's own wiring; `createKnob` only where
+openDAW's automation menu and MIDI learn are wanted on a card, with its writes routed through TakeDo.
