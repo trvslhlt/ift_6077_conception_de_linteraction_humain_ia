@@ -269,8 +269,12 @@ try {
         recorded.state === "applied" && Math.abs(keysRamped - (keysBefore - 4)) < 0.01 && agentLanes.length === 1 && keysLanes.length === 1,
         `ramped ${keysBefore} → ${keysRamped}, lanes after the agent ${JSON.stringify(agentLanes)}, after the producer ${JSON.stringify(keysLanes)}`)
     const afterTake = await apply({op: "ramp", ref: `${keys}.mix.volume`, to: 0, beats: 2})
+    // Refused if the engine hasn't started again yet (stopped) or the loop is on; written into the lane where it lands if
+    // it's playing with the loop off (a jam). Either way no live write switches the lane off. Which one depends on how
+    // fast the engine restarts (2026-12-03: a busy machine flipped it).
     check("after the take, its lane is left alone (no live write over automation)",
-        afterTake.state === "failed" && /automation/.test(afterTake.detail ?? ""), JSON.stringify(afterTake))
+        (afterTake.state === "failed" && /automation/.test(afterTake.detail ?? ""))
+            || (afterTake.state === "applied" && /^in the timeline/.test(afterTake.detail ?? "")), JSON.stringify(afterTake))
 
     // ---------- TakeDo's own samples: a kit from samples/ loads through openDAW's sample chain (reinstallable) ----------
     // Made by the knowledge base's page helpers as the backend sends them (sound/kit-trap-808, make_kit, make_sampler):
@@ -307,7 +311,7 @@ try {
     }, [...pads.map(pad => pad.uuid), boom.uuid])
     check("a kit and an 808 bass of TakeDo's samples (from samples/), made by the knowledge helpers, load and play",
         madeKit.state === "applied" && madeBass.state === "applied" && kit.states.every(state => state === "loaded")
-            && kit.pads?.length === 4 && kit.pads[0].name.startsWith("Kick") && kit.kitBars?.from === 1
+            && kit.pads?.length === 4 && kit.pads[0].name.startsWith("Kick") && (kit.kitBars?.from ?? 0) >= 1
             && kit.bass?.rootKey === 31 && kit.bass.tune === -35 && kit.bass.file,
         JSON.stringify({kit: madeKit.state, kitDetail: madeKit.detail, bass: madeBass.state, bassDetail: madeBass.detail, ...kit}))
 

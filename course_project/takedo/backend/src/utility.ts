@@ -941,7 +941,9 @@ export class Utility implements Member {
     // Starts an edit that may land bars from now without waiting for it, so the next one is planned from about the same
     // playhead and the edits keep their spacing. Resolves with the edit's result if it ends at once, else as soon as it's
     // scheduled or under way; a later failure goes to work.late, for the model's next tool result or the producer.
-    #start(work: Work, edit: (onStatus: (status: Status) => void) => Promise<string>): Promise<string> {
+    // settle: wait for the edit's end instead (compose, where every edit lands at once: the worker hears a refusal as its
+    // result, not after it has reported; 2026-12-03, session bd682b90).
+    #start(work: Work, edit: (onStatus: (status: Status) => void) => Promise<string>, settle = false): Promise<string> {
         // told: the model was answered "scheduled" (the first status wins the race), so a failure after it is late, even one
         // in the same moment (2026-11-26: a script scheduled and failed at once; the worker heard only "scheduled" and
         // reported the swap done).
@@ -958,7 +960,7 @@ export class Utility implements Member {
             return text
         })
         work.pending.push(finished)
-        return Promise.race([early, finished])
+        return settle ? finished : Promise.race([early, finished])
     }
 
     // A fixed operation, borrowed: a lookup answers at once; anything else becomes the owner's step on a fresh
@@ -972,6 +974,9 @@ export class Utility implements Member {
         if (snapshot === null) {return "Not done: no project is open."}
         const step = owner.step(name, input, snapshot)
         if (typeof step === "string") {return `Not done: ${step}.`}
+        // Compose: nothing waits for a bar, so nothing is staged; the edit goes out now and its result is the answer.
+        const composing = context.mode === "compose"
+        if (composing) {step.when = {at: "asap"}}
         if (sending === undefined && step.when.at === "bar") {return this.#stage(current, step.when.bar, step.says, {op: name, input})}
         step.board = sending?.id
         step.activity = {direction: current.direction.id, ...(current.job !== undefined ? {job: current.job} : {})}
@@ -981,7 +986,7 @@ export class Utility implements Member {
             .then(result => {
                 work.done.push(result)
                 return result
-            }))
+            }), composing)
     }
 
     // A timed edit, kept on the board until the turn ends (ARCHITECTURE.md, "The team's structure").
@@ -1043,6 +1048,8 @@ export class Utility implements Member {
 
     async #run(current: Current, description: string, code: string, bar: number, sending?: BoardStep): Promise<string> {
         const {context, work} = current
+        const composing = context.mode === "compose"
+        if (composing) {bar = 0}
         if (sending === undefined && bar > 0) {return this.#stage(current, bar, description, {script: code, description})}
         context.card({agent: this.agent, name: this.name, doing: description})
         const claimed = context.claim(this.agent, ["project.script"], description)
@@ -1068,7 +1075,7 @@ export class Utility implements Member {
             } finally {
                 context.release(this.agent, ["project.script"])
             }
-        })
+        }, composing)
     }
 
     // Says the summary at once and frees the utility for the next message; the card follows the edits still landing,
@@ -1123,14 +1130,17 @@ export class Utility implements Member {
     // Sends a direction's staged steps, all its workers' (Coordinator, when its last job is done): any worker can, since
     // steps are data. Failures go to the captain (Coordinator.jobLate) once everything has landed.
     // job: send only that job's steps (each worker's part goes out when it's planned, 2026-11-23).
-    async send(context: Coordinator, direction: Direction, anchor: Anchor | null, job?: string): Promise<void> {
+    // Returns when they're sent: settled, once each has landed or failed; late, the failures so far (a caller that reports
+    // them takes them out, so they aren't reported again).
+    async send(context: Coordinator, direction: Direction, anchor: Anchor | null, job?: string): Promise<{ settled: Promise<unknown>, late: string[] }> {
         const work: Work = {done: [], pending: [], late: []}
         await this.#commit({context, task: {message: direction.text, piece: null, hints: null}, work, calls: 0, direction, anchor,
             ...(job !== undefined ? {job} : {})})
-        void Promise.all(work.pending).then(() => {
+        const settled = Promise.all(work.pending).then(() => {
             context.card({agent: this.agent, name: this.name, doing: "idle"})
-            if (work.late.length > 0) {context.jobLate(null, work.late.map(line => line.replace(/\.+$/, "")).join("; "), direction)}
+            if (work.late.length > 0) {context.jobLate(null, work.late.splice(0).map(line => line.replace(/\.+$/, "")).join("; "), direction)}
         })
+        return {settled, late: work.late}
     }
 
 

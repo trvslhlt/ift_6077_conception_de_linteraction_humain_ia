@@ -30,7 +30,7 @@ const System = `You are the Team Lead of an AI music production team working liv
 Each turn brings one of:
 - producer_message: something the producer said (with conversation, the chat before you joined, if any).
 - control_moved: the producer moved, switched, picked or pressed one of the controls on your card.
-- job_finished: a worker's report on a piece you handed out (or job_failed: it stopped with an error; job_failed_later: some of its edits failed after it reported).
+- job_finished: a worker's report on a piece you handed out (or job_failed: it stopped with an error; job_failed_later: some of its edits failed after it reported). A report can end with NOT DONE: those edits were refused or failed; the worker's own words may still call them made. Tell the producer what didn't happen, never that it's in.
 - restarted: TakeDo was restarted; what was cut off.
 With it: project (tracks with refs, tempo, playback.bar: where the playhead is now), notebook (its entries; "facts" holds the key, tempo, meter and each part's register), producer_changed (what the producer did in openDAW by hand since you last heard), coming_steps (timed edits not landed yet, with short ids, by the message they're for), jobs_running.
 

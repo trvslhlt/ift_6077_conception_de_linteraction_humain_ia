@@ -35,6 +35,7 @@ import {addRule, learnPart, loadRules, loadTemplates, type Move, type PartSpec, 
 // Talks to the page's adapter for state (snapshot queries) and to apply plans.
 
 const ClaimMs = 30000
+const ReportWaitMs = 6000                  // how long a job's report waits for its staged edits to land or fail
 const HistoryLines = 12
 // A dial move this close past one of its two ends still counts as between them (blend.ts).
 const Edge = 0.02
@@ -168,6 +169,9 @@ export class Coordinator {
         this.#members.forEach(member => {if (member instanceof Utility) {member.close()}})
         this.#captain.close()
     }
+
+    // The session's mode, once the producer picked it (INTERACTION.md, "Modes").
+    get mode(): SessionMode | null {return this.#mode}
 
     // The open project's notebook (notebook.ts); null with no project open.
     get notebook(): Notebook | null {return this.#notebook}
@@ -1010,8 +1014,14 @@ export class Coordinator {
             return worker.job(this, {id: job.id, piece, task, message: direction.text, direction, anchor}, snapshot)
         })().then(async report => {
             this.board.jobDone(job.id, "done", report)
-            await this.#sendJob(worker, direction, anchor, job.id)
-            this.#report({kind: "job_finished", text: `${job.id} (${piece}): ${report}`, direction})
+            // Its staged edits go out now; the report waits a little for them, so it carries what was refused (2026-12-03,
+            // session bd682b90: 32 crush jumps refused at once, and the Team Lead, told only the worker's "staged 32 jumps",
+            // said they were in). Ones landing bars later are reported if they fail (jobLate).
+            const sent = await this.#sendJob(worker, direction, anchor, job.id)
+            if (sent !== null) {await Promise.race([sent.settled, new Promise(resolve => setTimeout(resolve, ReportWaitMs))])}
+            const failed = sent?.late.splice(0).map(line => line.replace(/\.+$/, "")) ?? []
+            this.#report({kind: "job_finished", text: `${job.id} (${piece}): ${report}` +
+                (failed.length > 0 ? `\nNOT DONE, after it reported (say so; don't call these done): ${failed.join("; ")}` : ""), direction})
         }, async error => {
             this.board.jobDone(job.id, "failed", String(error))
             await this.#sendJob(worker, direction, anchor, job.id)
@@ -1353,9 +1363,12 @@ export class Coordinator {
     // A job's part goes out as soon as it's planned, from the direction's anchor (moved past the playhead by whole loop
     // passes, so a part planned late keeps its own order and spacing). Parts aren't in lockstep: waiting for the
     // slowest held a whole plan back 2 minutes in one session (2026-11-23), and the producer chose speed.
-    async #sendJob(worker: Utility, direction: Direction, anchor: Anchor | null, job: string): Promise<void> {
-        if (!this.board.staged(direction.id).some(step => step.job === job)) {return}
-        await worker.send(this, direction, anchor, job).catch(error => this.#log.write("board", {event: "send_failed", error: String(error)}))
+    async #sendJob(worker: Utility, direction: Direction, anchor: Anchor | null, job: string): Promise<{ settled: Promise<unknown>, late: string[] } | null> {
+        if (!this.board.staged(direction.id).some(step => step.job === job)) {return null}
+        return worker.send(this, direction, anchor, job).catch(error => {
+            this.#log.write("board", {event: "send_failed", error: String(error)})
+            return null
+        })
     }
 
     // A job's edits (or a direction's sent plan's: id null) that failed after the job reported.
