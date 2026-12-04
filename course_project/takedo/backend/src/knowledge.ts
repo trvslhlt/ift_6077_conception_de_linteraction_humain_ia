@@ -5,6 +5,7 @@ import type {Catalog, CatalogParameter} from "./catalog.ts"
 import type {Samples} from "./samples.ts"
 import {Library} from "./library.ts"
 import {drumHits} from "./compose.ts"
+import {padsOf} from "./analysis.ts"
 
 // The knowledge base (project_plan/KNOWLEDGE.md): what agents would otherwise look up or work out again every session,
 // kept as small named entries, some of which code can apply. One JSON file per entry under <dir>/<kind>/<name>.json
@@ -197,6 +198,10 @@ export const DrumRoles: Record<string, { names: RegExp, fallback?: string, gm: n
     perc: {names: /conga|bongo|cowbell|perc|clave|block/i, fallback: "rim", gm: 75}
 }
 
+// The drum role a pad's name plays, tried with the open hat first (its name matches the closed hat's "hi-hat" too).
+const PadRoleOrder = ["open_hat", ...Object.keys(DrumRoles).filter(role => role !== "open_hat")]
+export const padRoleOf = (name: string): string | null => PadRoleOrder.find(role => DrumRoles[role].names.test(name)) ?? null
+
 // A kit's pad names (page: the pad's sample name), which DrumRoles above read back: "Closed Hat (RolandTR808 CH)".
 const RoleLabels: Record<string, string> = {kick: "Kick", snare: "Snare", rim: "Rim", clap: "Clap", closed_hat: "Closed Hat",
     open_hat: "Open Hat", ride: "Ride", crash: "Crash", tom_low: "Low Tom", tom_mid: "Mid Tom", tom_high: "High Tom",
@@ -204,7 +209,7 @@ const RoleLabels: Record<string, string> = {kick: "Kick", snare: "Snare", rim: "
 
 // Each role used in a pattern, mapped to a pad of the track's kit, or to General MIDI notes when it has no pads.
 export const drumMap = (roles: Iterable<string>, track: Track): { notes: Record<string, number>, says: string[] } | string => {
-    const pads = track.device?.content !== undefined && "pads" in track.device.content ? track.device.content.pads : null
+    const pads = padsOf(track)
     const notes: Record<string, number> = {}, says: string[] = []
     if (pads === null || pads.length === 0) {
         for (const role of roles) {notes[role] = DrumRoles[role].gm}

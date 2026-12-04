@@ -1,7 +1,8 @@
 import type {Hit} from "./generate.ts"
 import type {Track} from "../../shared/protocol.ts"
 import {swung} from "./compose.ts"
-import {DrumRoles} from "./knowledge.ts"
+import {padRoleOf} from "./knowledge.ts"
+import {padsOf} from "./analysis.ts"
 
 // Musical tweaks made by code (2026-11-25, the music-library plan, step 3): "busier drums", "simplify the bass", "more
 // swing" are one change to a part's notes, made from the notes already there. A model (Jev, step 4) names the tweak, the
@@ -33,14 +34,12 @@ export const PitchedOnly: Tweak[] = ["octave_up", "octave_down", "shorter", "lon
 export type Part = { hits: Hit[], beats: number, beatsPerBar: number, roleOf?: (pitch: number) => string | null, padOf?: (role: string) => number | null }
 
 // For a kit (a track with pads), which role each pitch plays, from its pad's name; undefined for a pitched part.
-// And the pad for each role (the open hat first: its name matches the closed hat's "hi-hat" too).
-const RoleOrder = ["open_hat", ...Object.keys(DrumRoles).filter(role => role !== "open_hat")]
+// And the pad for each role.
 export const rolesOf = (track: Track): Pick<Part, "roleOf" | "padOf"> => {
-    const pads = track.device?.content !== undefined && "pads" in track.device.content ? track.device.content.pads : null
+    const pads = padsOf(track)
     if (pads === null) {return {}}
-    const roleOfPad = (name: string): string | null => RoleOrder.find(role => DrumRoles[role].names.test(name)) ?? null
-    return {roleOf: pitch => {const pad = pads.find(candidate => candidate.note === pitch); return pad === undefined ? null : roleOfPad(pad.name)},
-        padOf: role => pads.find(pad => roleOfPad(pad.name) === role)?.note ?? null}
+    return {roleOf: pitch => {const pad = pads.find(candidate => candidate.note === pitch); return pad === undefined ? null : padRoleOf(pad.name)},
+        padOf: role => pads.find(pad => padRoleOf(pad.name) === role)?.note ?? null}
 }
 
 const round = (value: number): number => Number(value.toFixed(4))

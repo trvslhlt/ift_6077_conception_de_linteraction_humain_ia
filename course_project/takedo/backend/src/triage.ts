@@ -1,7 +1,7 @@
 import {choice, noul, score} from "@typesafe-ai/sdk"
 import type {Snapshot} from "../../shared/protocol.ts"
 import type {Gateway, ModelLog} from "./gateway.ts"
-import {isDrums} from "./analysis.ts"
+import {isBassLine, isDrums} from "./analysis.ts"
 import {Tweaks} from "./variants.ts"
 
 // Jev in front of the Team Lead (2026-11-25, the user: Jev sits in front of every model call, the Team Lead's and each
@@ -93,7 +93,7 @@ export type TriageState = { tempo: number, tracks: Record<string, TriageTrack> }
 const roleOf = (track: Snapshot["tracks"][number]): Role | undefined => {
     if (track.regions.every(region => region.notes === undefined)) {return isDrums(track) ? "drums" : undefined}
     const pitches = track.regions.flatMap(region => region.notes ?? []).map(([, pitch]) => pitch)
-    return pitches.length === 0 ? "no notes" : isDrums(track) ? "drums" : Math.max(...pitches) < 60 ? "bass" : "pitched"
+    return pitches.length === 0 ? "no notes" : isDrums(track) ? "drums" : isBassLine(pitches) ? "bass" : "pitched"
 }
 export const triageState = (snapshot: Snapshot): TriageState => ({
     tempo: snapshot.timeline.bpm,

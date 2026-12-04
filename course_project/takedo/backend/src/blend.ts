@@ -14,12 +14,11 @@
 //   - switches (an effect on or off, a device swapped) at the middle.
 import type {Device, Note, Region, Snapshot, Track} from "../../shared/protocol.ts"
 import {hitOf, type Hit, morphNotes, tile} from "./generate.ts"
-import {drumMap, DrumRoles} from "./knowledge.ts"
+import {drumMap, padRoleOf} from "./knowledge.ts"
+import {isDrums, padsOf} from "./analysis.ts"
 
 // Stages from one end to the other: f picks the nearest.
 const Stages = 8
-// Roles tried in this order to name a pad (an open hat's name matches the closed hat's "hi-hat" too).
-const RoleOrder = ["open_hat", "closed_hat", "kick", "snare", "clap", "rim", "ride", "crash", "tom_low", "tom_high", "tom_mid", "shaker", "perc"]
 
 export type Transition = "handover" | "crossfade"
 
@@ -60,19 +59,18 @@ export const playing = (track: Track, now: Snapshot): Region | null => {
 
 // Drums and bass hand over; the rest crossfade.
 export const defaultTransition = (track: Track): Transition => {
-    if (track.device?.content !== undefined && "pads" in track.device.content) {return "handover"}
+    if (isDrums(track)) {return "handover"}
     const pitches = track.regions.flatMap(region => region.notes ?? []).map(([, pitch]) => pitch).sort((a, b) => a - b)
     // A bass line sits around E2 (openDAW's 52; 2026-11-25: a trap dial's 808 bass, its median E2, crossfaded under the acid
     // bass instead of taking over from it): a median under G2 is a bass.
     return pitches.length > 0 && pitches[Math.floor(pitches.length / 2)] < 55 ? "handover" : "crossfade"
 }
 
-const pads = (track: Track): ReadonlyArray<{ note: number, name: string }> | null =>
-    track.device?.content !== undefined && "pads" in track.device.content ? track.device.content.pads : null
+const pads = padsOf
 
 const roleOf = (pitch: number, kit: ReadonlyArray<{ note: number, name: string }>): string | null => {
     const pad = kit.find(candidate => candidate.note === pitch)
-    return pad === undefined ? null : RoleOrder.find(role => DrumRoles[role].names.test(pad.name)) ?? null
+    return pad === undefined ? null : padRoleOf(pad.name)
 }
 
 // One part's notes played by another: drums by role onto its pads, pitched notes moved by octaves into its register.

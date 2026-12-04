@@ -16,7 +16,7 @@ import {Notebook} from "./notebook.ts"
 import {type Anchor, Board, type Direction, type Piece, pieceLine} from "./board.ts"
 import {Captain} from "./captain.ts"
 import type {LlmMember} from "./members.ts"
-import {analyse, isDrums} from "./analysis.ts"
+import {analyse, isBassLine, isDrums} from "./analysis.ts"
 import type {Knowledge} from "./knowledge.ts"
 import {Utility} from "./utility.ts"
 import {type Line, type Triage, triage, triageState} from "./triage.ts"
@@ -441,7 +441,7 @@ export class Coordinator {
             if (part === undefined) {return `${track.name} (${track.ref}): no notes`}
             if (isDrums(track)) {return `${track.name} (${track.ref}): drums`}
             const pitches = track.regions.flatMap(region => region.notes ?? []).map(([, pitch]) => pitch)
-            const low = Math.max(...pitches) < 60   // nothing above openDAW's C3 (MIDI 60)
+            const low = isBassLine(pitches)   // nothing above openDAW's C3 (MIDI 60)
             // MIDI numbers beside the names: openDAW names C3 = MIDI 60, a model's habit is C4 = 60, and a worker asked
             // for "A1 to A2" wrote it an octave low (2026-11-23).
             return `${track.name} (${track.ref}): ${part.register?.low}–${part.register?.high} (MIDI ${Math.min(...pitches)}–${Math.max(...pitches)})${low ? ", the bass register" : ""}`
@@ -449,7 +449,7 @@ export class Coordinator {
         // Each part's role, for code that picks parts (the knowledge route): from the notes, as described above.
         const roles: Record<string, PartRole> = Object.fromEntries(snapshot.tracks.map(track => {
             const pitches = track.regions.flatMap(region => region.notes ?? []).map(([, pitch]) => pitch)
-            return [track.ref, pitches.length === 0 ? "empty" : isDrums(track) ? "drums" : Math.max(...pitches) < 60 ? "bass" : "pitched"]
+            return [track.ref, pitches.length === 0 ? "empty" : isDrums(track) ? "drums" : isBassLine(pitches) ? "bass" : "pitched"]
         }))
         const keyText = key === null ? "unknown (too few notes)" : `${key.tonic} ${key.mode}`
         const value = {recorded_by: "takedo", from: "the project as it was when the agents first worked on it",

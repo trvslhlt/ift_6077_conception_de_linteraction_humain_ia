@@ -1,5 +1,5 @@
 import type {Snapshot, Track} from "../../shared/protocol.ts"
-import {isDrums} from "./analysis.ts"
+import {isBassLine, isDrums} from "./analysis.ts"
 import {type Return, Returns, type Step} from "./members.ts"
 
 // Style mix profiles (2026-11-25, the producer: effects, sends and panning do a lot of the work of making something
@@ -75,7 +75,7 @@ export const roleOf = (track: Track): Role => {
     if (/bass|808|sub/.test(name)) {return "bass"}
     if (/pad|string|choir|atmos/.test(name)) {return "pad"}
     if (notes.length === 0) {return /lead|melod|bell|pluck|hook/.test(name) ? "lead" : /chord|key|piano|rhodes|organ|ep\b/.test(name) ? "chords" : "other"}
-    if (Math.max(...notes.map(([, pitch]) => pitch)) < 60) {return "bass"}
+    if (isBassLine(notes.map(([, pitch]) => pitch))) {return "bass"}
     const starts = new Map<string, number>()
     notes.forEach(([pos]) => starts.set(pos, (starts.get(pos) ?? 0) + 1))
     const stacked = [...starts.values()].filter(count => count >= 3).length / starts.size

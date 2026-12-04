@@ -39,7 +39,12 @@ export const findKey = (notes: ReadonlyArray<Note>): Key | null => {
     return {tonic: best.tonic, mode: best.mode, confidence: Number(best.r.toFixed(2)), runnerUp: `${next.tonic} ${next.mode}`}
 }
 
-export const isDrums = (track: Track): boolean => track.device?.content !== undefined && "pads" in track.device.content
+// A kit's pads (a track whose instrument plays samples on notes: Playfield), or null for a pitched part.
+export const padsOf = (track: Track): ReadonlyArray<{ note: number, name: string }> | null =>
+    track.device?.content !== undefined && "pads" in track.device.content ? track.device.content.pads : null
+export const isDrums = (track: Track): boolean => padsOf(track) !== null
+// A part with nothing above openDAW's C3 (MIDI 60) is a bass line.
+export const isBassLine = (pitches: ReadonlyArray<number>): boolean => pitches.length > 0 && Math.max(...pitches) < 60
 
 export type PartAnalysis = {
     notes: number
