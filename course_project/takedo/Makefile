@@ -10,7 +10,7 @@ TYPES_DIR := .opendaw
 export PORT
 COMPOSE := docker compose --profile test
 
-.PHONY: help builder build up down restart logs status open shell test scenario regress catalog check knowledge knowledge-bench triage-bench members-bench tweak-bench knowledge-import types usage clean sounds-probe state-probe
+.PHONY: help archive builder build up down restart logs status open shell test scenario regress catalog check knowledge knowledge-bench triage-bench members-bench tweak-bench knowledge-import types usage clean sounds-probe state-probe
 
 help: ## List targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -87,6 +87,9 @@ sounds-probe: build $(TYPES_DIR)/packages ## Drive the Sounds tab headless: audi
 	cp knowledge/sound-library.json knowledge/.sound-library.probe-backup.json
 	$(COMPOSE) run --rm -v $(CURDIR)/scenarios:/scenarios -v $(CURDIR)/knowledge:/knowledge:ro -v $(CURDIR)/test/sounds-probe.mjs:/test/sounds-probe.mjs:ro smoke node sounds-probe.mjs; \
 		status=$$?; mv knowledge/.sound-library.probe-backup.json knowledge/sound-library.json; exit $$status
+
+archive: ## Pack session records older than BEFORE (YYYY-MM-DD, default two days ago) into sessions/archive/; resumed transcripts stay
+	cd backend && node src/archive.ts ../sessions $(BEFORE)
 
 catalog: build ## Regenerate catalog/generated.json from openDAW (every device's descriptions and parameters)
 	$(COMPOSE) run --rm -v $(CURDIR)/catalog:/out \

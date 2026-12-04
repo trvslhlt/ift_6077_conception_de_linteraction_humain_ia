@@ -145,6 +145,8 @@ API keys go in `.env` (git-ignored, and never in a build context): `TYPESAFE_API
   cartridges, the page-side script helpers, and the imports that wrote the generated entries (`knowledge/README.md`)
 - `make regress`: the regression set, nine scenarios covering what sessions fixed, each report's ✅ and ❌ summed in
   `scenarios/runs/regress-*.txt` to compare before and after a change (each costs a model session)
+- `make archive`: packs session records older than `BEFORE` (default two days ago) into `sessions/archive/*.tar.gz`;
+  agent transcripts a project still resumes stay where they are
 - `test/smoke.mjs`: page loads cross-origin isolated, two parts with notes, the team view opens, the backend
   welcomes the page, the overview (three labelled lines naming both tracks, Keys described from the catalog, the live playback line, refresh after a
   third track is added), ping round trip, reconnecting after a dropped socket; then, during playback: "the drums are too loud" through the
