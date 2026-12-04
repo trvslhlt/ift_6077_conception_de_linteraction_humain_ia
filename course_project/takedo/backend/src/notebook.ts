@@ -68,6 +68,18 @@ export class Notebook {
 
     get(key: string): Entry | null {return this.#entries.get(key) ?? null}
 
+    // The project's key as its facts recorded it ("E minor"); null when they haven't, or said it's unknown.
+    key(): string | null {
+        const facts = this.get("facts")
+        if (facts === null) {return null}
+        try {
+            const said = JSON.parse(facts.value)?.key?.said
+            return typeof said === "string" && !said.startsWith("unknown") ? said : null
+        } catch {
+            return null
+        }
+    }
+
     set(key: string, kind: Kind, summary: string, value: string): void {
         this.#entries.set(key, {key, kind, summary, value, t: Date.now()})
         this.#save()

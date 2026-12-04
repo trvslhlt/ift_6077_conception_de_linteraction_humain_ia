@@ -4,7 +4,7 @@ import type {CallToolResult} from "@modelcontextprotocol/sdk/types.js"
 import {z} from "zod"
 import type {Actor, Control, Genre, Plan, Snapshot} from "../../shared/protocol.ts"
 import {type Anchor, type Direction, type Job, type Piece, type PieceKind, PieceKinds, type Step} from "./board.ts"
-import type {Coordinator} from "./coordinator.ts"
+import type {TeamLeadContext} from "./context.ts"
 import {performStep, projectFor} from "./members.ts"
 import {type AgentState, Kinds, type Kind} from "./notebook.ts"
 import {asChatLine, Inbox, replyProblem} from "./utility.ts"
@@ -81,7 +81,7 @@ export type Turn = { kind: "producer_message" | "control_moved", text: string, h
 // The turn being worked on: its direction (the producer's message's, or the job's it reports on) and anchor.
 // revising: a job this turn cancelled while it was planning; the pieces assigned after it join its plan.
 // before: the project, fully, as the producer's turn began (a take of it is kept if the turn offers a new dial).
-type Current = { context: Coordinator, turn: Turn, direction: Direction, anchor: Anchor | null, calls: number, said?: string, revising?: string,
+type Current = { context: TeamLeadContext, turn: Turn, direction: Direction, anchor: Anchor | null, calls: number, said?: string, revising?: string,
     before?: Promise<Snapshot | null>, pressed?: boolean }
 
 const text = (value: string): CallToolResult => ({content: [{type: "text", text: value}]})
@@ -138,7 +138,7 @@ export class Captain {
 
     // The project just opened (also after a restart): a turn the last session was in the middle of is finished now,
     // and jobs that were cut off are reported, so they can be handed out again.
-    async recover(context: Coordinator): Promise<void> {
+    async recover(context: TeamLeadContext): Promise<void> {
         const notebook = context.notebook
         if (notebook === null) {return}
         // A round trip to the page first: it says which edits are still waiting before it answers (the board).
@@ -165,7 +165,7 @@ export class Captain {
 
     // A turn built when its time comes (control moves and job reports, coalesced: only what's new by then is told);
     // null from build: nothing left to tell.
-    later(context: Coordinator, build: () => Promise<{ turn: Turn, snapshot: Snapshot } | null>): Promise<void> {
+    later(context: TeamLeadContext, build: () => Promise<{ turn: Turn, snapshot: Snapshot } | null>): Promise<void> {
         const next = this.#queue.then(async () => {
             const built = await build()
             if (built !== null) {await this.#work(context, built.turn, built.snapshot)}
@@ -175,13 +175,13 @@ export class Captain {
     }
 
     // One turn at a time: they share the session.
-    handle(context: Coordinator, turn: Turn, snapshot: Snapshot): Promise<void> {
+    handle(context: TeamLeadContext, turn: Turn, snapshot: Snapshot): Promise<void> {
         const next = this.#queue.then(() => this.#work(context, turn, snapshot))
         this.#queue = next.catch(() => {})   // the caller hears of it
         return next
     }
 
-    async #work(context: Coordinator, turn: Turn, snapshot: Snapshot): Promise<void> {
+    async #work(context: TeamLeadContext, turn: Turn, snapshot: Snapshot): Promise<void> {
         context.card({agent: this.agent, name: this.name, doing: "thinking…"})
         const opening = this.#session === null
         const stored = opening ? await this.#stored(context) : null
@@ -257,7 +257,7 @@ export class Captain {
     }
 
     // Reads the session until this turn ends; logged like a model call (the cost is the session's running total).
-    async #turn(context: Coordinator, session: Session, pending: AgentState["pending"]): Promise<string> {
+    async #turn(context: TeamLeadContext, session: Session, pending: AgentState["pending"]): Promise<string> {
         const {model} = context.gateway.agent("captain")
         while (true) {
             const next = await session.query.next()
@@ -340,7 +340,7 @@ export class Captain {
         return Promise.race([early, done])
     }
 
-    async #stored(context: Coordinator): Promise<AgentState | null> {
+    async #stored(context: TeamLeadContext): Promise<AgentState | null> {
         const state = context.notebook?.agentState() ?? null
         if (state === null) {return null}
         // Forgotten only when the session is gone; an error reading it (a passing one) keeps it for the next try.
@@ -351,7 +351,7 @@ export class Captain {
 
     #cwd(): string {return existsSync(this.#source) ? this.#source : process.cwd()}
 
-    #open(context: Coordinator, resume?: string): Session {
+    #open(context: TeamLeadContext, resume?: string): Session {
         const {model, effort} = context.gateway.agent("captain")
         const handler = (run: (current: Current, input: Record<string, unknown>) => Promise<string> | string) =>
             async (input: Record<string, unknown>): Promise<CallToolResult> => {

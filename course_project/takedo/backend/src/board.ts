@@ -226,6 +226,13 @@ export class Board {
     }
 
     // Steps still to land, across directions.
+    // Work still to land: a job running, or a step staged or on its way, for one direction or any.
+    busy(direction?: string): boolean {
+        const ours = (id: string) => direction === undefined || id === direction
+        return this.#jobs.some(job => job.state === "running" && ours(job.direction))
+            || this.#steps.some(step => (step.state === "staged" || Open.includes(step.state)) && ours(step.direction))
+    }
+
     coming(): Step[] {return this.#steps.filter(step => Open.includes(step.state))}
 
     step(id: string): Step | null {return this.#steps.find(step => step.id === id) ?? null}

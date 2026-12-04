@@ -2,7 +2,7 @@ import type {Activity} from "./ledger.ts"
 import type Anthropic from "@anthropic-ai/sdk"
 import {type Actor, type Decided, type Device, type ParamState, type Plan, type Snapshot, type Status, target, type When} from "../../shared/protocol.ts"
 import type {Catalog} from "./catalog.ts"
-import type {Coordinator} from "./coordinator.ts"
+import type {EditContext} from "./context.ts"
 
 // The fixed operations (FEATURES.md, "The team"): each class holds one area's tools (the mix engineer's levels and sends,
 // the arranger's mutes, the effect designer's devices), and turns a tool call into a step: a plan with a landing, carried
@@ -53,7 +53,7 @@ const slide = (steps: Step[], now: Snapshot): number => {
 
 // One step on its own, for a member that reports back to its model rather than the chat (the utility): claim, slide if
 // late, request, release. Returns what happened, as the reply would say it; onStatus sees the step's progress.
-export const performStep = async (context: Coordinator, agent: Actor, step: Step, reason: string,
+export const performStep = async (context: EditContext, agent: Actor, step: Step, reason: string,
                                   onStatus: (status: Status) => void = () => {}): Promise<string> => {
     const now = await context.snapshot()
     const slid = now === null ? 0 : slide([step], now)
@@ -74,7 +74,7 @@ export const performStep = async (context: Coordinator, agent: Actor, step: Step
 }
 
 // A step's follow-ups (ramps on the effect it just added), each carried out on its own once the step has applied.
-const followUp = async (context: Coordinator, agent: Actor, step: Step, status: Status, reason: string): Promise<string[]> => {
+const followUp = async (context: EditContext, agent: Actor, step: Step, status: Status, reason: string): Promise<string[]> => {
     const added = status.result?.device
     if (status.state !== "applied" || step.then === undefined || added === undefined) {return []}
     const now = await context.snapshot()
@@ -90,6 +90,9 @@ const describe = (step: Step, status: Status, landsAt: string): string => {
     if (status.state === "dropped") {return status.reason === "cancelled" ? `${step.says}: cancelled` : `${step.says}: not done, you're holding it`}
     return `${step.says}: not done (${status.detail ?? status.reason ?? status.state})`
 }
+
+// Whether a step's result (performStep's, describing its status) says it didn't land: refused, failed or held.
+export const notDone = (result: string): boolean => /not done/.test(result)
 
 // ---------- the operations' tools ----------
 

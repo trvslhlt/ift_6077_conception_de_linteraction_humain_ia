@@ -1,11 +1,11 @@
 import {randomUUID} from "node:crypto"
 import {
     type Actor, type Apply, type Decided, type BackendToPage, type ChangeEvent, type Control, type Detail, type Device, type MemberCard, type PageToBackend,
-    type Plan, type SessionMode, type Snapshot, type Track, type DrumPiece, type DrumTuning, type Genre, type SoundRole, type SoundTuning, type Status, target, type When
+    type Plan, type SessionMode, type Snapshot, type Track, type Genre, type Status, target, type When
 } from "../../shared/protocol.ts"
 import type {Catalog} from "./catalog.ts"
 import type {Gateway, ModelLog} from "./gateway.ts"
-import {createTeam, performStep, type Step as MemberStep} from "./members.ts"
+import {createTeam, notDone, performStep, type Step as MemberStep} from "./members.ts"
 import {type Recall, RecallBars, recallOf, type Scope, scopeOf, Takes} from "./takes.ts"
 import {blendOf} from "./blend.ts"
 import {type Activity, Ledger, touchedBy} from "./ledger.ts"
@@ -26,10 +26,10 @@ import {Profiles, Styles, styleSteps} from "./mixProfiles.ts"
 import {HeavyShuffle, StraightGroove, stripPlans} from "./strips.ts"
 import {effectPanel, MaxGroup, plainName, slots} from "./panels.ts"
 import {MaxControls, MaxTotalControls, memberActor, type MemberName, MemberNames, Members, memberOf, TeamList} from "./team.ts"
-import {auditionPhrase, drumAudition, padRole} from "./library.ts"
+import {SoundTab} from "./soundTab.ts"
+import {StyleBook} from "./styleBook.ts"
 import {soundsAgainst} from "./soundFit.ts"
-import {join} from "node:path"
-import {addRule, learnLayer, learnPart, loadRules, partName, loadTemplates, type Move, type PartSpec, restyleMoves, type Rule, rulesFor, type Template, type TemplateRole, templateText, withoutRejected} from "./restyle.ts"
+import {type Move, type PartSpec, restyleMoves, type Rule, type Template, templateText} from "./restyle.ts"
 
 // The backend half of the bus (TAKEDO_API.md, "Overview"), one per connected page: claims, plans, chat, routing.
 // Talks to the page's adapter for state (snapshot queries) and to apply plans.
@@ -42,6 +42,8 @@ const HistoryLines = 12
 // A dial move this close past one of its two ends still counts as between them (blend.ts).
 const Edge = 0.02
 // How sure Jev must be of the member a message lands with, and of the control it merits (triage.ts).
+// How offerControl's answer starts when the control is on the card (what code that offers controls checks).
+const Offered = "On your card:"
 const SureMember = 0.8, SureControl = 0.6
 const Starter = "c:start_"   // a starter control's ref (#starterControls)
 // The part a control works on: the one track all its bindings are on (not its own mute: that's how it comes back), or
@@ -97,6 +99,7 @@ export class Coordinator {
     readonly #queries = new Map<number, (snapshot: Snapshot | null) => void>()
     readonly #requests = new Map<string, (status: Status) => void>()
     readonly #looks = new Map<number, (result: { ok: boolean, value: string }) => void>()
+    readonly #soundTab: SoundTab
     readonly #utility: Utility                                     // the workers' template: what they may do (may)
     readonly #workers = new Set<Utility>()                          // workers on a job now (assign), closed with the session
     readonly #team: ReadonlyArray<LlmMember>
@@ -108,10 +111,11 @@ export class Coordinator {
     readonly #reports: Array<{ kind: "job_finished" | "job_failed" | "job_failed_later", text: string, direction?: Direction }> = []
     #reporting = false
     readonly #knowledge: Knowledge | null
-    readonly #learned: Rule[] = []                                  // rules learned in this session (learn)
+    readonly #styles: StyleBook
     readonly #history: Array<{ from: string, text: string }> = []   // the chat so far, for messages that refer back
     #nextQuery = 0
     #project: string | null = null
+    #opened = 0                                // counts projects opened: work waiting on one checks it's still open (#settled)
     #opening: string | undefined = undefined   // the page's id for this opening of the project (protocol.ts)
     readonly #notebooks: string
     #takes: Takes = new Takes(null)        // the open project's takes (takes.ts)
@@ -154,6 +158,8 @@ export class Coordinator {
         this.#knowledge = knowledge
         const utility = new Utility(team, catalog, source, knowledge)
         this.#utility = utility
+        this.#styles = new StyleBook(KnowledgeDir, knowledge, log)
+        this.#soundTab = new SoundTab(knowledge, send, log, () => this.snapshot(), () => this.#notebook)
         this.#team = team
         this.#source = source
         this.#captain = new Captain(source)
@@ -200,6 +206,16 @@ export class Coordinator {
                 if (name !== this.#project || (message.opening !== undefined && message.opening !== this.#opening)) {
                     this.close()
                     this.#mode = null
+                    this.#opened++
+                    // What belonged to the project before: its waiting mixes, dials' moves, the latest message's judgements.
+                    this.#pendingMix.clear()
+                    this.#blending.clear()
+                    this.#changedBy.clear()
+                    this.#idleSaid.clear()
+                    this.#mixBefore.clear()
+                    this.#effectAsked = null
+                    this.#landsWith = null
+                    this.#addressed = null
                 }
                 this.#project = name
                 this.#opening = message.opening
@@ -247,28 +263,12 @@ export class Coordinator {
                 void this.#controlDone(message.ref, message.keep).catch(error => this.#log.write("error", {where: "control_done", error: String(error)}))
                 return
             case "library":
-                this.#sendLibrary()
-                return
             case "audition":
-                void this.#audition(message.id, message.role, message.tuning)
-                return
             case "drum_audition":
-                void this.#drumAudition(message.id, message.piece, message.tuning, message.alone)
+            case "drum_set":
+            case "library_set":
+                this.#soundTab.receive(message)
                 return
-            case "drum_set": {
-                const problem = this.#knowledge?.library?.setDrum(message.id, message.entry) ?? "no sound library (no samples)"
-                if (problem !== null) {return this.#send({type: "error", detail: `The sound library: ${problem}`})}
-                this.#log.write("library", {drum: message.id, entry: message.entry})
-                this.#sendLibrary()
-                return
-            }
-            case "library_set": {
-                const problem = this.#knowledge?.library?.set(message.id, message.entry) ?? "no sound library (no samples)"
-                if (problem !== null) {return this.#send({type: "error", detail: `The sound library: ${problem}`})}
-                this.#log.write("library", {id: message.id, entry: message.entry})
-                this.#sendLibrary()
-                return
-            }
             case "waiting": {
                 const {coming, lost} = this.board.reconcile(message.requests)
                 // Workers' sessions don't outlive the backend: a job still running was cut off.
@@ -570,7 +570,7 @@ export class Coordinator {
         const key = (control: { bind?: Control["bind"] }) => (control.bind ?? []).map(({ref}) => ref).sort().join(",")
         const twin = existing === undefined && group !== undefined && offered.bind !== undefined
             ? controls.find(control => control.owner === owner && control.group === group && key(control) === key(offered)) : undefined
-        if (twin !== undefined) {return `On your card: "${twin.label}" is in the "${group}" panel already.`}
+        if (twin !== undefined) {return `${Offered} "${twin.label}" is in the "${group}" panel already.`}
         // No room: a starter control (#starterControls) gives way, its owner's first, else the oldest.
         const cardFull = slots(controls.filter(control => control.owner === owner)) >= MaxControls
         const full = existing === undefined && !joining && (cardFull || slots(controls) >= MaxTotalControls)
@@ -611,7 +611,7 @@ export class Coordinator {
             ...(existing?.transitions !== undefined ? {transitions: existing.transitions} : {})}
         this.#setControls(existing === undefined ? [...controls, control]
             : controls.map(candidate => candidate.ref === control.ref ? control : candidate))
-        return `On your card: "${control.label}" at ${placed(control)}. ${kind === "direct"
+        return `${Offered} "${control.label}" at ${placed(control)}. ${kind === "direct"
             ? "The producer's moves set its parameters at once, as their own hand; you'll see them as producer_changed."
             : widget === "button" ? "A press will reach you as control_moved." : "Moving it will reach you as control_moved."}`
     }
@@ -773,7 +773,7 @@ export class Coordinator {
         if (within()) {return glide()}
         // The first move after its direction landed: that work is the dial's other end, kept now, then glided between.
         const previous = this.#moved.get(ref)
-        if (previous === undefined || !this.#landed()) {return lead()}
+        if (previous === undefined || this.board.busy()) {return lead()}
         void this.#keepLanded(ref, previous).then(() => within() ? glide() : lead())
             .catch(error => this.#log.write("error", {where: "control", ref, error: String(error)}))
     }
@@ -812,13 +812,12 @@ export class Coordinator {
 
     // A dial moved: if its direction's work has all landed (nothing coming, no job running), the project is that
     // direction at the dial's old position, kept as a take before the Team Lead acts on the move.
-    #landed(): boolean {return !this.board.outstanding().some(({steps}) => steps.length > 0) && this.board.running().length === 0}
 
     async #keepLanded(ref: string, value: number): Promise<void> {
         // Only a position past the dial's two ends: one between them is a blend of the two, not a version of its own.
         const ends = this.#takes.ends(ref)
         if (ends !== null && value > ends.lo.value + Edge && value < ends.hi.value - Edge) {return}
-        if (this.board.outstanding().some(({steps}) => steps.length > 0) || this.board.running().length > 0) {return}
+        if (this.board.busy()) {return}
         await this.keepTake(ref, value, "its direction's work, landed")
     }
 
@@ -889,7 +888,7 @@ export class Coordinator {
         const values = recall.values.map(({ref, to, beats, bar, says}) =>
             performStep(this, agent, {plan: beats > 0 ? {op: "ramp", ref, to, beats} : {op: "set", ref, to}, when: at(bar), says, activity, decided: {by: "code"}}, reason, track))
         const all = Promise.all([...scripts, ...values]).then(results => {
-            const failed = results.filter(result => /not done/.test(result))
+            const failed = results.filter(result => notDone(result))
             this.#log.write("take", {recalled: label, scripts: recall.scripts.length, values: recall.values.length, failed})
             const real = failed.filter(result => !/cancelled/.test(result))
             if (real.length > 0) {this.say(agent, `Part of bringing that version back didn't land: ${real.join("; ")}.`)}
@@ -962,7 +961,7 @@ export class Coordinator {
         if (single === null && full !== null) {void this.#tweakDial(agent, judged, message, full, direction.id).catch(error => this.#log.write("tweak_dial", {error: String(error)}))}
         for (const step of fast.steps) {
             void performStep(this, agent, {...step, decided: {by: "jev", ms: judged.ms}, activity: {direction: direction.id}}, message).then(result => {
-                if (/not done/.test(result)) {this.say(agent, `That didn't land: ${result.replace(/^.*?: not done/, "not done")}.`)}
+                if (notDone(result)) {this.say(agent, `That didn't land: ${result.replace(/^.*?: not done/, "not done")}.`)}
             }, error => this.say(agent, `That didn't land: ${String(error)}.`))
         }
         // A strip device moved (an EQ's tone, a compressor's squash) gets its panel on the mover's card, to ride from there.
@@ -991,7 +990,7 @@ export class Coordinator {
         const value = Math.min(0.85, 0.4 + 0.15 * Math.round(judged.amount))
         const said = this.offerControl(agent, {ref, kind: "intent", widget: "dial", label: `${word}: ${track.name}`.slice(0, 30),
             low: "as it was", high: `more ${word.toLowerCase()}`.slice(0, 30), meaning: `How ${word.toLowerCase()} the ${track.name} plays: ${Tweaks[judged.tweak as keyof typeof Tweaks]}`, value})
-        if (!said.startsWith("On your card")) {return this.#log.write("tweak_dial", {ref, said})}
+        if (!said.startsWith(Offered)) {return this.#log.write("tweak_dial", {ref, said})}
         this.ledger.dial(ref, direction)
         await this.keepTake(ref, 0, "the project before this direction", Promise.resolve(before))
         this.say(agent, `There's a ${word.toLowerCase()} dial for the ${track.name} on my card.`)
@@ -1049,124 +1048,24 @@ export class Coordinator {
         return `Started ${job.id}. Its report comes back as job_finished.`
     }
 
-    // The sound library for the Sounds tab, with the character effects a sound's tuning can name (knowledge chains).
-    #sendLibrary(): void {
-        const library = this.#knowledge?.library
-        if (library === undefined || library === null) {return this.#send({type: "error", detail: "The sound library needs TakeDo's samples (make samples)."})}
-        const chains = this.#knowledge!.index().filter(line => line.key.startsWith("chain/")).map(line => ({key: line.key, summary: line.summary}))
-        this.#send({type: "library", sounds: library.list(), drums: library.drums(), chains})
-    }
-
-    // A sound as the Sounds tab auditions it: its role's phrase in the project's key, on a track made the way an agent
-    // makes one with that sound and the tuning being tried. The page runs it as the producer's edit and removes it after.
-    async #audition(id: string, role: SoundRole, tuning: SoundTuning): Promise<void> {
-        const knowledge = this.#knowledge, snapshot = await this.snapshot()
-        if (knowledge === null || snapshot === null) {return this.#send({type: "audition", id, error: "Open a project first."})}
-        const facts = this.#notebook?.get("facts") ?? null
-        const said = facts === null ? null : (JSON.parse(facts.value)?.key?.said as string | undefined) ?? null
-        const key = said !== null && !said.startsWith("unknown") ? said : "C minor"
-        const phrase = auditionPhrase(role, key, tuning.register)
-        if (typeof phrase === "string") {return this.#send({type: "audition", id, error: phrase})}
-        const made = knowledge.audition({sound: id, name: `Audition: ${id.split("/").pop()}`,
-            notes: {notes: phrase.hits, loop_bars: phrase.beats / snapshot.timeline.signature[0], bars: 16, from_bar: 0}}, tuning, snapshot)
-        this.#send(typeof made === "string" ? {type: "audition", id, error: made} : {type: "audition", id, code: made.code})
-    }
-
-    // A drum sample as the Sounds tab auditions it: a beat featuring its piece on a kit made the way an agent makes one,
-    // the sample on its piece's pad with the tuning being tried, the producer's kept samples (else its machine's) around it.
-    async #drumAudition(id: string, piece: DrumPiece, tuning: DrumTuning, alone: boolean): Promise<void> {
-        const knowledge = this.#knowledge, library = knowledge?.library ?? null, snapshot = await this.snapshot()
-        if (knowledge === null || library === null || snapshot === null) {return this.#send({type: "audition", id, error: "Open a project first."})}
-        const sample = knowledge.samples?.find(id) ?? null
-        if (sample === null) {return this.#send({type: "audition", id, error: `no drum sample ${id}`})}
-        const groove = drumAudition(piece, alone, snapshot.timeline.signature[0])
-        if (typeof groove === "string") {return this.#send({type: "audition", id, error: groove})}
-        const around = groove.backing.flatMap(other => {
-            const backing = library.backing(other, sample.machine)
-            return backing === null ? [] : [{role: other, sample: backing.id}]
-        })
-        const made = knowledge.kit({name: `Audition: ${id.split("/").pop()}`, pads: [{role: padRole(piece), sample: sample.id, tuning}, ...around],
-            notes: {hits: groove.hits, beats: groove.beats, bars: 16, from_bar: 0}}, snapshot)
-        this.#send(typeof made === "string" ? {type: "audition", id, error: made} : {type: "audition", id, code: made.code})
-    }
-
     // The parts playing whose sound isn't for a style (soundFit.ts), for the Team Lead's style turns.
     soundsAgainst(style: Genre, snapshot: Snapshot): string[] {
         return soundsAgainst(style, snapshot, this.#catalog, this.#knowledge?.library ?? null)
     }
 
-    // Style templates (restyle.ts), read again each time, so a rule learned in this session applies at once.
-    // A part whose sound a rule rejects plays the library's best other one for its role and style (withoutRejected).
-    templates(): Map<string, Template> {
-        const rules = loadRules(join(KnowledgeDir, "rules.json"))
-        const library = this.#knowledge?.library ?? null, sounds = this.#knowledge?.samples?.sounds ?? []
-        const roles: Record<TemplateRole, SoundRole> = {drums: "drums", bass: "bass", chords: "keys", lead: "lead"}
-        return new Map([...loadTemplates(join(KnowledgeDir, "style"))].map(([style, template]) => [style, withoutRejected(template, rules,
-            (role, avoid) => {
-                if (library === null) {return null}
-                const ranked = sounds.filter(sound => !avoid.includes(sound.id))
-                    .map(sound => ({sound, rank: library.rank(sound, roles[role], style as Genre)}))
-                    // Only one for both the role and the style (library.ts's tiers 0 and 1): past those the library offers
-                    // anything (a boombap lead: a soprano sax, a clarinet, the reedy tone rejected), so the song's own part stays.
-                    .filter((entry): entry is { sound: typeof entry.sound, rank: number } => entry.rank !== null && entry.rank <= 1)
-                    .sort((a, b) => a.rank - b.rank)
-                return ranked[0]?.sound.id ?? null
-            })]))
-    }
-
-    // The producer's rules for these styles and every style (restyle.ts), read again each time.
-    rules(styles: ReadonlyArray<string>): Rule[] {
-        return rulesFor(join(KnowledgeDir, "rules.json"), styles)
-    }
-
-    // A correction learned (the Team Lead's learn): the rule kept at once, and a template's part changed when a fix the
-    // producer approved changed it. The event goes in the session log.
-    async learn(rule: Rule, part: Partial<PartSpec> | null): Promise<string> {
-        // A scenario's messages are scripted, not the producer's (2026-11-27: strip-moves' "the bass is muddy" taught a
-        // rule to high-pass every bass at 120-150 Hz): its project (`make scenario`: scenario-<name>) learns nothing.
-        if (this.#project?.startsWith("scenario-")) {
-            this.#log.write("board", {event: "not_learned", why: "scenario", rule})
-            return "Not learned: this is a scripted scenario, not the producer; act on the correction, but say nothing about remembering it."
-        }
-        if (rule.not_sound !== undefined) {
-            if (rule.style === null || (rule.role === null && rule.layer === undefined)) {return "Not learned: a rejected sound needs its style and its role or layer."}
-            if (this.#knowledge?.samples?.sound(rule.not_sound) === null) {return `Not learned: no sound ${rule.not_sound} (ids as the sounds tool gives them).`}
-        }
-        if (part !== null) {
-            if (rule.style === null || (rule.role === null && rule.layer === undefined)) {return "Not learned: a part change needs its style and its role or layer."}
-            if (part.sound !== undefined && this.#knowledge?.samples?.sound(part.sound) === null) {return `Not learned: no sound ${part.sound} (ids as the sounds tool gives them).`}
-            // Its level and tone as they are in the project, not as planned (2026-12-04: the lofi pad was approved with its
-            // top cut at 438 Hz; the Team Lead learned 2000, a ramp of its own still waiting then).
-            const template = this.templates().get(rule.style)
-            const name = rule.layer ?? (template?.parts[rule.role as TemplateRole] === undefined ? null : partName(template.parts[rule.role as TemplateRole]!, rule.style))
-            const track = name === null ? undefined : (await this.snapshot("full"))?.tracks.find(candidate => candidate.name === name || candidate.name.startsWith(`${name} `))
-            if (track !== undefined) {
-                const revamp = track.effects.find(effect => effect.key === "Revamp")
-                const cut = (pass: string) => revamp?.params?.find(param => param.ref.endsWith(`.${pass}/frequency`))?.value
-                const [low, high] = [cut("highPass"), cut("lowPass")]
-                part = {...part, level_db: Math.round(track.mix.volume * 10) / 10,
-                    ...(typeof low === "number" && typeof high === "number" ? {tone: {low_cut: Math.round(low), high_cut: Math.round(high)}} : {})}
-            }
-            const problem = rule.layer !== undefined
-                ? learnLayer(join(KnowledgeDir, "style"), rule.style, rule.layer, part)
-                : learnPart(join(KnowledgeDir, "style"), rule.style, rule.role as TemplateRole, part)
-            if (problem !== null) {return `Not learned: ${problem}.`}
-        }
-        // A fix's approval refines the rule its correction made earlier in this session: one rule per style and part.
-        const earlier = this.#learned.filter(other => other.style === rule.style && other.role === rule.role && other.layer === rule.layer)
-        const kept = earlier.length === 0 ? rule : {...rule, said: [...earlier.map(other => other.said), rule.said].join(" / ")}
-        addRule(join(KnowledgeDir, "rules.json"), kept, earlier)
-        this.#learned.push(kept)
-        this.#log.write("board", {event: "learned", rule, part})
-        return `Learned, from now on: ${kept.text}${part !== null ? ` (the ${rule.style} template's ${rule.role} changed: ${JSON.stringify(part)})` : ""}.`
+    // The style templates and the producer's rules (styleBook.ts).
+    templates(): Map<string, Template> {return this.#styles.templates()}
+    rules(styles: ReadonlyArray<string>): Rule[] {return this.#styles.rules(styles)}
+    learn(rule: Rule, part: Partial<PartSpec> | null): Promise<string> {
+        return this.#styles.learn(rule, part, this.#project?.startsWith("scenario-") === true, () => this.snapshot("full"))
     }
 
     // A style direction by its template (restyle.ts): the parts by code, each new one handed over (drums) or crossfaded
     // over the bars given while the old fades out and is parked; tempo and the master as workers' pieces with exact
     // goals; the style's mix after. Answers what it does at once; the edits land in the background.
     async restyle(direction: Direction, anchor: Anchor | null, style: string, overBars: number, leaveOut: ReadonlyArray<string> = []): Promise<string> {
-        const template = this.templates().get(style)
-        if (template === undefined) {return `Not done: no template for ${style}; there are ${[...this.templates().keys()].join(", ")}.`}
+        const templates = this.templates(), template = templates.get(style), rules = this.rules([style])
+        if (template === undefined) {return `Not done: no template for ${style}; there are ${[...templates.keys()].join(", ")}.`}
         if (this.#knowledge === null) {return "Not done: no knowledge base."}
         const snapshot = await this.snapshot("full")
         if (snapshot === null) {return "Not done: no project open."}
@@ -1180,20 +1079,20 @@ export class Coordinator {
         const [low, high] = template.tempo, bpm = snapshot.timeline.bpm
         const tempo = bpm < low ? low : bpm > high ? high : null
         if (made.moves.length === 0 && tempo === null) {
-            return `Everything is the ${style} template already: ${made.left.join("; ")}. Nothing assigned.\nThe template:\n${templateText(template, this.rules([style]))}`
+            return `Everything is the ${style} template already: ${made.left.join("; ")}. Nothing assigned.\nThe template:\n${templateText(template, rules)}`
         }
         const pieces: Piece[] = [
             ...(tempo === null ? [] : [{kind: "tempo" as const, member: "conductor" as const, tracks: [], goal: `The tempo glides from ${Math.round(bpm)} to ${tempo} BPM.`,
                 from_bar: 0, to_bar: overBars, steps: overBars > 0 ? 4 : 1, keep: ""}]),
             {kind: "effects", member: "mix_engineer", tracks: ["master"], goal: `The master for ${style}: ${template.master}.`, from_bar: 0, to_bar: overBars,
-                steps: overBars > 0 ? 4 : 1, keep: this.rules([style]).filter(rule => rule.role === null).map(rule => rule.text).join("; ")}
+                steps: overBars > 0 ? 4 : 1, keep: rules.filter(rule => rule.role === null).map(rule => rule.text).join("; ")}
         ]
         const assigned = pieces.map(piece => this.assign(direction, anchor, piece))
         const profile = template.mix ?? style
         const mix = Profiles[profile] === undefined ? "" : this.styleMix(direction, profile)
         return [`The ${style} template, by code: ${made.moves.map(move => `${move.old === null ? "new" : `${move.old.ref} ${move.old.name} →`} ${move.says}`).join("; ") || "no part to change"}.`,
             ...(made.left.length > 0 ? [`Left as they are: ${made.left.join("; ")}.`] : []),
-            ...assigned, mix, `The template:\n${templateText(template, this.rules([style]))}`].filter(line => line !== "").join("\n")
+            ...assigned, mix, `The template:\n${templateText(template, rules)}`].filter(line => line !== "").join("\n")
     }
 
     // Each part's strip (strips.ts), added by code as the mix engineer's, one track at a time: what was added.
@@ -1203,7 +1102,7 @@ export class Coordinator {
             for (const plan of stripPlans(track)) {
                 const says = plan.op === "script" ? plan.description : `${plan.op === "add_effect" ? plan.device === "Revamp" ? "EQ" : plan.device : ""} on ${track.name}, flat`
                 const result = await performStep(this, "agent:mix_engineer", {plan, when: {at: "asap"}, says, decided: {by: "code"}}, "the part's strip")
-                if (/not done/.test(result)) {this.#log.write("strip", {track: track.ref, result})} else {added++}
+                if (notDone(result)) {this.#log.write("strip", {track: track.ref, result})} else {added++}
             }
         }
         if (added > 0) {this.#log.write("board", {event: "strips", tracks: tracks.map(track => track.ref), added})}
@@ -1266,8 +1165,7 @@ export class Coordinator {
     // the master's new effect, the sound designer one for a new part's character effect. Each as many as the card's
     // limits allow; the Team Lead's dial for the style stays its own.
     async #styleControls(direction: Direction, before: Snapshot, moves: ReadonlyArray<Move>): Promise<void> {
-        const busy = () => this.board.running().some(job => job.direction === direction.id) || this.board.coming().some(step => step.direction === direction.id)
-        for (let waited = 0; busy() && waited < 120; waited++) {await new Promise(resolve => setTimeout(resolve, 1000))}
+        if (!(await this.#settled(direction.id, 0, 120_000))) {return}
         const after = await this.snapshot("full")
         if (after === null) {return}
         const fresh = after.tracks.filter(track => !before.tracks.some(old => old.ref === track.ref) && !track.mix.mute)
@@ -1275,7 +1173,7 @@ export class Coordinator {
         const offer = (member: MemberName, controls: Array<Omit<Control, "owner">>, line: string) => {
             if (controls.length === 0) {return}
             const results = controls.map(control => this.offerControl(memberActor(member), control))
-            if (results[0]?.startsWith("On your card")) {said.push([member, line])} else {this.#log.write("tweak_dial", {member, said: results[0]})}
+            if (results[0]?.startsWith(Offered)) {said.push([member, line])} else {this.#log.write("tweak_dial", {member, said: results[0]})}
         }
         const drums = fresh.find(track => moves.some(move => move.role === "drums" && move.name === track.name)) ?? fresh.find(isDrums)
         if (drums !== undefined) {
@@ -1308,7 +1206,7 @@ export class Coordinator {
             decided: {by: "code"}, activity: {direction: direction.id}}, `the style template: ${move.says}`)
         if (move.code === null) {return this.#keep(direction, move, beats)}
         const made = await step({op: "script", code: move.code, description: move.says}, move.says)
-        if (/not done/.test(made)) {return made}
+        if (notDone(made)) {return made}
         const now = await this.snapshot()
         const track = now?.tracks.filter(candidate => candidate.name === move.name).at(-1)
         const results = [made]
@@ -1372,14 +1270,23 @@ export class Coordinator {
         return `The ${style} mix (${profile.summary}) goes on once this direction's parts have landed, each part's pan and sends gliding over 2 bars.`
     }
 
-    async #mixWhenLanded(direction: Direction): Promise<void> {
+    // Waits (after a grace, for pieces assigned in the same turn) until a direction's work has landed, at most maxMs:
+    // true then; false if another project opened meanwhile, so what was waiting is moot.
+    async #settled(direction: string, graceMs: number, maxMs: number): Promise<boolean> {
+        const opened = this.#opened
         const pause = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
-        const busy = () => this.board.running().some(job => job.direction === direction.id)
-            || this.board.outstanding().some(entry => entry.direction?.id === direction.id && entry.steps.length > 0)
+        if (graceMs > 0) {await pause(graceMs)}
+        const deadline = Date.now() + maxMs
+        while (this.board.busy(direction) && Date.now() < deadline && this.#opened === opened) {await pause(1000)}
+        return this.#opened === opened
+    }
+
+    async #mixWhenLanded(direction: Direction): Promise<void> {
         // A grace for pieces assigned in the same turn, then until its work has landed (at most 5 minutes).
-        await pause(4000)
-        const deadline = Date.now() + 5 * 60_000
-        while (busy() && Date.now() < deadline) {await pause(1000)}
+        if (!(await this.#settled(direction.id, 4000, 5 * 60_000))) {
+            this.#pendingMix.delete(direction.id)
+            return
+        }
         const style = this.#pendingMix.get(direction.id)
         this.#pendingMix.delete(direction.id)
         const snapshot = style === undefined ? null : await this.snapshot("full")
@@ -1390,7 +1297,7 @@ export class Coordinator {
         const results = await Promise.all(made.steps.map(step => performStep(this, this.#captain.agent,
             {...step, decided: {by: "code"}, activity: {direction: direction.id}}, `the ${style} mix`)))
         this.#log.write("board", {event: "style_mix", style, direction: direction.id, results})
-        const missed = results.filter(result => /not done/.test(result))
+        const missed = results.filter(result => notDone(result))
         if (missed.length > 0) {this.jobLate(null, `the ${style} mix: ${missed.join("; ")}`, direction)}
     }
 
@@ -1526,7 +1433,7 @@ export class Coordinator {
         // Already on the card (a second "darker"): it's there to ride, nothing to say.
         if (panel.length === 0 || panel.every(control => this.controls().some(mine => mine.ref === control.ref && mine.owner === knobOwner))) {return}
         const said = panel.map(control => this.offerControl(knobOwner, control))
-        if (said[0]?.startsWith("On your card")) {
+        if (said[0]?.startsWith(Offered)) {
             const dials = panel.filter(control => control.widget === "dial").map(control => control.label.toLowerCase())
             this.say(knobOwner, `The ${plainName(device)} has its own panel on my card: ${dials.length > 0 ? `${dials.join(", ")}, and ` : ""}an on/off switch.`)
         } else {this.#log.write("tweak_dial", {panel: panel[0]?.group, said: said[0]})}

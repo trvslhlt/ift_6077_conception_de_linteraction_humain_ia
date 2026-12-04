@@ -11,7 +11,7 @@ import {genresIn, genresOf} from "./soundStyles.ts"
 import {ruleLine, rulesFor} from "./restyle.ts"
 import {join as joinPath} from "node:path"
 import {type Action, type Anchor, type Direction, type Piece, type PieceKind, PieceKinds, type Step as BoardStep} from "./board.ts"
-import type {Coordinator} from "./coordinator.ts"
+import type {WorkerContext} from "./context.ts"
 import type {Catalog} from "./catalog.ts"
 import {drumMap, type Knowledge, modeBrief, shortlist} from "./knowledge.ts"
 import {rolesOf, type Tweak, Tweaks, vary} from "./variants.ts"
@@ -54,7 +54,7 @@ const SourceTools = ["Read", "Grep", "Glob"]
 type Work = { done: string[], pending: Promise<string>[], late: string[] }
 // The message being worked on, for the tools' handlers (one at a time: they share the session). direction: its entry
 // on the board, which holds its timed edits until the turn ends.
-type Current = { context: Coordinator, task: Task, work: Work, calls: number, said?: string, direction: Direction,
+type Current = { context: WorkerContext, task: Task, work: Work, calls: number, said?: string, direction: Direction,
     anchor: Anchor | null, applied?: string[], appliedBars?: number, job?: string, ownDrumsShown?: boolean,
     refs?: ReadonlySet<string>, made?: string[] }   // refs: the tracks when the job started; made: the parts it made, by name   // job: a worker's piece   // applied: what a knowledge entry's steps said they'd do (the fast route's reply)
 const anchored = (when: When, anchor: Anchor | null): When =>
@@ -63,6 +63,8 @@ const anchored = (when: When, anchor: Anchor | null): When =>
 // What the producer reads must be a chat line (INTERACTION.md, "Who speaks in the chat"): the prompt alone didn't hold
 // (a 9-sentence bulleted reply, 2026-11-21), so the reply tool refuses anything else and says what to fix.
 export const MaxReplySentences = 2, MaxReplyChars = 240
+// A tool's own result that says it didn't do what was asked (its words start "Not", or name a failure).
+const refused = (result: string): boolean => /^Not\b|failed/.test(result)
 const sentencesIn = (text: string): string[] => text.split(/(?<=[.!?])\s+/).filter(part => part.trim() !== "")
 export const replyProblem = (text: string): string | null => {
     const trimmed = text.trim()
@@ -312,7 +314,7 @@ export class Utility implements Member {
     may(_plan: Plan): boolean {return true}
 
     // The producer's changes in openDAW since the model last heard, under key (none: {}).
-    #hand(context: Coordinator, key: string): Record<string, unknown> {
+    #hand(context: WorkerContext, key: string): Record<string, unknown> {
         const {lines, next} = context.handChanges(this.#handSeen)
         this.#handSeen = next
         return lines.length === 0 ? {} : {[key]: lines}
@@ -327,7 +329,7 @@ export class Utility implements Member {
 
     // Reads the session until this message's turn ends; its last text is what the producer reads. Each turn is
     // logged like a model call (tokens are the main loop's; the cost is the session's running total).
-    async #reply(context: Coordinator, session: Session): Promise<string> {
+    async #reply(context: WorkerContext, session: Session): Promise<string> {
         const {model} = context.gateway.agent("utility")
         while (true) {
             const next = await session.query.next()
@@ -354,7 +356,7 @@ export class Utility implements Member {
     #cwd(): string {return existsSync(this.#source) ? this.#source : process.cwd()}
 
     // A session with our tools: the members' (from the snapshot, opened to any ref) and the utility's own.
-    #open(context: Coordinator, snapshot: Snapshot, kind: PieceKind): Session {
+    #open(context: WorkerContext, snapshot: Snapshot, kind: PieceKind): Session {
         const {model, effort} = context.gateway.agent("utility")
         const handler = (run: (current: Current, input: Record<string, unknown>) => Promise<string> | string) =>
             async (input: Record<string, unknown>): Promise<CallToolResult> => {
@@ -590,7 +592,7 @@ export class Utility implements Member {
             const name = String(input.name ?? "")
             const result = await this.#replacing(current, String(input.replaces ?? ""), Number(input.at_bar) || 0, snapshot,
                 bar => this.#run(current, made.says, made.code, bar))
-            if (/^Not\b|failed/.test(result)) {return result}
+            if (refused(result)) {return result}
             current.made?.push(name)
             // Staged, it has no ref until it lands (2026-12-03, session 10f89262: a worker aimed its new kit's fades at a guessed
             // t5, which by then was another worker's new bass).
@@ -744,14 +746,10 @@ export class Utility implements Member {
     }
 
     // The project's key as the facts recorded it ("E minor"), or "".
-    #factsKey(context: Coordinator): string {
-        const facts = context.notebook?.get("facts") ?? null
-        const recorded = facts === null ? null : (JSON.parse(facts.value)?.key?.said as string | undefined) ?? null
-        return recorded !== null && !recorded.startsWith("unknown") ? recorded : ""
-    }
+    #factsKey(context: WorkerContext): string {return context.notebook?.key() ?? ""}
 
     // A tool's chords or melody written into its notes (and loop), its drums into its hits (and beats), by code.
-    #withComposed(context: Coordinator, input: Record<string, unknown>, beatsPerBar: number): Record<string, unknown> | string {
+    #withComposed(context: WorkerContext, input: Record<string, unknown>, beatsPerBar: number): Record<string, unknown> | string {
         const chords = input.chords as ChordSpec | undefined
         if (chords !== undefined && chords.progression.trim() !== "") {
             const written = chordHits({...chords, key: this.#factsKey(context) || undefined}, beatsPerBar)
@@ -896,7 +894,7 @@ export class Utility implements Member {
         // be able to delete elements"; session 04ff53b7 left two parked chord tracks they then asked to have deleted).
         if (snapshot.playback.mode === "compose") {
             const written = await write(0)
-            if (/^Not\b|failed/.test(written)) {return written}
+            if (refused(written)) {return written}
             return `${written}\n${await this.#run(current, `${old.name} deleted (replaced)`,
                 `api.deleteAudioUnit(ref(${JSON.stringify(replaces)}).box); return ${JSON.stringify(`${old.name} deleted`)}`, 0)}`
         }
@@ -904,7 +902,7 @@ export class Utility implements Member {
         if (owner === undefined) {return "Not done: no member offers mute."}
         const bar = atBar > 0 || !snapshot.playback.playing ? atBar : 1
         const written = await write(bar)
-        if (/^Not\b|failed/.test(written)) {return written}
+        if (refused(written)) {return written}
         return `${written}\n${await this.#operate(current, owner, "mute", {track: replaces, muted: true, at_bar: bar})}`
     }
 
@@ -917,9 +915,8 @@ export class Utility implements Member {
         let estimated = ""
         if (typeof planned === "string" && /needs key|needs the project's key|chord pattern needs/.test(planned) && args.key === undefined) {
             // The recorded facts first (Coordinator, keepFacts): estimating from the notes now would count the agents' own.
-            const facts = context.notebook?.get("facts") ?? null
-            const recorded = facts === null ? null : (JSON.parse(facts.value)?.key?.said as string | undefined) ?? null
-            if (recorded !== null && !recorded.startsWith("unknown")) {
+            const recorded = context.notebook?.key() ?? null
+            if (recorded !== null) {
                 planned = this.#knowledge!.expand(key, {...args, key: recorded}, snapshot)
                 estimated = ` Key: ${recorded}, from the project's facts.`
             }
@@ -1052,11 +1049,11 @@ export class Utility implements Member {
             const result = "op" in action
                 ? owner === undefined ? `no member offers ${action.op}` : await this.#operate(current, owner, action.op, {...action.input, at_bar: bar}, step)
                 : await this.#run(current, action.description, action.script, bar, step)
-            if (/^Not\b|failed|^no member|Another script/.test(result)) {current.work.late.push(`${step.says}: ${result}`)}
+            if (refused(result) || /^no member|Another script/.test(result)) {current.work.late.push(`${step.says}: ${result}`)}
         }
     }
 
-    #notebook(context: Coordinator, name: string, input: Record<string, unknown>): string {
+    #notebook(context: WorkerContext, name: string, input: Record<string, unknown>): string {
         const notebook = context.notebook
         if (notebook === null) {return "No project is open, so there's no notebook."}
         const key = String(input.key)
@@ -1072,7 +1069,7 @@ export class Utility implements Member {
         return notebook.delete(key) ? `Forgot "${key}".` : `No entry "${key}".`
     }
 
-    async #look(context: Coordinator, code: string): Promise<string> {
+    async #look(context: WorkerContext, code: string): Promise<string> {
         context.card({agent: this.agent, name: this.name, doing: "looking…"})
         const {ok, value} = await context.look(this.agent, code)
         return ok ? value : `Error: ${value}`
@@ -1113,7 +1110,7 @@ export class Utility implements Member {
     // A worker's piece: a fresh session, the captain's direction and anchor, so its timed steps join the plan's other
     // pieces on one timeline. Resolves with its report to the captain; its staged steps go out when it's done
     // (Coordinator.assign, send), each piece's as soon as it's planned (2026-11-23).
-    async job(context: Coordinator, job: { id: string, piece: string, task: Piece, message: string, direction: Direction, anchor: Anchor | null },
+    async job(context: WorkerContext, job: { id: string, piece: string, task: Piece, message: string, direction: Direction, anchor: Anchor | null },
               snapshot: Snapshot): Promise<string> {
         context.card({agent: this.agent, name: this.name, doing: `${job.id}: ${job.piece}`})
         const session = this.#session = this.#open(context, snapshot, job.task.kind)
@@ -1161,7 +1158,7 @@ export class Utility implements Member {
     // job: send only that job's steps (each worker's part goes out when it's planned, 2026-11-23).
     // Returns when they're sent: settled, once each has landed or failed; late, the failures so far (a caller that reports
     // them takes them out, so they aren't reported again).
-    async send(context: Coordinator, direction: Direction, anchor: Anchor | null, job?: string): Promise<{ settled: Promise<unknown>, late: string[] }> {
+    async send(context: WorkerContext, direction: Direction, anchor: Anchor | null, job?: string): Promise<{ settled: Promise<unknown>, late: string[] }> {
         const work: Work = {done: [], pending: [], late: []}
         await this.#commit({context, task: {message: direction.text, piece: null}, work, calls: 0, direction, anchor,
             ...(job !== undefined ? {job} : {})})
