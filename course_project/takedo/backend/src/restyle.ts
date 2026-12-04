@@ -3,7 +3,7 @@ import {join} from "node:path"
 import type {Snapshot, Track} from "../../shared/protocol.ts"
 import {analyse} from "./analysis.ts"
 import type {Catalog} from "./catalog.ts"
-import {chordHits, parseProgression} from "./compose.ts"
+import {chordHits, parseKey, parseProgression} from "./compose.ts"
 import {type Hit, hitOf} from "./generate.ts"
 import {expandPattern, type Knowledge} from "./knowledge.ts"
 import {effectsText, type Role, roleOf, type Space, type StyleEffects} from "./mixProfiles.ts"
@@ -187,6 +187,66 @@ export const templateRoles = (template: Template) => (track: Track): Role => {
     const layer = (template.layers ?? []).find(candidate => named(track, candidate.name))
     if (layer !== undefined) {return layer.kind === "pad" ? "pad" : "other"}
     return roleOf(track)
+}
+
+// A lead for a song that has none (2026-12-04, the producer: "a lead should be added if one is missing and it should
+// relate to other melodic elements that are already present"): a short motif over the song's own harmony, phrased in
+// fours (a call, its answer, the call again, a held close), each note on the beat a tone of the chord sounding then,
+// the nearest to the note before (so the line moves by small steps), the notes between the beats steps of the key.
+const Call: Array<[number, number]> = [[0, 1], [1.5, 0.5], [2, 1], [3, 1]]
+const Answer: Array<[number, number]> = [[0.5, 0.5], [1, 1], [2.5, 1.5]]
+const Close: Array<[number, number]> = [[0, 1], [1, 3]]
+const ScaleSteps: Record<"major" | "minor", number[]> = {major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10]}
+export const leadLine = (harmony: ReadonlyArray<Hit>, loopBeats: number, beatsPerBar: number, [low, high]: [number, number],
+                         key: { tonic: string, mode: "major" | "minor" } | null, velocity = 0.7): Hit[] => {
+    const onsets = [...new Set(harmony.map(([beat]) => beat))].sort((a, b) => a - b)
+    if (onsets.length === 0 || low > high) {return []}
+    const chordAt = (beat: number): number[] => {
+        const start = [...onsets].reverse().find(onset => onset <= beat + 1e-6) ?? onsets[onsets.length - 1]
+        return [...new Set(harmony.filter(hit => hit[0] === start).map(([, pitch]) => pitch % 12))]
+    }
+    const parsed = key === null ? null : parseKey(`${key.tonic} ${key.mode}`)
+    const scale = parsed === null || key === null ? null : ScaleSteps[key.mode].map(step => (parsed.tonic + step) % 12)
+    const inRange = (classes: ReadonlyArray<number>) => {
+        const out: number[] = []
+        for (let pitch = low; pitch <= high; pitch++) {if (classes.includes(pitch % 12)) {out.push(pitch)}}
+        return out
+    }
+    const nearest = (candidates: number[], to: number, avoid?: number) => candidates
+        .filter(pitch => pitch !== avoid || candidates.length === 1)
+        .reduce((best, pitch) => Math.abs(pitch - to) < Math.abs(best - to) ? pitch : best, candidates.find(pitch => pitch !== avoid) ?? candidates[0])
+    const scaleBeats = beatsPerBar / 4
+    const bars = Math.max(1, Math.round(loopBeats / beatsPerBar))
+    const hits: Hit[] = []
+    let previous = Math.round(low + (high - low) * 0.6)
+    let direction = 1
+    for (let bar = 0; bar < bars; bar++) {
+        const shape = bars === 1 ? Call : bar % 4 === 3 || (bar === bars - 1 && bars % 4 !== 0 && bar % 2 === 1) ? Close : bar % 2 === 1 ? Answer : Call
+        for (const [at, length] of shape) {
+            const beat = bar * beatsPerBar + at * scaleBeats
+            const onBeat = Number.isInteger(at)
+            const tones = inRange(chordAt(beat))
+            if (tones.length === 0) {continue}
+            let pitch: number
+            if (!onBeat && scale !== null) {
+                // A step of the key from the note before, the way the line is going.
+                const steps = inRange(scale)
+                const next = direction > 0 ? steps.find(candidate => candidate > previous) : [...steps].reverse().find(candidate => candidate < previous)
+                pitch = next ?? nearest(tones, previous)
+            } else if (shape === Close && at > 0) {
+                // The close lands on the chord's root when it can.
+                const root = harmony.filter(hit => hit[0] === ([...onsets].reverse().find(onset => onset <= beat + 1e-6) ?? onsets[0]))
+                    .reduce((lowest, hit) => hit[1] < lowest ? hit[1] : lowest, 127) % 12
+                pitch = nearest(inRange([root]).length > 0 ? inRange([root]) : tones, previous)
+            } else {
+                pitch = nearest(tones, previous + direction * 2, previous)
+            }
+            if (pitch >= high - 2) {direction = -1} else if (pitch <= low + 2) {direction = 1} else if (Math.abs(pitch - previous) > 4) {direction = -direction}
+            previous = pitch
+            hits.push([beat, pitch, length * scaleBeats, velocity])
+        }
+    }
+    return hits
 }
 
 // Notes moved by octaves into a range: a chord (notes starting together) as a whole, so its shape stays.
@@ -455,6 +515,19 @@ export const restyleMoves = (template: Template, snapshot: Snapshot, knowledge: 
         } else {
             const problem = made("bass", null, {hits: roots(under.hits, under.beats, bpb, bass.range ?? [33, 57]), beats: under.beats})
             if (problem !== null) {return problem}
+        }
+    }
+    // A lead the style has and the song lacks, from the harmony now in place (the song's chords, or the template's).
+    const lead = template.parts.lead
+    if (!covered.has("lead") && lead !== undefined && lead.keep !== true && !leaveOut.some(out => out.toLowerCase() === "lead")) {
+        if (harmony === null) {
+            left.push("lead: no harmony to write it from")
+        } else {
+            const line = leadLine(harmony.hits, harmony.beats, bpb, lead.range ?? [60, 84], analyse(snapshot).key, lead.velocity ?? 0.7)
+            if (line.length > 0) {
+                const problem = made("lead", null, {hits: line, beats: harmony.beats})
+                if (problem !== null) {left.push(`lead: left out, ${problem.replace(/^[^:]*: /, "")}`)}
+            }
         }
     }
     // The style's layers, each once (one named for it already there is kept), unless left out.

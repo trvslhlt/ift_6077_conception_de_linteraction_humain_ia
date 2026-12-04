@@ -8,7 +8,7 @@ import {DelayTimes, effectSteps, roleOf, type Space} from "./mixProfiles.ts"
 import {genresIn} from "./soundStyles.ts"
 import {type CatalogParameter, loadCatalog} from "./catalog.ts"
 import {loadKnowledge} from "./knowledge.ts"
-import {addRule, arpeggio, harmonize, held, intoRange, roleFor, stacked, learnPart, levelOf, loadRules, loadTemplates, restyleMoves, rulesFor, templateRoles, TemplateRoles, withoutRejected} from "./restyle.ts"
+import {addRule, arpeggio, harmonize, held, intoRange, roleFor, stacked, leadLine, learnPart, levelOf, loadRules, loadTemplates, restyleMoves, rulesFor, templateRoles, TemplateRoles, withoutRejected} from "./restyle.ts"
 import {loadSamples} from "./samples.ts"
 
 // Style templates (restyle.ts) on the lofi scenario's starting project (01_good_base: a TR-808 loop and a Cubed acid line,
@@ -116,7 +116,16 @@ describe("style templates", () => {
         // The chords held (each at least a bar) and soft.
         const notesOf = (code: string) => (JSON.parse(code.split("\n")[0].replace(/^const args = /, "").replace(/;$/, "")).notes.notes) as Array<[number, number, number, number]>
         assert.ok(notesOf(byRole.chords.code!).every(([, pitch, beats, velocity]) => pitch >= 50 && pitch <= 74 && beats >= 3.9 && velocity === 0.45))
-        assert.deepEqual(made.moves.map(move => move.name).sort(), ["Cubed", "Lofi 808", "Lofi Kalimba", "Lofi Pad", "Rhodes"])
+        assert.deepEqual(made.moves.map(move => move.name).sort(), ["Cubed", "Lofi 808", "Lofi Kalimba", "Lofi Pad", "Rhodes", "Vibraphone"])
+        // The song had no lead: the style's, a line over the Rhodes chords (each note on the beat one of the chord's tones).
+        const chordNotes = notesOf(byRole.chords.code!)
+        const lead = notesOf(byRole.lead.code!)
+        assert.equal(byRole.lead.old, null)
+        assert.ok(lead.length >= 8, JSON.stringify(lead))
+        assert.ok(lead.filter(([beat]) => Number.isInteger(beat)).every(([beat, pitch]) => {
+            const start = Math.max(...chordNotes.map(([at]) => at).filter(at => at <= beat))
+            return chordNotes.filter(([at]) => at === start).some(([, tone]) => tone % 12 === pitch % 12)
+        }), JSON.stringify(lead))
         // The layers from the harmony: the pad the chords held in its range, the kalimba their tones on its steps.
         const layers = made.moves.filter(move => move.role === "layer")
         assert.ok(layers.every(move => move.old === null && !move.handover))
@@ -153,7 +162,24 @@ describe("style templates", () => {
         alone.tracks = [alone.tracks[1]]
         const kept = restyleMoves(templates.get("lofi")!, alone, knowledge, catalog, true)
         if (typeof kept === "string") {assert.fail(kept)}
-        assert.deepEqual(kept.moves.map(move => move.role).sort(), ["bass", "chords", "drums", "layer", "layer"], "a song with its bass and no drums gets the kit")
+        assert.deepEqual(kept.moves.map(move => move.role).sort(), ["bass", "chords", "drums", "layer", "layer", "lead"], "a song with its bass and no drums gets the kit, and a lead")
+    })
+    it("writes a lead over the harmony: a motif phrased in fours, chord tones on the beats, the key between, in range", () => {
+        // Am7 for two bars, Fmaj7 for two, in A minor.
+        const harmony: [number, number, number, number][] = [...[57, 60, 64, 67].map(pitch => [0, pitch, 8, 0.5] as [number, number, number, number]),
+            ...[53, 57, 60, 64].map(pitch => [8, pitch, 8, 0.5] as [number, number, number, number])]
+        const line = leadLine(harmony, 16, 4, [60, 79], {tonic: "A", mode: "minor"}, 0.6)
+        assert.ok(line.length >= 10 && line.every(([, pitch, , velocity]) => pitch >= 60 && pitch <= 79 && velocity === 0.6), JSON.stringify(line))
+        const tones = (beat: number) => beat < 8 ? [9, 0, 4, 7] : [5, 9, 0, 4]
+        assert.ok(line.filter(([beat]) => Number.isInteger(beat)).every(([beat, pitch]) => tones(beat).includes(pitch % 12)), JSON.stringify(line))
+        assert.ok(line.every(([, pitch]) => [9, 11, 0, 2, 4, 5, 7].includes(pitch % 12)), "in A minor")
+        // Bar 1 the call, bar 3 the call again: the same rhythm; bar 4 closes on a held note, F's root.
+        const rhythm = (bar: number) => line.filter(([beat]) => beat >= bar * 4 && beat < bar * 4 + 4).map(([beat, , beats]) => [beat - bar * 4, beats])
+        assert.deepEqual(rhythm(0), rhythm(2))
+        const last = line[line.length - 1]
+        assert.ok(last[2] >= 3 && last[1] % 12 === 5, JSON.stringify(last))
+        // Small steps: no leap wider than a sixth.
+        assert.ok(line.slice(1).every(([, pitch], at) => Math.abs(pitch - line[at][1]) <= 9), JSON.stringify(line.map(([, pitch]) => pitch)))
     })
     it("fits chords to a melody a bar at a time, from the key's seventh chords", () => {
         const twinkle = [[0, 60, 1], [1, 60, 1], [2, 67, 1], [3, 67, 1], [4, 69, 1], [5, 69, 1], [6, 67, 2], [8, 65, 1], [9, 65, 1], [10, 64, 1], [11, 64, 1],
@@ -198,11 +224,12 @@ describe("style templates", () => {
             regions: [{...structuredClone(base.tracks[1].regions[0]), notes}]})
         after.tracks.push(like("t3", "Lofi 808", [["1.1.1", 60, 1, 100], ["1.2.1", 61, 1, 90]]),
             like("t5", "Rhodes", [["1.1.1", 52, 16, 60], ["1.1.1", 55, 16, 60], ["1.1.1", 59, 16, 60]]),
-            like("t6", "Lofi Pad", [["1.1.1", 64, 16, 60]]), like("t7", "Lofi Kalimba", [["1.1.1", 76, 1, 60]]))
+            like("t6", "Lofi Pad", [["1.1.1", 64, 16, 60]]), like("t7", "Lofi Kalimba", [["1.1.1", 76, 1, 60]]),
+            like("t8", "Vibraphone", [["1.1.1", 71, 1, 60], ["1.2.1", 74, 1, 60]]))
         const made = restyleMoves(templates.get("lofi")!, after, knowledge, catalog, true)
         if (typeof made === "string") {assert.fail(made)}
         assert.equal(made.moves.length, 0, made.moves.map(move => `${move.old?.name} → ${move.says}`).join("; ") + made.left.join("; "))
-        assert.equal(made.left.filter(line => /already the template|already toned/.test(line)).length, 3, made.left.join("; "))
+        assert.equal(made.left.filter(line => /already the template|already toned/.test(line)).length, 4, made.left.join("; "))
         // The old kit faded to silence but never parked (a restart cut the crossfade's park off): not a part to replace.
         after.tracks[0].mix = {...after.tracks[0].mix, mute: false, volume: -60}
         const again = restyleMoves(templates.get("lofi")!, after, knowledge, catalog, true)
