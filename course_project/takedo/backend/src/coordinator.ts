@@ -132,6 +132,8 @@ export class Coordinator {
 
     // The session's mode, once the producer picked it (INTERACTION.md, "Modes").
     get mode(): SessionMode | null {return this.#mode}
+    // How many changes the producer has made by hand this session (styling.ts: the team's version is kept before them).
+    handCount = 0
 
     // The open project's notebook (notebook.ts); null with no project open.
     get notebook(): Notebook | null {return this.#notebook}
@@ -887,6 +889,7 @@ export class Coordinator {
             from: typeof from === "number" ? Number(from.toFixed(3)) : from, to: typeof to === "number" ? Number(to.toFixed(3)) : to}))
         this.#recentChanges.splice(0, Math.max(0, this.#recentChanges.length - 40))
         if (event.actor !== "user") {return}
+        this.handCount += 1
         event.changes.forEach(({ref, label, from, to}) => this.#handChanges.push({t: event.t, pos: event.pos, ref, label, from, to}))
     }
 

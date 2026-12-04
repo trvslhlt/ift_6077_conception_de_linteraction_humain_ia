@@ -352,16 +352,20 @@ export class Styling {
         // The team's version of the style, as it stands now its space and effects are in: what the producer's edits are
         // read against (templateReview.ts).
         // Kept once its fades have played out (an added effect comes in from nothing over bars: kept mid-fade, its wet
-        // read as the producer's edit), at most a minute on.
+        // read as the producer's edit) and the team has nothing running or coming (2026-12-04, session 2826ccf5: kept
+        // with 3 parts while the Team Lead, on a worker's report, was still assigning the bass and pad), at most 3 minutes on.
         this.lastStyle = style
-        const settledValues = (snapshot: Snapshot) => JSON.stringify([snapshot.master, snapshot.tracks.map(track =>
-            [track.mix, track.sends, track.effects.map(effect => effect.params?.map(param => param.value))])])
+        const settledValues = (snapshot: Snapshot) => JSON.stringify([snapshot.master, snapshot.timeline.bpm, snapshot.tracks.map(track =>
+            [track.ref, track.device?.name, track.mix, track.sends, track.effects.map(effect => effect.params?.map(param => param.value)),
+                track.regions.map(region => [region.from, region.to, (region.notes ?? []).length])])])
+        // The producer's first edit by hand ends the wait: the version before it is the team's.
+        const hands = this.#c.handCount
         let landed = await this.#c.snapshot("full")
-        for (let tries = 0; landed !== null && tries < 20; tries++) {
+        for (let tries = 0; landed !== null && tries < 60; tries++) {
             await new Promise(resolve => setTimeout(resolve, 3000))
             const now = await this.#c.snapshot("full")
-            if (now === null) {break}
-            const still = settledValues(now) === settledValues(landed)
+            if (now === null || this.#c.handCount !== hands) {break}
+            const still = settledValues(now) === settledValues(landed) && !this.#c.board.busy()
             landed = now
             if (still) {break}
         }
