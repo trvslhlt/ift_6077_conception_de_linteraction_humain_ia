@@ -89,6 +89,14 @@ API keys go in `.env` (git-ignored, and never in a build context): `TYPESAFE_API
     workers (each a fresh utility session; a job's part goes out when it's planned), claims (locks), requests to the
     adapter (refused outside the agent's area), snapshot queries, cards, controls, the team roster for the page; asks
     for the overview when the view is open on a project that has none
+  - `context.ts`: what each part may use of the coordinator (`EditContext` for `performStep`, `WorkerContext` for a
+    worker, `TeamLeadContext` for the captain)
+  - `agentSession.ts`: what the captain's and the workers' Agent SDK sessions share: the inbox, reading a turn to its
+    result (logged as a model call), the folder they run in
+  - `styleBook.ts`: the style templates (`knowledge/style/`, one per style in the protocol's `Genres`) and the
+    producer's rules (`knowledge/rules.json`) as the team reads and learns them; `restyle.ts` turns a template into
+    moves, `mixProfiles.ts` holds the mixes templates name
+  - `soundTab.ts`: the Sounds tab's side: the producer's sound library, verdicts, tuning, auditions
   - `router.ts`: Jev's knowledge route (`pickKnowledge`), not wired into the studio since the team path was retired
     (2026-11-23); the knowledge bench uses it, and it comes back with Jev. Jev judges what
     kind of change a message asks for and picks a shortlisted knowledge entry. When both agree and the pick is sure
@@ -135,6 +143,8 @@ API keys go in `.env` (git-ignored, and never in a build context): `TYPESAFE_API
 - `knowledge/`: the knowledge base, mounted read-write (agents' drafts go to `knowledge/drafts/`): ~400 entries
   (genres, production styles, sounds, effect chains, drum and chord patterns, openDAW notes), openDAW's bundled DX7
   cartridges, the page-side script helpers, and the imports that wrote the generated entries (`knowledge/README.md`)
+- `make regress`: the regression set, nine scenarios covering what sessions fixed, each report's ✅ and ❌ summed in
+  `scenarios/runs/regress-*.txt` to compare before and after a change (each costs a model session)
 - `test/smoke.mjs`: page loads cross-origin isolated, two parts with notes, the team view opens, the backend
   welcomes the page, the overview (three labelled lines naming both tracks, Keys described from the catalog, the live playback line, refresh after a
   third track is added), ping round trip, reconnecting after a dropped socket; then, during playback: "the drums are too loud" through the
