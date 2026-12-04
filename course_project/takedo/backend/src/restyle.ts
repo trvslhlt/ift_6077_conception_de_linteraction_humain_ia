@@ -50,7 +50,8 @@ export type Template = { style: string, about: string, tempo: [number, number], 
 // (style null), about one role or the whole song (role null), with their words and the date.
 // not_sound: the sound the correction rejected for that style and part (2026-11-26, the producer: "that harmonica sound is
 // horrible for hip hop", the boombap template's Muted Trumpet; the rule alone left the template playing it next time).
-export type Rule = { style: string | null, role: TemplateRole | null, text: string, said: string, date: string, not_sound?: string }
+export type Rule = { style: string | null, role: TemplateRole | null, text: string, said: string, date: string, not_sound?: string,
+    layer?: string }   // a style's layer it's about (its name), the role then null
 export const loadRules = (path: string): Rule[] =>
     existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")) as { rules: Rule[] }).rules : []
 export const rulesFor = (path: string, styles: ReadonlyArray<string>): Rule[] =>
@@ -62,9 +63,22 @@ export const addRule = (path: string, rule: Rule, replacing: ReadonlyArray<Rule>
     writeFileSync(path, `${JSON.stringify({rules: [...rules, rule]}, null, 2)}\n`)
 }
 export const ruleLine = (rule: Rule): string =>
-    `${rule.text} (${rule.style ?? "every style"}${rule.role !== null ? `, ${rule.role}` : ""}; the producer, ${rule.date}: "${rule.said}")`
+    `${rule.text} (${rule.style ?? "every style"}${rule.role !== null ? `, ${rule.role}` : ""}${rule.layer !== undefined ? `, the ${rule.layer} layer` : ""}; the producer, ${rule.date}: "${rule.said}")`
 
 // A template part changed by the producer's approval of a fix ("much better"): the fields given, written at once.
+// A layer as the producer approved it (2026-12-04: the lofi pad's fix, Bowed Glass with its top cut, was learned onto
+// the template's chords, the Rhodes, there being no way to name a layer).
+export const learnLayer = (dir: string, style: string, name: string, change: Partial<PartSpec>): string | null => {
+    const path = join(dir, `${style}.json`)
+    if (!existsSync(path)) {return `no template for ${style}`}
+    const template = JSON.parse(readFileSync(path, "utf8")) as Template
+    const layer = (template.layers ?? []).find(candidate => candidate.name.toLowerCase() === name.toLowerCase())
+    if (layer === undefined) {return `the ${style} template has no layer ${name}; its layers are ${(template.layers ?? []).map(candidate => candidate.name).join(", ")}`}
+    Object.assign(layer, change, change.level_db !== undefined || change.tone !== undefined ? {heard: true} : {})
+    writeFileSync(path, `${JSON.stringify(template, null, 2)}\n`)
+    return null
+}
+
 export const learnPart = (dir: string, style: string, role: TemplateRole, change: Partial<PartSpec>): string | null => {
     const path = join(dir, `${style}.json`)
     if (!existsSync(path)) {return `no template for ${style}`}
@@ -103,8 +117,14 @@ export const withoutRejected = (template: Template, rules: ReadonlyArray<Rule>,
         parts[role] = other === null ? {...spec, sound: undefined, keep: true} : {...spec, sound: other}
         notes.push(`its ${role} is ${other ?? "the song's own"}, never ${spec.sound} (the producer rejected it)`)
     }
+    // A layer on a sound the producer rejected for it is left out (learn names a better one when they approve a fix).
+    const layers = (template.layers ?? []).filter(layer => {
+        const rejected = rules.some(rule => rule.style === template.style && rule.layer?.toLowerCase() === layer.name.toLowerCase() && rule.not_sound === layer.sound)
+        if (rejected) {notes.push(`no ${layer.name} layer (the producer rejected ${layer.sound} for it)`)}
+        return !rejected
+    })
     // Its description names the old sound ("a muted trumpet phrase on top"), and the Team Lead tells the producer from it.
-    return {...template, parts, ...(notes.length > 0 ? {about: `${template.about}; but ${notes.join("; ")}`} : {})}
+    return {...template, parts, layers, ...(notes.length > 0 ? {about: `${template.about}; but ${notes.join("; ")}`} : {})}
 }
 
 // A part of the template made on a new track: the edit, its old part (null: a new part), and the level it ends at.
@@ -125,6 +145,15 @@ export const partName = (spec: PartSpec, style?: string): string | null => {
 }
 const named = (track: Track, name: string | null): boolean => name !== null && (track.name === name || track.name.startsWith(`${name} `))
 
+// Chords: most of its onsets start three or more notes together.
+const stacked = (track: Track): boolean => {
+    const notes = track.regions.flatMap(region => region.notes ?? [])
+    if (notes.length === 0) {return true}
+    const starts = new Map<string, number>()
+    notes.forEach(([pos]) => starts.set(pos, (starts.get(pos) ?? 0) + 1))
+    return [...starts.values()].filter(count => count >= 3).length / starts.size >= 0.5
+}
+
 // A part's role: the template's own part when it's named after that part's sound (a low Rhodes chord is still chords),
 // else what it plays (mixProfiles.ts).
 const roleFor = (track: Track, template: Template): TemplateRole | null => {
@@ -134,6 +163,9 @@ const roleFor = (track: Track, template: Template): TemplateRole | null => {
     })
     if (own !== undefined) {return own}
     const role = roleOf(track)
+    // A single line is the melody, whatever its track's name (2026-12-04: "Lo-fi Keys", Bach's melody, read as chords by
+    // its name, was held as a Rhodes pad and every layer built from it).
+    if (role === "chords" && !stacked(track)) {return "lead"}
     return role === "drums" ? "drums" : role === "bass" ? "bass" : role === "chords" || role === "pad" ? "chords" : role === "lead" ? "lead" : null
 }
 
@@ -191,6 +223,36 @@ export const roots = (hits: ReadonlyArray<Hit>, loopBeats: number, beatsPerBar: 
     return line
 }
 
+// Chords for a melody, a bar each (2026-12-04, session bbb6b0ee: a melody alone made lofi got the template's own
+// progression, or its own notes held as "chords", and every layer copied the melody): the key's seventh chord whose tones
+// cover most of the bar's notes, by how long they sound (the 7th counts less); a tie keeps the last chord, else the
+// earlier in the key's list (the tonic first). The progression, one chord a bar, for chordHits.
+const Diatonic = {major: ["Imaj7", "IVmaj7", "vi7", "V7", "ii7", "iii7"], minor: ["i7", "VImaj7", "iv7", "v7", "IIImaj7", "VII7"]}
+export const harmonize = (melody: ReadonlyArray<Hit>, loopBeats: number, beatsPerBar: number, key: { tonic: string, mode: "major" | "minor" }): string | null => {
+    const parsed = parseProgression({progression: Diatonic[key.mode].map(numeral => `${numeral}:4`).join(" "), key: `${key.tonic} ${key.mode}`,
+        voicing: "close", register: "mid", rhythm: "hold"})
+    if (typeof parsed === "string") {return null}
+    const bars = Math.max(1, Math.ceil(loopBeats / beatsPerBar))
+    const chosen: number[] = []
+    for (let bar = 0; bar < bars; bar++) {
+        const [start, end] = [bar * beatsPerBar, (bar + 1) * beatsPerBar]
+        const weights = new Map<number, number>()
+        melody.forEach(([beat, pitch, beats]) => {
+            const heard = Math.min(end, beat + beats) - Math.max(start, beat)
+            if (heard > 0) {weights.set(pitch % 12, (weights.get(pitch % 12) ?? 0) + heard)}
+        })
+        const score = (index: number): number => [...weights].reduce((sum, [pc, weight]) => {
+            const at = parsed[index].classes.indexOf(pc)
+            return sum + (at < 0 ? -0.5 * weight : at === 3 ? 0.6 * weight : weight)
+        }, 0)
+        const last = chosen.at(-1)
+        let best = last ?? 0
+        parsed.forEach((_, index) => {if (score(index) > score(best) + 1e-9) {best = index}})
+        chosen.push(weights.size === 0 && last !== undefined ? last : best)
+    }
+    return chosen.map(index => `${Diatonic[key.mode][index]}:${beatsPerBar}`).join(" ")
+}
+
 // The harmony's tones one at a time, rising through the range, on the bar's steps marked x (16 a bar): at each step the
 // chord sounding then (else the last one), its pitch classes laid out upward from the range's bottom.
 export const arpeggio = (hits: ReadonlyArray<Hit>, loopBeats: number, beatsPerBar: number, [low, high]: [number, number], pattern: string): Hit[] => {
@@ -244,7 +306,9 @@ export const restyleMoves = (template: Template, snapshot: Snapshot, knowledge: 
         const base = layer?.name ?? partName(spec, template.style)!
         const taken = snapshot.tracks.filter(other => named(other, base)).length + moves.filter(move => move.name.startsWith(base)).length
         const name = taken === 0 ? base : `${base} ${taken + 1}`
-        const level = levelOf(knowledge, spec)
+        // A layer at its template level: a kept sound's library level (-6, any sound's default) put the 2026-12-04 lofi
+        // pad and kalimba above the drums and bass.
+        const level = layer !== undefined ? layer.level_db ?? -20 : levelOf(knowledge, spec)
         // Every part fades in over the bars given, the drums too (2026-11-26, the producer: the lofi drums jumped in), a
         // part the song lacked as well.
         const handover = !fading
@@ -278,6 +342,7 @@ export const restyleMoves = (template: Template, snapshot: Snapshot, knowledge: 
     }
     const playingParts = snapshot.tracks.filter(track => track.kind === "notes" && !track.mix.mute)
     const covered = new Set<TemplateRole>()
+    let melody: { hits: Hit[], beats: number } | null = null
     let harmony: { hits: Hit[], beats: number } | null = null, rootLine: { hits: Hit[], beats: number } | null = null
     for (const track of playingParts) {
         // The style's own layer (below), not a part to restyle.
@@ -287,6 +352,7 @@ export const restyleMoves = (template: Template, snapshot: Snapshot, knowledge: 
         if (role === null || spec === undefined) {left.push(`${track.ref} ${track.name}: ${role ?? roleOf(track)} isn't in the ${template.style} template`); continue}
         covered.add(role)
         if (role === "chords" && harmony === null) {harmony = partNotes(track, snapshot)}
+        if (role === "lead" && melody === null) {melody = partNotes(track, snapshot)}
         // The song's own part kept (or already on the template's synth): its tone, level and settings glide there, once.
         const onSynth = spec.synth !== undefined && track.device?.key === spec.synth.device
         if (spec.keep === true || onSynth) {
@@ -327,11 +393,12 @@ export const restyleMoves = (template: Template, snapshot: Snapshot, knowledge: 
         if (key === null) {
             left.push("chords: no key to write them in")
         } else {
-            const written = chordHits({progression: chords.add[key.mode], key: `${key.tonic} ${key.mode}`, voicing: "open", register: "mid",
+            const progression = (melody === null ? null : harmonize(melody.hits, melody.beats, bpb, key)) ?? chords.add[key.mode]
+            const written = chordHits({progression, key: `${key.tonic} ${key.mode}`, voicing: "open", register: "mid",
                 rhythm: chords.rhythm === "hold" ? "hold" : "x.......x.......", velocity: chords.velocity}, bpb)
             if (typeof written === "string") {return `chords: ${written}`}
             // The bass under it from its roots (a voiced chord's lowest note isn't its root: voice leading inverts it).
-            const parsed = parseProgression({progression: chords.add[key.mode], key: `${key.tonic} ${key.mode}`, voicing: "close", register: "low", rhythm: "hold"})
+            const parsed = parseProgression({progression, key: `${key.tonic} ${key.mode}`, voicing: "close", register: "low", rhythm: "hold"})
             let beat = 0
             harmony = written
             rootLine = typeof parsed === "string" ? null : {beats: written.beats, hits: parsed.map((chord): Hit => {

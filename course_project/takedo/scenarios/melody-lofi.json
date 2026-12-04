@@ -1,0 +1,23 @@
+{
+  "//": "A melody alone made lofi (2026-12-04, session bbb6b0ee, perform, demo_bach: its one part, \"Lo-fi Keys\", was read as chords by its name and held as a Rhodes pad, every layer copied it, the bass under it, and the layers sat at -6 dB over the drums and bass; the producer: \"i don't hear any drums or bass\", \"you have some instrument playing the original melody now\"). Here the good base's drums are parked and its bass line moved up two octaves and named Lo-fi Keys: a melody alone. The melody should go to the lead's sound as played; chords fitted to it, the bass on their roots, the layers from those chords, all under the drums.",
+  "project": "01_good_base.odb",
+  "mode": "perform",
+  "messages": [
+    {
+      "set": "t1.mix.mute",
+      "value": 1
+    },
+    {
+      "wait_ms": 15000
+    },
+    {
+      "setup": "const unit = ref(\"t2\")\nunit.inputAdapter.unwrap().labelField.setValue(\"Lo-fi Keys\")\nlet moved = 0\nfor (const track of unit.tracks.collection.adapters()) for (const region of track.regions.collection.asArray()) for (const event of region.optCollection.unwrap().events.asArray()) {event.box.pitch.setValue(event.pitch + 24); moved++}\nreturn moved"
+    },
+    {
+      "text": "evolve this into a lush lofi girl beat"
+    },
+    {
+      "wait_ms": 30000
+    }
+  ]
+}

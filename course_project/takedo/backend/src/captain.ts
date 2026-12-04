@@ -465,13 +465,14 @@ export class Captain {
                     Array.isArray(input.leave_out) ? input.leave_out.map(String) : []))),
             tool("learn", "Keep a correction of the producer's for every session from now on, at once: a rule (and, when they approved a fix, the template part it changed). Only for corrections: something they said was wrong (too bright, choppy, never a lead, not sustained), or their approval of your fix of one. Never for exploratory requests (a new part, an effect to try, another style, a sound to swap in as an idea) nor for the team's own faults (a silent track).", {
                 style: z.string().describe("The style the correction is about (lofi, dnb...), or \"\" when it holds for every style (\"a wash is never a lead\")"),
-                role: z.enum(["drums", "bass", "chords", "lead", ""]).describe("The part it's about; \"\" for the whole song or the master"),
+                role: z.enum(["drums", "bass", "chords", "lead", ""]).describe("The part it's about; \"\" for the whole song or the master, or for a layer"),
+                layer: z.string().optional().describe("When it's about one of the style's layers (the template's layer tracks: \"Lofi Pad\", \"Lofi Kalimba\"), its name, and role \"\": a layer is never the chords or lead"),
                 rule: z.string().describe("What to do from now on, as an instruction for any worker: \"lofi keys are a Rhodes held as a pad, soft attack, never short hits\""),
                 said: z.string().describe("The producer's own words this comes from, quoted exactly from their messages; several joined by \" / \""),
                 not_sound: z.string().optional().describe("When the correction rejects the sound a part plays (\"that harmonica sound is horrible\"): that part's sound id, read from the project (its instrument, as the sounds tool names it: \"GeneralUser GS/Muted Trumpet\"), whatever the producer called it. The style's template then never plays it for that part"),
                 part: z.object({sound: z.string().optional().describe("A sound id"), low: z.number().int().optional(), high: z.number().int().optional(),
                     rhythm: z.enum(["hold", "as played"]).optional(), velocity: z.number().optional(),
-                    level_db: z.number().optional().describe("The part's level as the fix left it (the project's volume_db)"),
+                    level_db: z.number().optional().describe("The part's level as the fix left it (read from the project when the part is there)"),
                     low_cut: z.number().optional().describe("Hz, as the fix left it; 20 for none"), high_cut: z.number().optional().describe("Hz; 20000 for none")}).optional()
                     .describe("Only when the producer approved a fix (\"much better\"): the style template's part as the fix made it")},
                 handler((current, input) => {
@@ -483,7 +484,8 @@ export class Captain {
                         ...(part.velocity !== undefined ? {velocity: part.velocity} : {}), ...(part.level_db !== undefined ? {level_db: part.level_db} : {}),
                         ...(part.low_cut !== undefined || part.high_cut !== undefined ? {tone: {low_cut: part.low_cut ?? 20, high_cut: part.high_cut ?? 20000}} : {}),
                         ...(part.low !== undefined && part.high !== undefined ? {range: [part.low, part.high] as [number, number]} : {})}
-                    return current.context.learn({style: input.style === "" ? null : String(input.style), role: input.role === "" ? null : input.role as "drums",
+                    const layer = typeof input.layer === "string" && input.layer !== "" ? {layer: input.layer} : {}
+                    return current.context.learn({style: input.style === "" ? null : String(input.style), role: input.role === "" || "layer" in layer ? null : input.role as "drums", ...layer,
                         text: String(input.rule), said: String(input.said), date: new Date().toISOString().slice(0, 10),
                         ...(typeof input.not_sound === "string" && input.not_sound !== "" ? {not_sound: input.not_sound} : {})}, change)
                 })),

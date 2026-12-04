@@ -137,7 +137,10 @@ export class Adapter implements Terminable {
     #historySteps = 0
     #played = 0                                                 // pulses played, through each pass of the loop
     #lastPosition = 0
-    readonly #ramping = new Map<string, string>()               // parameter address → the request ramping it now                                           // changes to the undo history (edits, undos, redos)
+    readonly #ramping = new Map<string, string>()               // parameter address → the request ramping it now
+    readonly #landedAt = new Map<string, number>()              // a set or ramp's ref → the latest-sent one landed, by #order
+    readonly #order = new Map<string, number>()                 // a request waiting in #land → its place in the order sent
+    #sent = 0                                           // changes to the undo history (edits, undos, redos)
     #touched: Map<string, { address: Address, previous: unknown }> | null = null   // what a running script changed, first value
     #updates = 0                                                // updates a running script made
     readonly #env: ScriptEnv
@@ -1656,6 +1659,17 @@ export class Adapter implements Terminable {
             return true
         }
         if (cancelled()) {return false}
+        // A set or ramp still waiting when one sent after it on the same control lands is dropped (2026-12-04, session
+        // bbb6b0ee: a pad's top cut to 2000 Hz planned for "bar 67", 67 bars of playing away, landed after the producer
+        // had approved the 438 Hz a later fix gave it, and undid it). A plan's steps, sent in their order, all land.
+        const mine = ++this.#sent
+        this.#order.set(request.id, mine)
+        const superseded = (): boolean => {
+            if (request.plan.op !== "set" && request.plan.op !== "ramp") {return false}
+            if ((this.#landedAt.get(request.plan.ref) ?? 0) <= mine) {return false}
+            this.#status(request, {state: "dropped", reason: "cancelled", detail: "a later change of this control landed first"})
+            return true
+        }
         // In compose nothing waits for a bar (2026-12-03, the producer: "in compose mode changes should happen as soon as
         // possible. they should not be scheduled").
         if (!engine.isPlaying.getValue() || request.when.at === "asap" || this.#composing()) {
@@ -1676,7 +1690,7 @@ export class Adapter implements Terminable {
             let played = 0
             while (engine.isPlaying.getValue() && played < landing.after) {
                 await this.#clock.tick()
-                if (cancelled()) {return false}
+                if (cancelled() || superseded()) {return false}
                 const position = engine.position.getValue()
                 played += this.#advance(last, position)
                 last = position
@@ -1687,7 +1701,7 @@ export class Adapter implements Terminable {
         // already passed waits for the next pass, and one on the loop's start lands as the loop wraps.
         let armed = last < landing.at
         while (engine.isPlaying.getValue()) {
-            if (cancelled()) {return false}
+            if (cancelled() || superseded()) {return false}
             const position = engine.position.getValue()
             if (position < landing.at || position < last) {armed = true}
             if (armed && position >= landing.at) {break}
@@ -1740,6 +1754,11 @@ export class Adapter implements Terminable {
 
     #status(request: Apply, status: Omit<Status, "request" | "t" | "pos">): void {
         const full: Status = {request: request.id, t: Date.now(), pos: this.#pos(), ...status}
+        const order = this.#order.get(request.id)
+        if ((status.state === "running" || status.state === "applied") && (request.plan.op === "set" || request.plan.op === "ramp") && order !== undefined) {
+            this.#landedAt.set(request.plan.ref, Math.max(order, this.#landedAt.get(request.plan.ref) ?? 0))
+        }
+        if (status.state === "applied" || status.state === "dropped" || status.state === "failed") {this.#order.delete(request.id)}
         this.#connection.send({type: "status", status: full})
         const label = this.#labels.get(request.id) ?? this.#label(request)
         if (status.state === "applied" || status.state === "dropped" || status.state === "failed") {

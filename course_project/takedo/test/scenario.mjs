@@ -171,6 +171,25 @@ try {
             console.log(`> ${text}`)
             continue
         }
+        if (step.setup !== undefined) {
+            // {"setup": "<script>"}: the project changed before the test, as the producer would have it (a script run as
+            // openDAW's own edit, through the page's script op): a melody alone, made from the good base.
+            const status = await page.evaluate(code => new Promise(resolve => {
+                const {adapter} = window.takedo
+                const id = crypto.randomUUID()
+                const subscription = adapter.subscribeActivity(({request, status}) => {
+                    if (request.id !== id || !["applied", "dropped", "failed"].includes(status.state)) {return}
+                    subscription.terminate()
+                    resolve(status)
+                })
+                adapter.apply({id, from: "agent:utility", plan: {op: "script", code, description: "scenario setup"}, when: {at: "asap"}, seq: adapter.snapshot().at.seq})
+            }), step.setup)
+            text = `(setup: ${status.state}${status.detail ? `, ${status.detail}` : ""})`
+            run.messages.push({text, replyMs: 0, settledMs: 0, settled: true, replies: []})
+            console.log(`> ${text}`)
+            await page.waitForTimeout(1000)
+            continue
+        }
         if (step.set !== undefined) {
             const ok = await page.evaluate(([ref, value]) => window.takedo.adapter.setAsProducer(ref, value), [step.set, step.value])
             await page.waitForTimeout(2000)   // the page folds a gesture before reporting it

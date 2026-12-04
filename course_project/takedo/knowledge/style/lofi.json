@@ -41,7 +41,8 @@
         "low_cut": 30,
         "high_cut": 6000
       },
-      "level_db": -8
+      "level_db": -3,
+      "heard": true
     },
     "bass": {
       "synth": {
@@ -63,7 +64,9 @@
       "tone": {
         "low_cut": 30,
         "high_cut": 600
-      }
+      },
+      "level_db": -4,
+      "heard": true
     },
     "chords": {
       "sound": "openDAW/Rhodes",
@@ -93,17 +96,18 @@
     {
       "name": "Lofi Pad",
       "kind": "pad",
-      "sound": "GeneralUser GS/Warm Pad",
+      "sound": "GeneralUser GS/Bowed Glass",
       "range": [
         55,
         79
       ],
       "velocity": 0.4,
-      "level_db": -20,
+      "level_db": -6,
       "tone": {
-        "low_cut": 150,
-        "high_cut": 3500
-      }
+        "low_cut": 20,
+        "high_cut": 438
+      },
+      "heard": true
     },
     {
       "name": "Lofi Kalimba",

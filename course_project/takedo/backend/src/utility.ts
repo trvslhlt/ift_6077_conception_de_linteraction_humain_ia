@@ -1022,6 +1022,9 @@ export class Utility implements Member {
     // A timed edit, kept on the board until the turn ends (ARCHITECTURE.md, "The team's structure").
     #stage(current: Current, bar: number, says: string, action: Action): string {
         const {board} = current.context
+        // 2026-12-04, session bbb6b0ee: a pad's top cut staged for "bar 67", the song's bar then, landed 67 bars of
+        // playing later and undid the fix the producer had approved meanwhile.
+        if (bar > 32) {return `Not staged: at_bar ${bar} is ${bar} bars of playing away. at_bar counts bars from the producer's message (1: the next bar line, 0: now), never the song's bar numbers; a change for now is 0 or 1.`}
         const staged = board.stage(current.direction.id, this.agent, bar, says, action, current.job)
         if (!staged.ok) {return `Not staged: ${staged.reason}.`}
         return `Staged for bar ${bar} (${board.count(current.direction.id, bar)} on that bar in this plan); it goes out with the rest when you reply.`

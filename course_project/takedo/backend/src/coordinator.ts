@@ -29,7 +29,7 @@ import {MaxControls, MaxTotalControls, memberActor, type MemberName, MemberNames
 import {auditionPhrase, drumAudition, padRole} from "./library.ts"
 import {soundsAgainst} from "./soundFit.ts"
 import {join} from "node:path"
-import {addRule, learnPart, loadRules, loadTemplates, type Move, type PartSpec, restyleMoves, type Rule, rulesFor, type Template, type TemplateRole, templateText, withoutRejected} from "./restyle.ts"
+import {addRule, learnLayer, learnPart, loadRules, partName, loadTemplates, type Move, type PartSpec, restyleMoves, type Rule, rulesFor, type Template, type TemplateRole, templateText, withoutRejected} from "./restyle.ts"
 
 // The backend half of the bus (TAKEDO_API.md, "Overview"), one per connected page: claims, plans, chat, routing.
 // Talks to the page's adapter for state (snapshot queries) and to apply plans.
@@ -1108,7 +1108,7 @@ export class Coordinator {
 
     // A correction learned (the Team Lead's learn): the rule kept at once, and a template's part changed when a fix the
     // producer approved changed it. The event goes in the session log.
-    learn(rule: Rule, part: Partial<PartSpec> | null): string {
+    async learn(rule: Rule, part: Partial<PartSpec> | null): Promise<string> {
         // A scenario's messages are scripted, not the producer's (2026-11-27: strip-moves' "the bass is muddy" taught a
         // rule to high-pass every bass at 120-150 Hz): its project (`make scenario`: scenario-<name>) learns nothing.
         if (this.#project?.startsWith("scenario-")) {
@@ -1116,17 +1116,31 @@ export class Coordinator {
             return "Not learned: this is a scripted scenario, not the producer; act on the correction, but say nothing about remembering it."
         }
         if (rule.not_sound !== undefined) {
-            if (rule.style === null || rule.role === null) {return "Not learned: a rejected sound needs its style and role."}
+            if (rule.style === null || (rule.role === null && rule.layer === undefined)) {return "Not learned: a rejected sound needs its style and its role or layer."}
             if (this.#knowledge?.samples?.sound(rule.not_sound) === null) {return `Not learned: no sound ${rule.not_sound} (ids as the sounds tool gives them).`}
         }
         if (part !== null) {
-            if (rule.style === null || rule.role === null) {return "Not learned: a part change needs its style and role."}
+            if (rule.style === null || (rule.role === null && rule.layer === undefined)) {return "Not learned: a part change needs its style and its role or layer."}
             if (part.sound !== undefined && this.#knowledge?.samples?.sound(part.sound) === null) {return `Not learned: no sound ${part.sound} (ids as the sounds tool gives them).`}
-            const problem = learnPart(join(KnowledgeDir, "style"), rule.style, rule.role as TemplateRole, part)
+            // Its level and tone as they are in the project, not as planned (2026-12-04: the lofi pad was approved with its
+            // top cut at 438 Hz; the Team Lead learned 2000, a ramp of its own still waiting then).
+            const template = this.templates().get(rule.style)
+            const name = rule.layer ?? (template?.parts[rule.role as TemplateRole] === undefined ? null : partName(template.parts[rule.role as TemplateRole]!, rule.style))
+            const track = name === null ? undefined : (await this.snapshot("full"))?.tracks.find(candidate => candidate.name === name || candidate.name.startsWith(`${name} `))
+            if (track !== undefined) {
+                const revamp = track.effects.find(effect => effect.key === "Revamp")
+                const cut = (pass: string) => revamp?.params?.find(param => param.ref.endsWith(`.${pass}/frequency`))?.value
+                const [low, high] = [cut("highPass"), cut("lowPass")]
+                part = {...part, level_db: Math.round(track.mix.volume * 10) / 10,
+                    ...(typeof low === "number" && typeof high === "number" ? {tone: {low_cut: Math.round(low), high_cut: Math.round(high)}} : {})}
+            }
+            const problem = rule.layer !== undefined
+                ? learnLayer(join(KnowledgeDir, "style"), rule.style, rule.layer, part)
+                : learnPart(join(KnowledgeDir, "style"), rule.style, rule.role as TemplateRole, part)
             if (problem !== null) {return `Not learned: ${problem}.`}
         }
         // A fix's approval refines the rule its correction made earlier in this session: one rule per style and part.
-        const earlier = this.#learned.filter(other => other.style === rule.style && other.role === rule.role)
+        const earlier = this.#learned.filter(other => other.style === rule.style && other.role === rule.role && other.layer === rule.layer)
         const kept = earlier.length === 0 ? rule : {...rule, said: [...earlier.map(other => other.said), rule.said].join(" / ")}
         addRule(join(KnowledgeDir, "rules.json"), kept, earlier)
         this.#learned.push(kept)

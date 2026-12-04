@@ -645,12 +645,19 @@ try {
             setTimeout(() => {subscription.terminate(); resolve({state: "timeout", states})}, 20000)
         })
         const results = await Promise.all([send(1, -1), send(5, -2)])
+        // A waiting edit, then a later one on the same control that lands first: the waiting one is dropped.
+        const waiting = send(6, -9)
+        await new Promise(resolve => setTimeout(resolve, 200))
+        adapter.apply({id: crypto.randomUUID(), from: "agent:utility", plan: {op: "set", ref: `${pad}.mix.volume`, to: -4}, when: {at: "asap"}, seq: Number.MAX_SAFE_INTEGER})
+        results.push(await waiting)
         project.editing.modify(() => {loopArea.enabled.setValue(saved[0]); loopArea.from.setValue(saved[1]); loopArea.to.setValue(saved[2])})
         return results
     })
     check("in a loop, an edit on the loop's start lands as it wraps", landed[0].state === "applied", JSON.stringify(landed[0]))
     check("in a loop, an edit past its end lands after that many bars of playing",
         landed[1].state === "applied" && landed[1].ms > landed[0].ms, JSON.stringify(landed[1]))
+    check("a waiting edit is dropped when a later one on the same control lands first (a stale fix can't undo a newer one)",
+        landed[2].state === "dropped" && /later change/.test(landed[2].states.join(" ")), JSON.stringify(landed[2]))
 
     // A plan's steps count bars of playing from its message (2026-11-24): the loop widened from 2 bars to 8 while they
     // wait (as a Team Lead's arrange piece did mid-plan) and they still land in order, a bar apart. Counted in loop

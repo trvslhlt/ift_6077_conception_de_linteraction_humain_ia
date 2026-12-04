@@ -6,7 +6,7 @@ import {describe, it} from "node:test"
 import type {Snapshot} from "../../shared/protocol.ts"
 import {loadCatalog} from "./catalog.ts"
 import {loadKnowledge} from "./knowledge.ts"
-import {addRule, held, intoRange, learnPart, loadRules, loadTemplates, restyleMoves, rulesFor, TemplateRoles, withoutRejected} from "./restyle.ts"
+import {addRule, harmonize, held, intoRange, learnPart, loadRules, loadTemplates, restyleMoves, rulesFor, TemplateRoles, withoutRejected} from "./restyle.ts"
 import {loadSamples} from "./samples.ts"
 
 // Style templates (restyle.ts) on the lofi scenario's starting project (01_good_base: a TR-808 loop and a Cubed acid line,
@@ -71,7 +71,9 @@ describe("style templates", () => {
         const layers = made.moves.filter(move => move.role === "layer")
         assert.ok(layers.every(move => move.old === null && !move.handover))
         const padNotes = notesOf(layers.find(move => move.name === "Lofi Pad")!.code!)
-        assert.ok(padNotes.every(([, pitch, beats, velocity]) => pitch >= 55 && pitch <= 79 && beats >= 3.9 && velocity === 0.4), JSON.stringify(padNotes))
+        // In its range, an octave down: the producer's tuning of Bowed Glass (octave -1); its top cut as they approved it.
+        assert.ok(padNotes.every(([, pitch, beats, velocity]) => pitch >= 43 && pitch <= 67 && beats >= 3.9 && velocity === 0.4), JSON.stringify(padNotes))
+        assert.match(layers.find(move => move.name === "Lofi Pad")!.code!, /"lowPass\/frequency":438/)
         const kalimba = notesOf(layers.find(move => move.name === "Lofi Kalimba")!.code!)
         assert.ok(kalimba.length > 4 && kalimba.every(([beat, pitch]) => [0, 1.5, 3].includes(beat % 4) && pitch >= 64 && pitch <= 86), JSON.stringify(kalimba))
         const sparse = restyleMoves(templates.get("lofi")!, base, knowledge, catalog, true, ["arp"])
@@ -94,12 +96,28 @@ describe("style templates", () => {
         assert.match(byRole.drums.says, /Lofi 808: a new kit track/)
         assert.equal(byRole.bass.name, "Lofi Bass")
         const notesOf = (code: string) => (JSON.parse(code.split("\n")[0].replace(/^const args = /, "").replace(/;$/, "")).notes.notes) as Array<[number, number, number, number]>
-        assert.deepEqual(notesOf(byRole.bass.code!).map(([beat, pitch]) => [beat, pitch]), [[0, 40], [8, 36]], "E under i9, C under VImaj7")
+        // The chords fitted to the melody a bar at a time (harmonize), the bass on their roots: C under VImaj7, D under VII7.
+        assert.deepEqual(notesOf(byRole.bass.code!).map(([beat, pitch]) => [beat, pitch]), [[0, 36], [4, 38]])
+        assert.equal(byRole.lead.old?.name, "Lead", "the melody stays the melody, on the lead's sound")
         const alone = structuredClone(base)
         alone.tracks = [alone.tracks[1]]
         const kept = restyleMoves(templates.get("lofi")!, alone, knowledge, catalog, true)
         if (typeof kept === "string") {assert.fail(kept)}
         assert.deepEqual(kept.moves.map(move => move.role).sort(), ["bass", "chords", "drums", "layer", "layer"], "a song with its bass and no drums gets the kit")
+    })
+    it("fits chords to a melody a bar at a time, from the key's seventh chords", () => {
+        const twinkle = [[0, 60, 1], [1, 60, 1], [2, 67, 1], [3, 67, 1], [4, 69, 1], [5, 69, 1], [6, 67, 2], [8, 65, 1], [9, 65, 1], [10, 64, 1], [11, 64, 1],
+            [12, 62, 1], [13, 62, 1], [14, 60, 2]].map(([beat, pitch, beats]): [number, number, number, number] => [beat, pitch, beats, 0.8])
+        assert.equal(harmonize(twinkle, 16, 4, {tonic: "C", mode: "major"}), "Imaj7:4 vi7:4 IVmaj7:4 ii7:4")
+    })
+    it("takes a single line for the melody whatever its name, a stack of notes for chords", () => {
+        const keys = structuredClone(base)
+        keys.tracks = [{...keys.tracks[1], name: "Lo-fi Keys", instrument: "Soundfont", device: {key: "Soundfont", name: "Piano", enabled: true}}]
+        keys.tracks[0].regions[0].notes = keys.tracks[0].regions[0].notes!.map(([pos, pitch, length, velocity]) => [pos, pitch + 24, length, velocity])
+        const made = restyleMoves(templates.get("lofi")!, keys, knowledge, catalog, true)
+        if (typeof made === "string") {assert.fail(made)}
+        assert.equal(made.moves.find(move => move.old?.name === "Lo-fi Keys")?.role, "lead")
+        assert.ok(made.moves.some(move => move.role === "chords" && move.old === null), "chords written for it")
     })
     it("gives lofi the early sessions' bass: a Cubed kept and set so, any other bass a new Cubed playing its notes", () => {
         const kept = restyleMoves(templates.get("lofi")!, base, knowledge, catalog, true)
