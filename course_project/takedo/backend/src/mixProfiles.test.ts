@@ -45,6 +45,17 @@ describe("style mix profiles", () => {
         assert.ok(reverb?.op === "send" && reverb.effect.settings.some(setting => setting.param === "wet" && setting.value === 0))
         assert.ok(plans.some(plan => plan.op === "ramp" && plan.ref === "t4.mix.pan" && plan.to < 0 && plan.beats > 0))
         assert.ok(made.steps.filter(step => step.plan.op === "send").every(step => step.then !== undefined))
+        // The return's own level (the producer's lofi reverb, -11 dB): a new one set once, by the send that makes it.
+        const bus: Track = {...track("t9", "Reverb", []), kind: "bus", regions: [], mix: {volume: 0, pan: 0, mute: false, solo: false}}
+        const now = snapshot([drums, bass, keys, lead, bus])
+        const added = {key: "Send", name: "Send", enabled: true, ref: "t4.send.Reverb", params: []}
+        const reverbSends = made.steps.filter(step => step.plan.op === "send" && step.plan.bus === "Reverb")
+        const thens = reverbSends.flatMap(step => step.then!(added, now, false)).filter(step => step.plan.op === "ramp" && step.plan.ref === "t9.mix.volume")
+        assert.equal(thens.length, 1)
+        assert.ok(thens[0].plan.op === "ramp" && thens[0].plan.to === -11)
+        // One already there glides to it.
+        const there = styleSteps("lofi", lofi, now).steps
+        assert.ok(there.some(step => step.plan.op === "ramp" && step.plan.ref === "t9.mix.volume" && step.plan.to === -11))
     })
     it("leaves muted parts alone, spreads two of a role, and moves what's there rather than making it again", () => {
         const second = track("t7", "Keys Two", [...chord("1.1.1", 4)])

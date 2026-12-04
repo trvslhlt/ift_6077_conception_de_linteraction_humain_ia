@@ -15,8 +15,9 @@ import type {Catalog} from "./catalog.ts"
 export type Role = "drums" | "perc" | "bass" | "chords" | "pad" | "lead" | "other"
 type Place = { pan: number, reverb: number, delay: number }  // pan -1..1, sends in dB (-60: none)
 type ReturnSettings = Array<{ param: string, value: number }>
-export type Space = { summary: string, reverb: { decay: number, damping: number, preDelay: number },
-    delay: { time: string, feedback: number, filter: number }, roles: Record<Role, Place> }
+// level_db: the return's own level (2026-12-04, the producer's lofi reverb at -11 dB); none: where it is (0 dB new).
+export type Space = { summary: string, reverb: { decay: number, damping: number, preDelay: number, level_db?: number },
+    delay: { time: string, feedback: number, filter: number, level_db?: number }, roles: Record<Role, Place> }
 // One device on a part's chain or the master's: openDAW's device key, what it does for the style, and its settings by
 // parameter path, in the parameter's units, a stepped one by its label ("3/16", "1/4"). A device the part has already
 // (its strip's Revamp or Compressor) is set, gliding; else it's added.
@@ -68,6 +69,13 @@ export const styleSteps = (style: string, profile: Space, snapshot: Snapshot, ro
     const returns = new Map((Object.keys(Returns) as Return[]).map(bus => [bus, snapshot.tracks.find(track => track.kind === "bus" && track.name === bus)]))
     const steps: Step[] = []
     const when = {at: "next" as const, unit: "bar" as const}
+    const levelOf = (bus: Return): number | undefined => bus === "Reverb" ? profile.reverb.level_db : profile.delay.level_db
+    const leveling = (bus: Return, track: Track): Step[] => {
+        const level = levelOf(bus)
+        return level === undefined || Math.abs(track.mix.volume - level) < 0.5 ? []
+            : [{plan: {op: "ramp", ref: `${track.ref}.mix.volume`, to: level, beats: Glide}, when, says: `the ${bus.toLowerCase()} return to ${dbText(level)}`}]
+    }
+    const leveled = new Set<Return>()   // a new return's level set once, by the first send that makes it
     for (const track of parts) {
         const role = roles.get(track.ref)!, base = profile.roles[role]
         const nth = seen.get(role) ?? 0
@@ -89,14 +97,17 @@ export const styleSteps = (style: string, profile: Space, snapshot: Snapshot, ro
             }
             const settings = [...Returns[bus].settings.filter(setting => !settingsOf(bus).some(own => own.param === setting.param)), ...settingsOf(bus)]
             steps.push({plan: {op: "send", track: track.ref, bus, effect: {factory: Returns[bus].factory, settings}}, when,
-                says: `${track.name} into the ${bus.toLowerCase()}`, then: added => {
+                says: `${track.name} into the ${bus.toLowerCase()}`, then: (added, now) => {
                     const gain = added.params?.find(param => param.ref === `${added.ref}.gain`)
-                    return gain === undefined ? [] : [ramp(gain.ref)]
+                    const made = returns.get(bus) === undefined && !leveled.has(bus) ? now.tracks.find(one => one.kind === "bus" && one.name === bus) : undefined
+                    if (made !== undefined) {leveled.add(bus)}
+                    return [...(gain === undefined ? [] : [ramp(gain.ref)]), ...(made === undefined ? [] : leveling(bus, made))]
                 }})
         }
     }
     // A return made by an earlier style takes this one's character, gliding (a stepped time switches at once).
     for (const [bus, track] of returns) {
+        if (track !== undefined) {steps.push(...leveling(bus, track))}
         const effect = track?.effects[0]
         if (effect === undefined) {continue}
         for (const setting of settingsOf(bus)) {

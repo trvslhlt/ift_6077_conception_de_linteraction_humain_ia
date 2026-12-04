@@ -142,7 +142,8 @@
     "reverb": {
       "decay": 0.55,
       "damping": 0.75,
-      "preDelay": 15
+      "preDelay": 15,
+      "level_db": -11
     },
     "delay": {
       "time": "3/16",
