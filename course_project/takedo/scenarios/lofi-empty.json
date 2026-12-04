@@ -1,0 +1,16 @@
+{
+  "//": "An empty song (2026-12-04, session 2826ccf5, compose: \"create a song in the lofi style\" on a new project made only the drums; the chords, bass and pad came from workers after the style's mix, so without its effects, and the kalimba never). Every region is taken out first, so there is no key to read: the template's whole set should come in by code, the chords in the template's key, the tempo set at once, with the style's effects.",
+  "project": "01_good_base.odb",
+  "mode": "compose",
+  "messages": [
+    {
+      "setup": "let cleared = 0\nfor (let n = 1; n <= 12; n++) {\n    let unit\n    try {unit = ref(`t${n}`)} catch {continue}\n    if (unit === null || unit === undefined || unit.tracks === undefined) {continue}\n    for (const track of unit.tracks.collection.adapters()) for (const region of track.regions.collection.asArray()) {region.box.delete(); cleared++}\n}\nreturn cleared"
+    },
+    {
+      "text": "create a song in the lofi style"
+    },
+    {
+      "wait_ms": 40000
+    }
+  ]
+}

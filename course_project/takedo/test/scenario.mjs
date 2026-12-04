@@ -189,6 +189,8 @@ try {
             run.messages.push({text, replyMs: 0, settledMs: 0, settled: true, replies: []})
             console.log(`> ${text}`)
             await page.waitForTimeout(1000)
+            // The song the producer starts from is the one after the setup (its key, its parts), not the file's.
+            run.before = await full()
             continue
         }
         if (step.set !== undefined) {

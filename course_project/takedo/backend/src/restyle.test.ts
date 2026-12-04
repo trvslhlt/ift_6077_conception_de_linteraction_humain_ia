@@ -163,6 +163,13 @@ describe("style templates", () => {
         const kept = restyleMoves(templates.get("lofi")!, alone, knowledge, catalog, true)
         if (typeof kept === "string") {assert.fail(kept)}
         assert.deepEqual(kept.moves.map(move => move.role).sort(), ["bass", "chords", "drums", "layer", "layer", "lead"], "a song with its bass and no drums gets the kit, and a lead")
+        // An empty song (2026-12-04, session 2826ccf5: "create a song in the lofi style" made only the drums): the whole
+        // set, the chords in the template's key.
+        const empty = structuredClone(base)
+        empty.tracks = []
+        const fresh = restyleMoves(templates.get("lofi")!, empty, knowledge, catalog, false)
+        if (typeof fresh === "string") {assert.fail(fresh)}
+        assert.deepEqual(fresh.moves.map(move => move.role).sort(), ["bass", "chords", "drums", "layer", "layer", "lead"], "an empty song gets the whole set")
     })
     it("writes a lead over the harmony: a motif phrased in fours, chord tones on the beats, the key between, in range", () => {
         // Am7 for two bars, Fmaj7 for two, in A minor.

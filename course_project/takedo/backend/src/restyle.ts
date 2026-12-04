@@ -1,7 +1,7 @@
 import {existsSync, readdirSync, readFileSync, renameSync, writeFileSync} from "node:fs"
 import {join} from "node:path"
 import type {Snapshot, Track} from "../../shared/protocol.ts"
-import {analyse} from "./analysis.ts"
+import {analyse, type DetectedKey} from "./analysis.ts"
 import type {Catalog} from "./catalog.ts"
 import {chordHits, parseKey, parseProgression} from "./compose.ts"
 import {type Hit, hitOf} from "./generate.ts"
@@ -43,7 +43,8 @@ export type PartSpec = {
 // marked x in pattern (16 a bar).
 export type Layer = PartSpec & { name: string, kind: "pad" | "arp", pattern?: string }
 export type Template = { style: string, about: string, tempo: [number, number], parts: Partial<Record<TemplateRole, PartSpec>>,
-    layers?: Layer[], master: string, space: Space, effects: StyleEffects }   // master: its character in words; space and effects: mixProfiles.ts
+    layers?: Layer[], master: string, space: Space, effects: StyleEffects,   // master: its character in words; space and effects: mixProfiles.ts
+    key?: string }   // the key its chords are written in on a song with none to read ("D minor"; A minor when not given)
 
 // The producer's rules, learned from their corrections in sessions (2026-11-26, the producer: apply them at once, but
 // only corrections, never the experimental, exploratory combinations): knowledge/rules.json, for one style or every one
@@ -197,6 +198,12 @@ const Call: Array<[number, number]> = [[0, 1], [1.5, 0.5], [2, 1], [3, 1]]
 const Answer: Array<[number, number]> = [[0.5, 0.5], [1, 1], [2.5, 1.5]]
 const Close: Array<[number, number]> = [[0, 1], [1, 3]]
 const ScaleSteps: Record<"major" | "minor", number[]> = {major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10]}
+// The template's key, for a song with none to read.
+export const defaultKey = (template: Template): DetectedKey | null => {
+    const key = parseKey(template.key ?? "A minor")
+    return key === null ? null : {tonic: key.name.split(" ")[0], mode: key.mode, confidence: 0, runnerUp: ""}
+}
+
 export const leadLine = (harmony: ReadonlyArray<Hit>, loopBeats: number, beatsPerBar: number, [low, high]: [number, number],
                          key: { tonic: string, mode: "major" | "minor" } | null, velocity = 0.7): Hit[] => {
     const onsets = [...new Set(harmony.map(([beat]) => beat))].sort((a, b) => a - b)
@@ -478,7 +485,9 @@ export const restyleMoves = (template: Template, snapshot: Snapshot, knowledge: 
     // Chords the style needs and the song lacks, in its key.
     const chords = template.parts.chords
     if (!covered.has("chords") && chords?.add !== undefined) {
-        const key = analyse(snapshot).key
+        // A song with no notes has no key to read: the template's (2026-12-04, session 2826ccf5: "create a song in the lofi
+        // style" made only the drums, the rest left to workers, after the style's mix, so without its effects).
+        const key = analyse(snapshot).key ?? defaultKey(template)
         if (key === null) {
             left.push("chords: no key to write them in")
         } else {
@@ -523,7 +532,7 @@ export const restyleMoves = (template: Template, snapshot: Snapshot, knowledge: 
         if (harmony === null) {
             left.push("lead: no harmony to write it from")
         } else {
-            const line = leadLine(harmony.hits, harmony.beats, bpb, lead.range ?? [60, 84], analyse(snapshot).key, lead.velocity ?? 0.7)
+            const line = leadLine(harmony.hits, harmony.beats, bpb, lead.range ?? [60, 84], analyse(snapshot).key ?? defaultKey(template), lead.velocity ?? 0.7)
             if (line.length > 0) {
                 const problem = made("lead", null, {hits: line, beats: harmony.beats})
                 if (problem !== null) {left.push(`lead: left out, ${problem.replace(/^[^:]*: /, "")}`)}

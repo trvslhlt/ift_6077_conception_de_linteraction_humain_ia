@@ -541,7 +541,12 @@ export const loadKnowledge = (dir: string, catalog: Catalog, warn: (text: string
             const from = Math.min(...covered.map(bars => bars.from)), to = Math.max(...covered.map(bars => bars.to))
             return {from, bars: Math.max(minBars, to - from + 1)}
         }
-        return {from: 1, bars: minBars}
+        // Nothing playing yet (a new song): the loop when it's on, else the timeline's length (2026-12-04: on an empty
+        // song a style's 808 was written one bar long, silent in 3 of the loop's 4 bars, while its chords filled 4).
+        const barOf = (pos: string) => Number(pos.split(".")[0])
+        const loop = snapshot.playback.loop
+        if (loop.on && barOf(loop.to) > barOf(loop.from)) {return {from: barOf(loop.from), bars: Math.max(minBars, barOf(loop.to) - barOf(loop.from))}}
+        return {from: 1, bars: Math.max(minBars, barOf(snapshot.timeline.length) - 1)}
     }
 
     // A pattern's notes, for a track, as [beat, pitch, beats, velocity], with the bars they span.
