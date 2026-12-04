@@ -105,5 +105,142 @@
     }
   ],
   "master": "warm and smooth: deep sub and airy top, scooped mids, gentle glue; nothing harsh or distorted",
-  "mix": "pop"
+  "space": {
+    "summary": "a smooth, silky plate, keys wide, the lead in a soft eighth-note echo",
+    "reverb": {
+      "decay": 0.7,
+      "damping": 0.45,
+      "preDelay": 20
+    },
+    "delay": {
+      "time": "1/8",
+      "feedback": 0.3,
+      "filter": -0.2
+    },
+    "roles": {
+      "drums": {
+        "pan": 0,
+        "reverb": -26,
+        "delay": -60
+      },
+      "perc": {
+        "pan": 0.35,
+        "reverb": -22,
+        "delay": -60
+      },
+      "bass": {
+        "pan": 0,
+        "reverb": -60,
+        "delay": -60
+      },
+      "chords": {
+        "pan": -0.25,
+        "reverb": -16,
+        "delay": -60
+      },
+      "pad": {
+        "pan": 0.25,
+        "reverb": -12,
+        "delay": -60
+      },
+      "lead": {
+        "pan": 0,
+        "reverb": -14,
+        "delay": -20
+      },
+      "other": {
+        "pan": 0,
+        "reverb": -18,
+        "delay": -60
+      }
+    }
+  },
+  "effects": {
+    "drums": [
+      {
+        "device": "Compressor",
+        "says": "smooth drums",
+        "settings": {
+          "threshold": -14,
+          "ratio": 2.5,
+          "attack": 10,
+          "release": 100,
+          "automakeup": 1
+        }
+      }
+    ],
+    "bass": [
+      {
+        "device": "Compressor",
+        "says": "even bass",
+        "settings": {
+          "threshold": -16,
+          "ratio": 3,
+          "attack": 10,
+          "release": 100,
+          "automakeup": 1
+        }
+      }
+    ],
+    "chords": [
+      {
+        "device": "Revamp",
+        "says": "smooth top",
+        "settings": {
+          "highShelf/enabled": 1,
+          "highShelf/frequency": 8000,
+          "highShelf/gain": -2
+        }
+      },
+      {
+        "device": "Delay",
+        "says": "soft chorus",
+        "settings": {
+          "delayMusical": "Off",
+          "preSyncTimeLeft": "Off",
+          "delayMillis": 8,
+          "feedback": 0,
+          "lfoSpeed": 0.3,
+          "lfoDepth": 1.5,
+          "wet": -12,
+          "dry": 0
+        }
+      }
+    ],
+    "lead": [
+      {
+        "device": "Delay",
+        "says": "eighth-note echo",
+        "settings": {
+          "delayMusical": "1/8",
+          "feedback": 0.3,
+          "filter": -0.2,
+          "wet": -20,
+          "dry": 0
+        }
+      }
+    ],
+    "master": [
+      {
+        "device": "Revamp",
+        "says": "silky air",
+        "settings": {
+          "highShelf/enabled": 1,
+          "highShelf/frequency": 12000,
+          "highShelf/gain": 1.5
+        }
+      },
+      {
+        "device": "Compressor",
+        "says": "smooth glue",
+        "settings": {
+          "threshold": -14,
+          "ratio": 2,
+          "attack": 15,
+          "release": 120,
+          "automakeup": 1
+        }
+      }
+    ]
+  }
 }

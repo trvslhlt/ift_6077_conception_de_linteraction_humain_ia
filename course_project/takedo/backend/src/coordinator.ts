@@ -6,6 +6,7 @@ import {
 import type {Catalog} from "./catalog.ts"
 import type {Gateway, ModelLog} from "./gateway.ts"
 import {createTeam, notDone, performStep, type Step as MemberStep} from "./members.ts"
+type Step = MemberStep
 import {type Recall, RecallBars, recallOf, type Scope, scopeOf, Takes} from "./takes.ts"
 import {blendOf} from "./blend.ts"
 import {type Activity, Ledger, touchedBy} from "./ledger.ts"
@@ -22,14 +23,14 @@ import {Utility} from "./utility.ts"
 import {type Line, type Triage, triage, triageState} from "./triage.ts"
 import {Tweaks} from "./variants.ts"
 import {fastEffect, fastMix, fastTone, SurePath, fastTweak} from "./fastpath.ts"
-import {Profiles, Styles, styleSteps} from "./mixProfiles.ts"
+import {effectSteps, styleSteps} from "./mixProfiles.ts"
 import {HeavyShuffle, StraightGroove, stripPlans} from "./strips.ts"
 import {effectPanel, MaxGroup, plainName, slots} from "./panels.ts"
 import {MaxControls, MaxTotalControls, memberActor, type MemberName, MemberNames, Members, memberOf, TeamList} from "./team.ts"
 import {SoundTab} from "./soundTab.ts"
 import {StyleBook} from "./styleBook.ts"
 import {soundsAgainst} from "./soundFit.ts"
-import {type Move, type PartSpec, restyleMoves, type Rule, type Template, templateText} from "./restyle.ts"
+import {type Move, partName, type PartSpec, restyleMoves, type Rule, type Template, templateText} from "./restyle.ts"
 
 // The backend half of the bus (TAKEDO_API.md, "Overview"), one per connected page: claims, plans, chat, routing.
 // Talks to the page's adapter for state (snapshot queries) and to apply plans.
@@ -1062,8 +1063,8 @@ export class Coordinator {
     }
 
     // A style direction by its template (restyle.ts): the parts by code, each new one handed over (drums) or crossfaded
-    // over the bars given while the old fades out and is parked; tempo and the master as workers' pieces with exact
-    // goals; the style's mix after. Answers what it does at once; the edits land in the background.
+    // over the bars given while the old fades out and is parked; the tempo as a worker's piece with an exact goal; the
+    // style's space and effects (the master's included) by code once its parts are in. Answers what it does at once; the edits land in the background.
     async restyle(direction: Direction, anchor: Anchor | null, style: string, overBars: number, leaveOut: ReadonlyArray<string> = []): Promise<string> {
         const templates = this.templates(), template = templates.get(style), rules = this.rules([style])
         if (template === undefined) {return `Not done: no template for ${style}; there are ${[...templates.keys()].join(", ")}.`}
@@ -1084,13 +1085,10 @@ export class Coordinator {
         }
         const pieces: Piece[] = [
             ...(tempo === null ? [] : [{kind: "tempo" as const, member: "conductor" as const, tracks: [], goal: `The tempo glides from ${Math.round(bpm)} to ${tempo} BPM.`,
-                from_bar: 0, to_bar: overBars, steps: overBars > 0 ? 4 : 1, keep: ""}]),
-            {kind: "effects", member: "mix_engineer", tracks: ["master"], goal: `The master for ${style}: ${template.master}.`, from_bar: 0, to_bar: overBars,
-                steps: overBars > 0 ? 4 : 1, keep: rules.filter(rule => rule.role === null).map(rule => rule.text).join("; ")}
+                from_bar: 0, to_bar: overBars, steps: overBars > 0 ? 4 : 1, keep: ""}])
         ]
         const assigned = pieces.map(piece => this.assign(direction, anchor, piece))
-        const profile = template.mix ?? style
-        const mix = Profiles[profile] === undefined ? "" : this.styleMix(direction, profile)
+        const mix = this.styleMix(direction, style)
         return [`The ${style} template, by code: ${made.moves.map(move => `${move.old === null ? "new" : `${move.old.ref} ${move.old.name} →`} ${move.says}`).join("; ") || "no part to change"}.`,
             ...(made.left.length > 0 ? [`Left as they are: ${made.left.join("; ")}.`] : []),
             ...assigned, mix, `The template:\n${templateText(template, rules)}`].filter(line => line !== "").join("\n")
@@ -1266,12 +1264,12 @@ export class Coordinator {
     // staged or on its way), so new parts get their place too; every pan and send glides. A later call in the same
     // direction changes the style still waiting.
     styleMix(direction: Direction, style: string): string {
-        const profile = Profiles[style]
-        if (profile === undefined) {return `Not done: no mix profile for ${style}; there are ${Styles.join(", ")}.`}
+        const templates = this.templates(), template = templates.get(style)
+        if (template === undefined) {return `Not done: no style template for ${style}; there are ${[...templates.keys()].join(", ")}.`}
         const waiting = this.#pendingMix.has(direction.id)
         this.#pendingMix.set(direction.id, style)
         if (!waiting) {void this.#mixWhenLanded(direction)}
-        return `The ${style} mix (${profile.summary}) goes on once this direction's parts have landed, each part's pan and sends gliding over 2 bars.`
+        return `The ${style} space (${template.space.summary}) and effects go on once this direction's parts have landed, each change gliding over 2 bars.`
     }
 
     // Waits (after a grace, for pieces assigned in the same turn) until a direction's work has landed, at most maxMs:
@@ -1293,16 +1291,33 @@ export class Coordinator {
         }
         const style = this.#pendingMix.get(direction.id)
         this.#pendingMix.delete(direction.id)
-        const snapshot = style === undefined ? null : await this.snapshot("full")
-        if (style === undefined || snapshot === null) {return}
-        const made = styleSteps(style, snapshot)
-        if (typeof made === "string") {return this.#log.write("board", {event: "style_mix_failed", style, error: made})}
-        // Code in the Team Lead's name, as the fast path's edits are.
-        const results = await Promise.all(made.steps.map(step => performStep(this, this.#captain.agent,
-            {...step, decided: {by: "code"}, activity: {direction: direction.id}}, `the ${style} mix`)))
+        const template = style === undefined ? undefined : this.templates().get(style)
+        const snapshot = template === undefined ? null : await this.snapshot("full")
+        if (style === undefined || template === undefined || snapshot === null) {return}
+        // The parts whose template gives their own tone keep its cuts (mixProfiles.ts, effectSteps).
+        const own = new Set([...Object.values(template.parts).flatMap(spec => spec?.tone === undefined ? [] : [partName(spec, style)]),
+            ...(template.layers ?? []).flatMap(layer => layer.tone === undefined ? [] : [layer.name])].filter((name): name is string => name !== null))
+        // The space and the master are the mix engineer's; a part's own chain (its character) the sound designer's.
+        const placed = styleSteps(style, template.space, snapshot).steps.map(step => ({step, by: memberActor("mix_engineer")}))
+        const effected = effectSteps(style, template.effects, snapshot, this.#catalog, own).map(step => ({step,
+            by: memberActor(step.plan.op === "add_effect" ? step.plan.track === "master" ? "mix_engineer" : "sound_designer"
+                : "ref" in step.plan && step.plan.ref.startsWith("master.") ? "mix_engineer" : "sound_designer")}))
+        // One device at a time per chain (two added to one track at once would claim it twice), chains at once.
+        const chains = new Map<string, Array<{ step: Step, by: Actor }>>()
+        for (const item of [...placed, ...effected]) {
+            const key = target(item.step.plan).replace(/\.(fx\d+\..*|effects)$/, ".effects")
+            chains.set(key, [...chains.get(key) ?? [], item])
+        }
+        const results = (await Promise.all([...chains.values()].map(async chain => {
+            const done: string[] = []
+            for (const {step, by} of chain) {
+                done.push(await performStep(this, by, {...step, decided: {by: "code"}, activity: {direction: direction.id}}, `the ${style} space and effects`))
+            }
+            return done
+        }))).flat()
         this.#log.write("board", {event: "style_mix", style, direction: direction.id, results})
         const missed = results.filter(result => notDone(result))
-        if (missed.length > 0) {this.jobLate(null, `the ${style} mix: ${missed.join("; ")}`, direction)}
+        if (missed.length > 0) {this.jobLate(null, `the ${style} space and effects: ${missed.join("; ")}`, direction)}
     }
 
     // A job's part goes out as soon as it's planned, from the direction's anchor (moved past the playhead by whole loop

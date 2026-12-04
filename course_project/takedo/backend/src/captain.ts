@@ -2,13 +2,12 @@ import {createSdkMcpServer, getSessionInfo, query, tool} from "@anthropic-ai/cla
 import {Inbox, readResult, type Session, workingDir} from "./agentSession.ts"
 import type {CallToolResult} from "@modelcontextprotocol/sdk/types.js"
 import {z} from "zod"
-import type {Actor, Control, Genre, Plan, Snapshot} from "../../shared/protocol.ts"
+import {type Actor, type Control, type Genre, Genres, type Plan, type Snapshot} from "../../shared/protocol.ts"
 import {type Anchor, type Direction, type Job, type Piece, type PieceKind, PieceKinds, type Step} from "./board.ts"
 import type {TeamLeadContext} from "./context.ts"
 import {performStep, projectFor} from "./members.ts"
 import {type AgentState, Kinds, type Kind} from "./notebook.ts"
 import {asChatLine, replyProblem} from "./utility.ts"
-import {Styles} from "./mixProfiles.ts"
 import {modeBrief} from "./knowledge.ts"
 import {genresIn} from "./soundStyles.ts"
 import {ruleLine} from "./restyle.ts"
@@ -484,8 +483,8 @@ export class Captain {
                         text: String(input.rule), said: String(input.said), date: new Date().toISOString().slice(0, 10),
                         ...(typeof input.not_sound === "string" && input.not_sound !== "" ? {not_sound: input.not_sound} : {})}, change)
                 })),
-            tool("style_mix", "Give the project a style's mix, by code: each part's pan, and how much it sends into a shared reverb and delay set up for that style (made the first time), by what it plays (drums, perc, bass, chords, pad, lead). It goes on once this direction's parts have landed, so new parts get their place too, every change gliding. Call it after assigning a style direction's pieces; it's cheaper and more consistent than an effects piece for the space and placement.", {
-                style: z.enum(Styles as [string, ...string[]]).describe("The style whose mix this is: the nearest to the producer's")},
+            tool("style_mix", "Give the project a style's mix and effects, by code, from its template: each part's pan and how much it sends into a shared reverb and delay set up for that style (made the first time), by what it plays (drums, perc, bass, chords, pad, lead); each part's own effects (its EQ, compression, an echo, a chorus, a pump) and the master's chain. It goes on once this direction's parts have landed, so new parts get their place too, every change gliding. Call it after assigning a style direction's pieces; it's cheaper and more consistent than an effects piece for the space and placement.", {
+                style: z.enum(Genres as unknown as [string, ...string[]]).describe("The style whose mix this is: the nearest to the producer's")},
                 handler((current, input) => current.context.styleMix(current.direction, String(input.style)))),
             tool("remove_control", "Take a control off its card (yours or a member's): its name, or a panel's title to take the whole panel.", {name: z.string()},
                 handler((current, input) => current.context.removeControl(this.agent, String(input.name)))),

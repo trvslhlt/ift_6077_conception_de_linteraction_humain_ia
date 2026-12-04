@@ -95,7 +95,8 @@ API keys go in `.env` (git-ignored, and never in a build context): `TYPESAFE_API
     result (logged as a model call), the folder they run in
   - `styleBook.ts`: the style templates (`knowledge/style/`, one per style in the protocol's `Genres`) and the
     producer's rules (`knowledge/rules.json`) as the team reads and learns them; `restyle.ts` turns a template into
-    moves, `mixProfiles.ts` holds the mixes templates name
+    moves, `mixProfiles.ts` applies a template's `space` (pans, sends, the shared reverb and delay) and `effects`
+    (each role's chain on its strip and added devices, and the master's) by code once a style's parts are in
   - `soundTab.ts`: the Sounds tab's side: the producer's sound library, verdicts, tuning, auditions
   - `router.ts`: Jev's knowledge route (`pickKnowledge`), not wired into the studio since the team path was retired
     (2026-11-23); the knowledge bench uses it, and it comes back with Jev. Jev judges what

@@ -6,7 +6,7 @@ import type {Catalog} from "./catalog.ts"
 import {chordHits, parseProgression} from "./compose.ts"
 import {type Hit, hitOf} from "./generate.ts"
 import {expandPattern, type Knowledge} from "./knowledge.ts"
-import {roleOf} from "./mixProfiles.ts"
+import {effectsText, roleOf, type Space, type StyleEffects} from "./mixProfiles.ts"
 import {playing} from "./blend.ts"
 import {soundOf} from "./soundFit.ts"
 
@@ -43,7 +43,7 @@ export type PartSpec = {
 // marked x in pattern (16 a bar).
 export type Layer = PartSpec & { name: string, kind: "pad" | "arp", pattern?: string }
 export type Template = { style: string, about: string, tempo: [number, number], parts: Partial<Record<TemplateRole, PartSpec>>,
-    layers?: Layer[], master: string, mix?: string }   // mix: the mix profile it uses (mixProfiles.ts), when not its own
+    layers?: Layer[], master: string, space: Space, effects: StyleEffects }   // master: its character in words; space and effects: mixProfiles.ts
 
 // The producer's rules, learned from their corrections in sessions (2026-11-26, the producer: apply them at once, but
 // only corrections, never the experimental, exploratory combinations): knowledge/rules.json, for one style or every one
@@ -462,5 +462,7 @@ export const templateText = (template: Template, rules: ReadonlyArray<Rule>): st
     }),
     ...(template.layers ?? []).map(layer => `layer ${layer.name}: ${layer.sound ?? layer.synth?.name}, ${layer.kind === "pad" ? "the chords held" : `the chords' tones rising on ${layer.pattern}`}, notes ${(layer.range ?? [55, 79]).join("–")}`),
     `master: ${template.master}`,
+    `space: ${template.space.summary}`,
+    `effects (by code, once the parts are in): ${effectsText(template.effects)}`,
     ...rules.map(rule => `the producer's rule: ${ruleLine(rule)}`)
 ].join("\n")

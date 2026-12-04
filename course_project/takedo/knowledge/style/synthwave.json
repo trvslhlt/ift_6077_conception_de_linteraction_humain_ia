@@ -108,5 +108,147 @@
       "level_db": -22
     }
   ],
-  "master": "wide and glossy 80s: chorus and a big gated reverb on the snare, gentle analog saturation and a little sidechain pump from the kick; bright but not harsh"
+  "master": "wide and glossy 80s: chorus and a big gated reverb on the snare, gentle analog saturation and a little sidechain pump from the kick; bright but not harsh",
+  "space": {
+    "summary": "big 80s reverb on the drums, leads in a long echo, chords wide",
+    "reverb": {
+      "decay": 0.8,
+      "damping": 0.2,
+      "preDelay": 15
+    },
+    "delay": {
+      "time": "3/16",
+      "feedback": 0.45,
+      "filter": 0
+    },
+    "roles": {
+      "drums": {
+        "pan": 0,
+        "reverb": -16,
+        "delay": -60
+      },
+      "perc": {
+        "pan": 0.35,
+        "reverb": -16,
+        "delay": -60
+      },
+      "bass": {
+        "pan": 0,
+        "reverb": -60,
+        "delay": -60
+      },
+      "chords": {
+        "pan": -0.3,
+        "reverb": -12,
+        "delay": -22
+      },
+      "pad": {
+        "pan": 0.3,
+        "reverb": -10,
+        "delay": -60
+      },
+      "lead": {
+        "pan": 0,
+        "reverb": -12,
+        "delay": -12
+      },
+      "other": {
+        "pan": 0,
+        "reverb": -16,
+        "delay": -60
+      }
+    }
+  },
+  "effects": {
+    "drums": [
+      {
+        "device": "Compressor",
+        "says": "80s drums",
+        "settings": {
+          "threshold": -12,
+          "ratio": 3,
+          "attack": 10,
+          "release": 100,
+          "automakeup": 1
+        }
+      }
+    ],
+    "bass": [
+      {
+        "device": "Revamp",
+        "says": "clean sub",
+        "settings": {
+          "highPass/enabled": 1,
+          "highPass/frequency": 30
+        }
+      }
+    ],
+    "chords": [
+      {
+        "device": "Delay",
+        "says": "80s chorus",
+        "settings": {
+          "delayMusical": "Off",
+          "preSyncTimeLeft": "Off",
+          "delayMillis": 12,
+          "feedback": 0,
+          "lfoSpeed": 0.4,
+          "lfoDepth": 3,
+          "wet": -6,
+          "dry": 0
+        }
+      }
+    ],
+    "pad": [
+      {
+        "device": "Delay",
+        "says": "80s chorus",
+        "settings": {
+          "delayMusical": "Off",
+          "preSyncTimeLeft": "Off",
+          "delayMillis": 14,
+          "feedback": 0,
+          "lfoSpeed": 0.3,
+          "lfoDepth": 4,
+          "wet": -6,
+          "dry": 0
+        }
+      }
+    ],
+    "lead": [
+      {
+        "device": "Delay",
+        "says": "long echo",
+        "settings": {
+          "delayMusical": "3/16",
+          "feedback": 0.45,
+          "filter": 0,
+          "wet": -14,
+          "dry": 0
+        }
+      }
+    ],
+    "master": [
+      {
+        "device": "Revamp",
+        "says": "air",
+        "settings": {
+          "highShelf/enabled": 1,
+          "highShelf/frequency": 10000,
+          "highShelf/gain": 1.5
+        }
+      },
+      {
+        "device": "Compressor",
+        "says": "glue",
+        "settings": {
+          "threshold": -12,
+          "ratio": 2,
+          "attack": 15,
+          "release": 120,
+          "automakeup": 1
+        }
+      }
+    ]
+  }
 }

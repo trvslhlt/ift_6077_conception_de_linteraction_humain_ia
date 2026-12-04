@@ -1,69 +1,37 @@
-import type {Snapshot, Track} from "../../shared/protocol.ts"
+import type {Device, Snapshot, Track} from "../../shared/protocol.ts"
 import {isBassLine, isDrums} from "./analysis.ts"
 import {type Return, Returns, type Step} from "./members.ts"
 
-// Style mix profiles (2026-11-25, the producer: effects, sends and panning do a lot of the work of making something
-// sound like a style). Per style: each part's place by its role (pan, how much it sends into the shared reverb and
-// delay) and the character of those two returns. Applied by code, every change gliding over a bar or two; the Team
-// Lead names the style, code applies it once the direction's parts are in (coordinator.ts, styleMix).
+import type {Catalog} from "./catalog.ts"
+
+// A style's space and effects (2026-11-25, the producer: effects, sends and panning do a lot of the work of making
+// something sound like a style; 2026-12-04: effects are very important style signifiers, an echo in dub, the EQ in
+// dance music, the reverb in shoegaze). Both live in the style's template (knowledge/style/<style>.json: space,
+// effects), one record per style, and are applied by code once a direction's parts are in (coordinator.ts, styleMix),
+// every change gliding.
+// space: each part's place by its role (pan, how much it sends into the shared reverb and delay) and those returns' character.
+// effects: each role's own chain (an EQ on the strip it has, a compressor, an echo, a chorus, a pump) and the master's.
 
 export type Role = "drums" | "perc" | "bass" | "chords" | "pad" | "lead" | "other"
 type Place = { pan: number, reverb: number, delay: number }  // pan -1..1, sends in dB (-60: none)
 type ReturnSettings = Array<{ param: string, value: number }>
-export type Profile = { summary: string, reverb: ReturnSettings, delay: ReturnSettings, roles: Record<Role, Place> }
+export type Space = { summary: string, reverb: { decay: number, damping: number, preDelay: number },
+    delay: { time: string, feedback: number, filter: number }, roles: Record<Role, Place> }
+// One device on a part's chain or the master's: openDAW's device key, what it does for the style, and its settings by
+// parameter path, in the parameter's units, a stepped one by its label ("3/16", "1/4"). A device the part has already
+// (its strip's Revamp or Compressor) is set, gliding; else it's added.
+export type StyleEffect = { device: string, says: string, settings: Record<string, number | string> }
+export type StyleEffects = Partial<Record<Role | "master", StyleEffect[]>>
 
 const None = -60
-// The Delay's time is an index into openDAW's fractions (DelayDeviceBoxAdapter.Fractions): 11 1/8, 13 3/16, 14 1/4.
-const Eighth = 11, DottedEighth = 13, Quarter = 14
-const reverb = (decay: number, damping: number, preDelay: number): ReturnSettings =>
-    [{param: "decay", value: decay}, {param: "damping", value: damping}, {param: "preDelay", value: preDelay}]
-const delay = (time: number, feedback: number, filter: number): ReturnSettings =>
-    [{param: "delayMusical", value: time}, {param: "feedback", value: feedback}, {param: "filter", value: filter}]
-const place = (pan: number, reverbDb: number, delayDb: number): Place => ({pan, reverb: reverbDb, delay: delayDb})
-
-export const Profiles: Record<string, Profile> = {
-    trap: {summary: "dry, hard drums and 808 in the centre; the lead and keys in a dark reverb with an eighth-note echo",
-        reverb: reverb(0.6, 0.5, 10), delay: delay(Eighth, 0.3, -0.3),
-        roles: {drums: place(0, -32, None), perc: place(0.35, -24, None), bass: place(0, None, None), chords: place(-0.2, -14, -22),
-            pad: place(0, -12, None), lead: place(0.1, -14, -16), other: place(0, -20, None)}},
-    lofi: {summary: "everything in one dark, soft room; keys warm and a little wide, a lazy dotted echo on the melody",
-        reverb: reverb(0.55, 0.75, 15), delay: delay(DottedEighth, 0.35, -0.6),
-        roles: {drums: place(0, -22, None), perc: place(-0.3, -20, None), bass: place(0, -36, None), chords: place(-0.15, -14, -26),
-            pad: place(0.15, -12, None), lead: place(0.15, -16, -18), other: place(0, -18, None)}},
-    boombap: {summary: "a short room on the drums, keys and samples a little wide, the bass dry",
-        reverb: reverb(0.45, 0.6, 5), delay: delay(Quarter, 0.25, -0.4),
-        roles: {drums: place(0, -20, None), perc: place(0.3, -20, None), bass: place(0, None, None), chords: place(-0.2, -18, None),
-            pad: place(0.2, -16, None), lead: place(0.15, -18, -24), other: place(0, -20, None)}},
-    house: {summary: "dry, punchy drums; chords and stabs in a bright room with a dotted echo; pads wide and wet",
-        reverb: reverb(0.7, 0.25, 20), delay: delay(DottedEighth, 0.4, 0),
-        roles: {drums: place(0, -30, None), perc: place(0.4, -22, -28), bass: place(0, None, None), chords: place(-0.2, -14, -18),
-            pad: place(0.2, -10, None), lead: place(0.15, -14, -16), other: place(0, -18, None)}},
-    techno: {summary: "a big dark space, synths in a dotted echo, drums dry and centred",
-        reverb: reverb(0.85, 0.5, 25), delay: delay(DottedEighth, 0.5, -0.2),
-        roles: {drums: place(0, -28, None), perc: place(0.45, -18, -22), bass: place(0, None, None), chords: place(-0.25, -12, -14),
-            pad: place(0.2, -8, -20), lead: place(0.1, -12, -12), other: place(0, -16, -24)}},
-    synthwave: {summary: "big 80s reverb on the drums, leads in a long echo, chords wide",
-        reverb: reverb(0.8, 0.2, 15), delay: delay(DottedEighth, 0.45, 0),
-        roles: {drums: place(0, -16, None), perc: place(0.35, -16, None), bass: place(0, None, None), chords: place(-0.3, -12, -22),
-            pad: place(0.3, -10, None), lead: place(0, -12, -12), other: place(0, -16, None)}},
-    ambient: {summary: "everything far away in a long, soft reverb, the melody in a long echo",
-        reverb: reverb(0.92, 0.5, 40), delay: delay(Quarter, 0.55, -0.4),
-        roles: {drums: place(0, -14, -24), perc: place(0.4, -10, -20), bass: place(0, -24, None), chords: place(-0.25, -8, -18),
-            pad: place(0.25, -6, -20), lead: place(0.1, -8, -12), other: place(0, -10, -20)}},
-    dnb: {summary: "tight dry drums, the bass centred and dry, pads and leads wide in a big space",
-        reverb: reverb(0.75, 0.35, 15), delay: delay(DottedEighth, 0.4, -0.2),
-        roles: {drums: place(0, -28, None), perc: place(0.4, -20, None), bass: place(0, None, None), chords: place(-0.25, -14, -20),
-            pad: place(0.25, -8, None), lead: place(0.1, -12, -14), other: place(0, -18, None)}},
-    pop: {summary: "clean and wide: a bright plate-like room, the vocal-like lead centred with a quarter echo",
-        reverb: reverb(0.65, 0.2, 20), delay: delay(Quarter, 0.3, 0),
-        roles: {drums: place(0, -26, None), perc: place(0.35, -22, None), bass: place(0, None, None), chords: place(-0.25, -16, None),
-            pad: place(0.25, -12, None), lead: place(0, -14, -20), other: place(0, -18, None)}},
-    jazz: {summary: "a natural room, the band spread as on a stage, nothing echoing",
-        reverb: reverb(0.6, 0.45, 10), delay: delay(Quarter, 0.2, -0.4),
-        roles: {drums: place(0.15, -20, None), perc: place(0.4, -18, None), bass: place(-0.1, -30, None), chords: place(-0.3, -16, None),
-            pad: place(0.3, -14, None), lead: place(0.2, -16, None), other: place(0, -18, None)}},
-}
-export const Styles = Object.keys(Profiles)
+// openDAW's Delay times (DelayDeviceBoxAdapter.Fractions), by label: an index is what the parameter takes.
+export const DelayTimes = ["Off", "1/128", "1/96", "1/64", "1/48", "1/32", "1/24", "3/64", "1/16", "1/12", "3/32", "1/8", "1/6",
+    "3/16", "1/4", "5/16", "1/3", "3/8", "7/16", "1/2", "1/1"]
+const returnSettings = (space: Space): Record<"Reverb" | "Delay", ReturnSettings> => ({
+    Reverb: [{param: "decay", value: space.reverb.decay}, {param: "damping", value: space.reverb.damping}, {param: "preDelay", value: space.reverb.preDelay}],
+    Delay: [{param: "delayMusical", value: Math.max(0, DelayTimes.indexOf(space.delay.time))}, {param: "feedback", value: space.delay.feedback},
+        {param: "filter", value: space.delay.filter}]
+})
 
 // A track's role from what it plays, then its name: a kit is drums (a sparse one of shakers or congas is perc), notes
 // in the bass register a bass, several at once chords (a pad if they're long), one at a time a lead.
@@ -90,13 +58,12 @@ const panText = (pan: number): string => pan === 0 ? "centre" : `${Math.round(Ma
 // and sends gliding over Glide beats; a return already there moves to the profile's character, one not yet there is made
 // with it. Two parts of one role are spread to either side of its place.
 export const Glide = 8
-export const styleSteps = (style: string, snapshot: Snapshot): { steps: Step[], says: string } | string => {
-    const profile = Profiles[style]
-    if (profile === undefined) {return `no mix profile for ${style}; there are ${Styles.join(", ")}`}
+export const styleSteps = (style: string, profile: Space, snapshot: Snapshot): { steps: Step[], says: string } => {
+    const returned = returnSettings(profile)
     const parts = snapshot.tracks.filter(track => track.kind !== "bus" && !track.mix.mute)
     const roles = new Map(parts.map(track => [track.ref, roleOf(track)]))
     const seen = new Map<Role, number>()
-    const settingsOf = (bus: Return): ReturnSettings => bus === "Reverb" ? profile.reverb : profile.delay
+    const settingsOf = (bus: Return): ReturnSettings => returned[bus]
     const returns = new Map((Object.keys(Returns) as Return[]).map(bus => [bus, snapshot.tracks.find(track => track.kind === "bus" && track.name === bus)]))
     const steps: Step[] = []
     const when = {at: "next" as const, unit: "bar" as const}
@@ -140,3 +107,50 @@ export const styleSteps = (style: string, snapshot: Snapshot): { steps: Step[], 
     }
     return {steps, says: `The ${style} mix: ${profile.summary}.`}
 }
+
+// The steps a style's effects take on the project as it is: each part playing gets its role's chain, the master its
+// own. A device of that kind already on the part (the strip's Revamp and Compressor, strips.ts, or one an earlier style
+// put there) has its settings glide there over Glide beats, a stepped one switching at the bar; a missing one is added
+// with them (the page fades it in through its wet or mix). own: the parts whose template gives their own tone (a high-
+// and low-pass): their EQ's cuts stay theirs, only its bands follow the role.
+export const effectSteps = (style: string, effects: StyleEffects, snapshot: Snapshot, catalog: Catalog,
+                            own: ReadonlySet<string> = new Set()): Step[] => {
+    const when = {at: "next" as const, unit: "bar" as const}
+    const steps: Step[] = []
+    const chain = (ref: string, name: string, devices: ReadonlyArray<Device>, wanted: ReadonlyArray<StyleEffect>, cutsOwn: boolean) => {
+        for (const effect of wanted) {
+            const device = catalog.device(effect.device)
+            if (device === null) {continue}
+            const settings = Object.entries(effect.settings).flatMap(([path, value]) => {
+                if (cutsOwn && /^(highPass|lowPass)\//.test(path)) {return []}
+                const parameter = device.parameters.find(candidate => candidate.path === path)
+                if (parameter === undefined) {return []}
+                const number = typeof value === "number" ? value : (parameter.values ?? []).indexOf(value)
+                return number < 0 ? [] : [{param: path, value: number, stepped: parameter.stepped}]
+            })
+            const there = devices.find(candidate => candidate.key === effect.device)
+            const says = `${name}: ${effect.says} (${device.name}, ${style})`
+            if (there === undefined) {
+                steps.push({plan: {op: "add_effect", track: ref, device: effect.device, factory: device.factory,
+                    settings: settings.map(({param, value}) => ({param, value}))}, when, says})
+                continue
+            }
+            for (const setting of settings) {
+                const param = there.params?.find(candidate => candidate.ref === `${there.ref}.${setting.param}`)
+                if (param === undefined || Math.abs(param.value - setting.value) < 1e-3) {continue}
+                steps.push({plan: setting.stepped ? {op: "set", ref: param.ref, to: setting.value} : {op: "ramp", ref: param.ref, to: setting.value, beats: Glide},
+                    when, says: `${says}: ${param.name.toLowerCase()} to ${param.stepped ? (device.parameters.find(p => p.path === setting.param)?.values?.[setting.value] ?? setting.value) : setting.value}`})
+            }
+        }
+    }
+    for (const track of snapshot.tracks.filter(track => track.kind !== "bus" && !track.mix.mute)) {
+        chain(track.ref, track.name, track.effects, effects[roleOf(track)] ?? [], own.has(track.name))
+    }
+    chain("master", "the master", snapshot.master.effects, effects.master ?? [], false)
+    return steps
+}
+
+// The style's space and effects in a line each, for the Team Lead and workers (templateText).
+export const effectsText = (effects: StyleEffects): string =>
+    (Object.entries(effects) as Array<[string, StyleEffect[]]>).filter(([, chain]) => chain.length > 0)
+        .map(([role, chain]) => `${role}: ${chain.map(effect => `${effect.says} (${effect.device})`).join(", ")}`).join("; ")

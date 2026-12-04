@@ -72,5 +72,103 @@
     }
   ],
   "master": "warm and bass-heavy, top end soft; spring reverb and tape echo on the rim and skank, never bright or squashed",
-  "mix": "boombap"
+  "space": {
+    "summary": "dub: a springy room and a long, dark tape echo on the skank, the rim and the melody; the bass dry and centred",
+    "reverb": {
+      "decay": 0.5,
+      "damping": 0.5,
+      "preDelay": 5
+    },
+    "delay": {
+      "time": "3/16",
+      "feedback": 0.6,
+      "filter": -0.6
+    },
+    "roles": {
+      "drums": {
+        "pan": 0,
+        "reverb": -20,
+        "delay": -18
+      },
+      "perc": {
+        "pan": 0.3,
+        "reverb": -20,
+        "delay": -16
+      },
+      "bass": {
+        "pan": 0,
+        "reverb": -60,
+        "delay": -60
+      },
+      "chords": {
+        "pan": -0.2,
+        "reverb": -18,
+        "delay": -12
+      },
+      "pad": {
+        "pan": 0.2,
+        "reverb": -16,
+        "delay": -60
+      },
+      "lead": {
+        "pan": 0.15,
+        "reverb": -18,
+        "delay": -12
+      },
+      "other": {
+        "pan": 0,
+        "reverb": -20,
+        "delay": -16
+      }
+    }
+  },
+  "effects": {
+    "bass": [
+      {
+        "device": "Revamp",
+        "says": "deep, round bass",
+        "settings": {
+          "lowShelf/enabled": 1,
+          "lowShelf/frequency": 70,
+          "lowShelf/gain": 3
+        }
+      }
+    ],
+    "chords": [
+      {
+        "device": "Revamp",
+        "says": "thin skank",
+        "settings": {
+          "highPass/enabled": 1,
+          "highPass/frequency": 250
+        }
+      }
+    ],
+    "lead": [
+      {
+        "device": "Delay",
+        "says": "dub tape echo",
+        "settings": {
+          "delayMusical": "3/16",
+          "feedback": 0.55,
+          "filter": -0.5,
+          "wet": -12,
+          "dry": 0
+        }
+      }
+    ],
+    "master": [
+      {
+        "device": "Compressor",
+        "says": "gentle glue",
+        "settings": {
+          "threshold": -14,
+          "ratio": 2,
+          "attack": 15,
+          "release": 150,
+          "automakeup": 1
+        }
+      }
+    ]
+  }
 }

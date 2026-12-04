@@ -99,5 +99,154 @@
       "level_db": -24
     }
   ],
-  "master": "clean, bright and loud: polished top end, tight low end, no lofi roll-off or audible distortion"
+  "master": "clean, bright and loud: polished top end, tight low end, no lofi roll-off or audible distortion",
+  "space": {
+    "summary": "clean and wide: a bright plate-like room, the vocal-like lead centred with a quarter echo",
+    "reverb": {
+      "decay": 0.65,
+      "damping": 0.2,
+      "preDelay": 20
+    },
+    "delay": {
+      "time": "1/4",
+      "feedback": 0.3,
+      "filter": 0
+    },
+    "roles": {
+      "drums": {
+        "pan": 0,
+        "reverb": -26,
+        "delay": -60
+      },
+      "perc": {
+        "pan": 0.35,
+        "reverb": -22,
+        "delay": -60
+      },
+      "bass": {
+        "pan": 0,
+        "reverb": -60,
+        "delay": -60
+      },
+      "chords": {
+        "pan": -0.25,
+        "reverb": -16,
+        "delay": -60
+      },
+      "pad": {
+        "pan": 0.25,
+        "reverb": -12,
+        "delay": -60
+      },
+      "lead": {
+        "pan": 0,
+        "reverb": -14,
+        "delay": -20
+      },
+      "other": {
+        "pan": 0,
+        "reverb": -18,
+        "delay": -60
+      }
+    }
+  },
+  "effects": {
+    "drums": [
+      {
+        "device": "Compressor",
+        "says": "punchy drums",
+        "settings": {
+          "threshold": -12,
+          "ratio": 3,
+          "attack": 5,
+          "release": 80,
+          "automakeup": 1
+        }
+      }
+    ],
+    "bass": [
+      {
+        "device": "Compressor",
+        "says": "even bass",
+        "settings": {
+          "threshold": -14,
+          "ratio": 3,
+          "attack": 10,
+          "release": 100,
+          "automakeup": 1
+        }
+      }
+    ],
+    "chords": [
+      {
+        "device": "Revamp",
+        "says": "low end cleared",
+        "settings": {
+          "highPass/enabled": 1,
+          "highPass/frequency": 120
+        }
+      }
+    ],
+    "pad": [
+      {
+        "device": "Revamp",
+        "says": "low end cleared",
+        "settings": {
+          "highPass/enabled": 1,
+          "highPass/frequency": 150
+        }
+      }
+    ],
+    "lead": [
+      {
+        "device": "Delay",
+        "says": "quarter echo",
+        "settings": {
+          "delayMusical": "1/4",
+          "feedback": 0.3,
+          "filter": 0,
+          "wet": -20,
+          "dry": 0
+        }
+      },
+      {
+        "device": "Revamp",
+        "says": "air",
+        "settings": {
+          "highShelf/enabled": 1,
+          "highShelf/frequency": 10000,
+          "highShelf/gain": 2
+        }
+      }
+    ],
+    "master": [
+      {
+        "device": "Revamp",
+        "says": "air",
+        "settings": {
+          "highShelf/enabled": 1,
+          "highShelf/frequency": 11000,
+          "highShelf/gain": 2
+        }
+      },
+      {
+        "device": "Compressor",
+        "says": "glue",
+        "settings": {
+          "threshold": -12,
+          "ratio": 2,
+          "attack": 10,
+          "release": 100,
+          "automakeup": 1
+        }
+      },
+      {
+        "device": "Maximizer",
+        "says": "loud",
+        "settings": {
+          "threshold": -1.5
+        }
+      }
+    ]
+  }
 }

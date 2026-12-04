@@ -98,5 +98,134 @@
       "level_db": -22
     }
   ],
-  "master": "spacious and soft: long hall reverb and echoes, slow movement, no hard compression, no distortion, nothing punchy"
+  "master": "spacious and soft: long hall reverb and echoes, slow movement, no hard compression, no distortion, nothing punchy",
+  "space": {
+    "summary": "everything far away in a long, soft reverb, the melody in a long echo",
+    "reverb": {
+      "decay": 0.92,
+      "damping": 0.5,
+      "preDelay": 40
+    },
+    "delay": {
+      "time": "1/4",
+      "feedback": 0.55,
+      "filter": -0.4
+    },
+    "roles": {
+      "drums": {
+        "pan": 0,
+        "reverb": -14,
+        "delay": -24
+      },
+      "perc": {
+        "pan": 0.4,
+        "reverb": -10,
+        "delay": -20
+      },
+      "bass": {
+        "pan": 0,
+        "reverb": -24,
+        "delay": -60
+      },
+      "chords": {
+        "pan": -0.25,
+        "reverb": -8,
+        "delay": -18
+      },
+      "pad": {
+        "pan": 0.25,
+        "reverb": -6,
+        "delay": -20
+      },
+      "lead": {
+        "pan": 0.1,
+        "reverb": -8,
+        "delay": -12
+      },
+      "other": {
+        "pan": 0,
+        "reverb": -10,
+        "delay": -20
+      }
+    }
+  },
+  "effects": {
+    "drums": [
+      {
+        "device": "Revamp",
+        "says": "soft top",
+        "settings": {
+          "highShelf/enabled": 1,
+          "highShelf/frequency": 6000,
+          "highShelf/gain": -3
+        }
+      }
+    ],
+    "pad": [
+      {
+        "device": "Delay",
+        "says": "slow drift",
+        "settings": {
+          "delayMusical": "Off",
+          "preSyncTimeLeft": "Off",
+          "delayMillis": 14,
+          "feedback": 0,
+          "lfoSpeed": 0.25,
+          "lfoDepth": 4,
+          "wet": -8,
+          "dry": 0
+        }
+      }
+    ],
+    "chords": [
+      {
+        "device": "Delay",
+        "says": "long echo",
+        "settings": {
+          "delayMusical": "1/4",
+          "feedback": 0.55,
+          "filter": -0.4,
+          "wet": -14,
+          "dry": 0
+        }
+      }
+    ],
+    "lead": [
+      {
+        "device": "Delay",
+        "says": "long, dark echo",
+        "settings": {
+          "delayMusical": "3/8",
+          "feedback": 0.5,
+          "filter": -0.4,
+          "wet": -12,
+          "dry": 0
+        }
+      }
+    ],
+    "master": [
+      {
+        "device": "Revamp",
+        "says": "rumble cut",
+        "settings": {
+          "highPass/enabled": 1,
+          "highPass/frequency": 25,
+          "highShelf/enabled": 1,
+          "highShelf/frequency": 12000,
+          "highShelf/gain": -1
+        }
+      },
+      {
+        "device": "Compressor",
+        "says": "slow, gentle",
+        "settings": {
+          "threshold": -18,
+          "ratio": 1.5,
+          "attack": 30,
+          "release": 300,
+          "automakeup": 1
+        }
+      }
+    ]
+  }
 }

@@ -126,5 +126,134 @@
       }
     }
   ],
-  "master": "gentle tape warmth and a soft top-end roll-off; no distortion (no Waveshaper), nothing bright"
+  "master": "gentle tape warmth and a soft top-end roll-off; no distortion (no Waveshaper), nothing bright",
+  "space": {
+    "summary": "everything in one dark, soft room; keys warm and a little wide, a lazy dotted echo on the melody",
+    "reverb": {
+      "decay": 0.55,
+      "damping": 0.75,
+      "preDelay": 15
+    },
+    "delay": {
+      "time": "3/16",
+      "feedback": 0.35,
+      "filter": -0.6
+    },
+    "roles": {
+      "drums": {
+        "pan": 0,
+        "reverb": -22,
+        "delay": -60
+      },
+      "perc": {
+        "pan": -0.3,
+        "reverb": -20,
+        "delay": -60
+      },
+      "bass": {
+        "pan": 0,
+        "reverb": -36,
+        "delay": -60
+      },
+      "chords": {
+        "pan": -0.15,
+        "reverb": -14,
+        "delay": -26
+      },
+      "pad": {
+        "pan": 0.15,
+        "reverb": -12,
+        "delay": -60
+      },
+      "lead": {
+        "pan": 0.15,
+        "reverb": -16,
+        "delay": -18
+      },
+      "other": {
+        "pan": 0,
+        "reverb": -18,
+        "delay": -60
+      }
+    }
+  },
+  "effects": {
+    "drums": [
+      {
+        "device": "Crusher",
+        "says": "12-bit sampler grit",
+        "settings": {
+          "bits": 12,
+          "crush": 0,
+          "mix": 0.35
+        }
+      },
+      {
+        "device": "Revamp",
+        "says": "dull top",
+        "settings": {
+          "highShelf/enabled": 1,
+          "highShelf/frequency": 6000,
+          "highShelf/gain": -4
+        }
+      }
+    ],
+    "chords": [
+      {
+        "device": "Delay",
+        "says": "tape wobble",
+        "settings": {
+          "delayMusical": "Off",
+          "preSyncTimeLeft": "Off",
+          "delayMillis": 6,
+          "feedback": 0,
+          "lfoSpeed": 0.5,
+          "lfoDepth": 2,
+          "wet": -6,
+          "dry": 0
+        }
+      }
+    ],
+    "lead": [
+      {
+        "device": "Delay",
+        "says": "tape wobble",
+        "settings": {
+          "delayMusical": "Off",
+          "preSyncTimeLeft": "Off",
+          "delayMillis": 6,
+          "feedback": 0,
+          "lfoSpeed": 0.5,
+          "lfoDepth": 2,
+          "wet": -8,
+          "dry": 0
+        }
+      }
+    ],
+    "master": [
+      {
+        "device": "Revamp",
+        "says": "warm, rolled-off top",
+        "settings": {
+          "lowShelf/enabled": 1,
+          "lowShelf/frequency": 100,
+          "lowShelf/gain": 1,
+          "highShelf/enabled": 1,
+          "highShelf/frequency": 9000,
+          "highShelf/gain": -3
+        }
+      },
+      {
+        "device": "Compressor",
+        "says": "gentle glue",
+        "settings": {
+          "threshold": -14,
+          "ratio": 2,
+          "attack": 15,
+          "release": 150,
+          "automakeup": 1
+        }
+      }
+    ]
+  }
 }

@@ -96,5 +96,126 @@
       "level_db": -22
     }
   ],
-  "master": "loud and punchy with the 808 sub dominating the low end, a clean top, light saturation on the drums; no lofi roll-off"
+  "master": "loud and punchy with the 808 sub dominating the low end, a clean top, light saturation on the drums; no lofi roll-off",
+  "space": {
+    "summary": "dry, hard drums and 808 in the centre; the lead and keys in a dark reverb with an eighth-note echo",
+    "reverb": {
+      "decay": 0.6,
+      "damping": 0.5,
+      "preDelay": 10
+    },
+    "delay": {
+      "time": "1/8",
+      "feedback": 0.3,
+      "filter": -0.3
+    },
+    "roles": {
+      "drums": {
+        "pan": 0,
+        "reverb": -32,
+        "delay": -60
+      },
+      "perc": {
+        "pan": 0.35,
+        "reverb": -24,
+        "delay": -60
+      },
+      "bass": {
+        "pan": 0,
+        "reverb": -60,
+        "delay": -60
+      },
+      "chords": {
+        "pan": -0.2,
+        "reverb": -14,
+        "delay": -22
+      },
+      "pad": {
+        "pan": 0,
+        "reverb": -12,
+        "delay": -60
+      },
+      "lead": {
+        "pan": 0.1,
+        "reverb": -14,
+        "delay": -16
+      },
+      "other": {
+        "pan": 0,
+        "reverb": -20,
+        "delay": -60
+      }
+    }
+  },
+  "effects": {
+    "drums": [
+      {
+        "device": "Compressor",
+        "says": "hard drums",
+        "settings": {
+          "threshold": -12,
+          "ratio": 3,
+          "attack": 5,
+          "release": 80,
+          "automakeup": 1
+        }
+      }
+    ],
+    "bass": [
+      {
+        "device": "Waveshaper",
+        "says": "808 saturation",
+        "settings": {
+          "inputGain": 6,
+          "outputGain": -3.0,
+          "mix": 0.25
+        }
+      }
+    ],
+    "lead": [
+      {
+        "device": "Delay",
+        "says": "eighth-note echo",
+        "settings": {
+          "delayMusical": "1/8",
+          "feedback": 0.3,
+          "filter": -0.3,
+          "wet": -18,
+          "dry": 0
+        }
+      }
+    ],
+    "master": [
+      {
+        "device": "Revamp",
+        "says": "sub and air",
+        "settings": {
+          "lowShelf/enabled": 1,
+          "lowShelf/frequency": 50,
+          "lowShelf/gain": 2,
+          "highShelf/enabled": 1,
+          "highShelf/frequency": 10000,
+          "highShelf/gain": 1.5
+        }
+      },
+      {
+        "device": "Compressor",
+        "says": "glue",
+        "settings": {
+          "threshold": -10,
+          "ratio": 2,
+          "attack": 10,
+          "release": 100,
+          "automakeup": 1
+        }
+      },
+      {
+        "device": "Maximizer",
+        "says": "loud",
+        "settings": {
+          "threshold": -2
+        }
+      }
+    ]
+  }
 }

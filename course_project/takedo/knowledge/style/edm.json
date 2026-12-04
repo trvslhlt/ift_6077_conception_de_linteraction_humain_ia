@@ -101,5 +101,189 @@
     }
   ],
   "master": "loud, wide and bright: everything ducking under the kick (sidechain pump), a big hall on the lead, limited hard for festival loudness",
-  "mix": "house"
+  "space": {
+    "summary": "huge, bright festival reverb, the leads in a dotted echo, drums and bass dry",
+    "reverb": {
+      "decay": 0.85,
+      "damping": 0.2,
+      "preDelay": 25
+    },
+    "delay": {
+      "time": "3/16",
+      "feedback": 0.4,
+      "filter": 0
+    },
+    "roles": {
+      "drums": {
+        "pan": 0,
+        "reverb": -30,
+        "delay": -60
+      },
+      "perc": {
+        "pan": 0.4,
+        "reverb": -22,
+        "delay": -28
+      },
+      "bass": {
+        "pan": 0,
+        "reverb": -60,
+        "delay": -60
+      },
+      "chords": {
+        "pan": -0.2,
+        "reverb": -14,
+        "delay": -18
+      },
+      "pad": {
+        "pan": 0.2,
+        "reverb": -8,
+        "delay": -60
+      },
+      "lead": {
+        "pan": 0.15,
+        "reverb": -14,
+        "delay": -16
+      },
+      "other": {
+        "pan": 0,
+        "reverb": -18,
+        "delay": -60
+      }
+    }
+  },
+  "effects": {
+    "drums": [
+      {
+        "device": "Compressor",
+        "says": "hard drums",
+        "settings": {
+          "threshold": -10,
+          "ratio": 4,
+          "attack": 3,
+          "release": 60,
+          "automakeup": 1
+        }
+      },
+      {
+        "device": "Revamp",
+        "says": "kick weight",
+        "settings": {
+          "lowShelf/enabled": 1,
+          "lowShelf/frequency": 55,
+          "lowShelf/gain": 2
+        }
+      }
+    ],
+    "bass": [
+      {
+        "device": "Revamp",
+        "says": "clean sub",
+        "settings": {
+          "highPass/enabled": 1,
+          "highPass/frequency": 30
+        }
+      }
+    ],
+    "chords": [
+      {
+        "device": "Revamp",
+        "says": "low end cleared",
+        "settings": {
+          "highPass/enabled": 1,
+          "highPass/frequency": 200
+        }
+      },
+      {
+        "device": "Tidal",
+        "says": "sidechain-style pump on the beat",
+        "settings": {
+          "rate": "1/4",
+          "depth": 0.6,
+          "symmetry": 0.5
+        }
+      }
+    ],
+    "pad": [
+      {
+        "device": "Revamp",
+        "says": "low end cleared",
+        "settings": {
+          "highPass/enabled": 1,
+          "highPass/frequency": 200
+        }
+      },
+      {
+        "device": "Tidal",
+        "says": "sidechain-style pump on the beat",
+        "settings": {
+          "rate": "1/4",
+          "depth": 0.6,
+          "symmetry": 0.5
+        }
+      }
+    ],
+    "lead": [
+      {
+        "device": "Revamp",
+        "says": "low end cleared",
+        "settings": {
+          "highPass/enabled": 1,
+          "highPass/frequency": 200
+        }
+      },
+      {
+        "device": "Delay",
+        "says": "dotted echo",
+        "settings": {
+          "delayMusical": "3/16",
+          "feedback": 0.35,
+          "filter": 0,
+          "wet": -18,
+          "dry": 0
+        }
+      }
+    ],
+    "perc": [
+      {
+        "device": "Revamp",
+        "says": "low end cleared",
+        "settings": {
+          "highPass/enabled": 1,
+          "highPass/frequency": 300
+        }
+      }
+    ],
+    "master": [
+      {
+        "device": "Revamp",
+        "says": "big curve",
+        "settings": {
+          "lowShelf/enabled": 1,
+          "lowShelf/frequency": 55,
+          "lowShelf/gain": 1.5,
+          "highShelf/enabled": 1,
+          "highShelf/frequency": 11000,
+          "highShelf/gain": 2.5
+        }
+      },
+      {
+        "device": "Compressor",
+        "says": "glue",
+        "settings": {
+          "threshold": -10,
+          "ratio": 2,
+          "attack": 5,
+          "release": 80,
+          "automakeup": 1
+        }
+      },
+      {
+        "device": "Maximizer",
+        "says": "loud",
+        "settings": {
+          "threshold": -3
+        }
+      }
+    ]
+  }
 }

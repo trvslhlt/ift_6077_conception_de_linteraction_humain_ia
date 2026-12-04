@@ -101,5 +101,146 @@
     }
   ],
   "master": "clean, warm and punchy: crisp percussion, a tight low end, no distortion and no lofi roll-off",
-  "mix": "house"
+  "space": {
+    "summary": "bright and open: perc wide, the chords in an eighth-note echo, drums dry",
+    "reverb": {
+      "decay": 0.7,
+      "damping": 0.25,
+      "preDelay": 20
+    },
+    "delay": {
+      "time": "1/8",
+      "feedback": 0.3,
+      "filter": 0
+    },
+    "roles": {
+      "drums": {
+        "pan": 0,
+        "reverb": -30,
+        "delay": -60
+      },
+      "perc": {
+        "pan": 0.45,
+        "reverb": -22,
+        "delay": -28
+      },
+      "bass": {
+        "pan": 0,
+        "reverb": -60,
+        "delay": -60
+      },
+      "chords": {
+        "pan": -0.2,
+        "reverb": -14,
+        "delay": -18
+      },
+      "pad": {
+        "pan": 0.2,
+        "reverb": -10,
+        "delay": -60
+      },
+      "lead": {
+        "pan": 0.15,
+        "reverb": -14,
+        "delay": -16
+      },
+      "other": {
+        "pan": 0,
+        "reverb": -18,
+        "delay": -60
+      }
+    }
+  },
+  "effects": {
+    "drums": [
+      {
+        "device": "Compressor",
+        "says": "punchy drums",
+        "settings": {
+          "threshold": -12,
+          "ratio": 3,
+          "attack": 5,
+          "release": 80,
+          "automakeup": 1
+        }
+      }
+    ],
+    "perc": [
+      {
+        "device": "Revamp",
+        "says": "bright, clear perc",
+        "settings": {
+          "highPass/enabled": 1,
+          "highPass/frequency": 250,
+          "highShelf/enabled": 1,
+          "highShelf/frequency": 8000,
+          "highShelf/gain": 2
+        }
+      }
+    ],
+    "bass": [
+      {
+        "device": "Revamp",
+        "says": "round low end",
+        "settings": {
+          "lowShelf/enabled": 1,
+          "lowShelf/frequency": 70,
+          "lowShelf/gain": 2
+        }
+      }
+    ],
+    "chords": [
+      {
+        "device": "Delay",
+        "says": "eighth-note echo",
+        "settings": {
+          "delayMusical": "1/8",
+          "feedback": 0.3,
+          "filter": 0.2,
+          "wet": -20,
+          "dry": 0
+        }
+      }
+    ],
+    "lead": [
+      {
+        "device": "Revamp",
+        "says": "bright",
+        "settings": {
+          "highShelf/enabled": 1,
+          "highShelf/frequency": 8000,
+          "highShelf/gain": 1.5
+        }
+      }
+    ],
+    "master": [
+      {
+        "device": "Revamp",
+        "says": "bright",
+        "settings": {
+          "highShelf/enabled": 1,
+          "highShelf/frequency": 11000,
+          "highShelf/gain": 1.5
+        }
+      },
+      {
+        "device": "Compressor",
+        "says": "glue",
+        "settings": {
+          "threshold": -12,
+          "ratio": 2,
+          "attack": 10,
+          "release": 100,
+          "automakeup": 1
+        }
+      },
+      {
+        "device": "Maximizer",
+        "says": "loud",
+        "settings": {
+          "threshold": -1.5
+        }
+      }
+    ]
+  }
 }

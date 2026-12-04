@@ -68,5 +68,119 @@
     }
   ],
   "master": "dry, warm and analog: little reverb, punchy drums and bass up front, no lofi roll-off and no heavy limiting",
-  "mix": "boombap"
+  "space": {
+    "summary": "dry and tight: a short room, nothing echoing, the band spread",
+    "reverb": {
+      "decay": 0.35,
+      "damping": 0.5,
+      "preDelay": 5
+    },
+    "delay": {
+      "time": "1/8",
+      "feedback": 0.2,
+      "filter": -0.4
+    },
+    "roles": {
+      "drums": {
+        "pan": 0,
+        "reverb": -20,
+        "delay": -60
+      },
+      "perc": {
+        "pan": 0.3,
+        "reverb": -20,
+        "delay": -60
+      },
+      "bass": {
+        "pan": 0,
+        "reverb": -60,
+        "delay": -60
+      },
+      "chords": {
+        "pan": -0.3,
+        "reverb": -18,
+        "delay": -60
+      },
+      "pad": {
+        "pan": 0.2,
+        "reverb": -16,
+        "delay": -60
+      },
+      "lead": {
+        "pan": 0.15,
+        "reverb": -18,
+        "delay": -60
+      },
+      "other": {
+        "pan": 0.3,
+        "reverb": -20,
+        "delay": -60
+      }
+    }
+  },
+  "effects": {
+    "drums": [
+      {
+        "device": "Compressor",
+        "says": "punchy drums",
+        "settings": {
+          "threshold": -14,
+          "ratio": 3,
+          "attack": 10,
+          "release": 80,
+          "automakeup": 1
+        }
+      }
+    ],
+    "bass": [
+      {
+        "device": "Compressor",
+        "says": "squashed, up front",
+        "settings": {
+          "threshold": -18,
+          "ratio": 4,
+          "attack": 5,
+          "release": 80,
+          "automakeup": 1
+        }
+      },
+      {
+        "device": "Revamp",
+        "says": "growl",
+        "settings": {
+          "midBell/enabled": 1,
+          "midBell/frequency": 800,
+          "midBell/gain": 2,
+          "midBell/q": 1
+        }
+      }
+    ],
+    "chords": [
+      {
+        "device": "Revamp",
+        "says": "clav bite",
+        "settings": {
+          "highPass/enabled": 1,
+          "highPass/frequency": 200,
+          "midBell/enabled": 1,
+          "midBell/frequency": 1500,
+          "midBell/gain": 3,
+          "midBell/q": 1
+        }
+      }
+    ],
+    "master": [
+      {
+        "device": "Compressor",
+        "says": "analog glue",
+        "settings": {
+          "threshold": -12,
+          "ratio": 2,
+          "attack": 10,
+          "release": 100,
+          "automakeup": 1
+        }
+      }
+    ]
+  }
 }

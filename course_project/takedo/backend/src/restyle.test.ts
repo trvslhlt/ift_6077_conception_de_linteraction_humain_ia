@@ -4,9 +4,9 @@ import {tmpdir} from "node:os"
 import {join} from "node:path"
 import {describe, it} from "node:test"
 import {Genres, type Note, type Snapshot} from "../../shared/protocol.ts"
-import {Profiles} from "./mixProfiles.ts"
+import {DelayTimes, effectSteps, type Space} from "./mixProfiles.ts"
 import {genresIn} from "./soundStyles.ts"
-import {loadCatalog} from "./catalog.ts"
+import {type CatalogParameter, loadCatalog} from "./catalog.ts"
 import {loadKnowledge} from "./knowledge.ts"
 import {addRule, arpeggio, harmonize, held, intoRange, roleFor, stacked, learnPart, loadRules, loadTemplates, restyleMoves, rulesFor, TemplateRoles, withoutRejected} from "./restyle.ts"
 import {loadSamples} from "./samples.ts"
@@ -44,7 +44,8 @@ describe("style templates", () => {
     it("are the styles everything else knows: the protocol's, a mix profile each, found in the producer's words", () => {
         assert.deepEqual([...templates.keys()].sort(), [...Genres].sort())
         for (const template of templates.values()) {
-            assert.notEqual(Profiles[template.mix ?? template.style], undefined, `${template.style}: no mix profile`)
+            assert.ok(template.space?.summary && template.space.roles.drums !== undefined && DelayTimes.includes(template.space.delay.time), `${template.style}: no space`)
+            assert.ok((template.effects.master ?? []).length > 0, `${template.style}: no master effects`)
             assert.deepEqual(genresIn(`make it ${template.style}`), [template.style])
         }
         assert.deepEqual(genresIn("turn it into r&b"), ["rnb"])
@@ -253,8 +254,52 @@ describe("style templates", () => {
     })
 })
 
+describe("a style's effects", () => {
+    it("name devices and parameters openDAW has, each setting in its range or one of its labels", () => {
+        for (const template of templates.values()) {
+            for (const [role, chain] of Object.entries(template.effects)) {
+                for (const effect of chain ?? []) {
+                    const device = catalog.device(effect.device)
+                    assert.ok(device !== null && device.kind === "audio effect", `${template.style} ${role}: no audio effect ${effect.device}`)
+                    for (const [path, value] of Object.entries(effect.settings)) {
+                        const parameter: CatalogParameter | undefined = device!.parameters.find(candidate => candidate.path === path)
+                        assert.ok(parameter !== undefined, `${template.style} ${role} ${effect.device}: no parameter ${path}`)
+                        if (typeof value === "string") {assert.ok((parameter!.values ?? []).includes(value), `${template.style} ${role} ${effect.device} ${path}: no value ${value}`)}
+                        else {assert.ok(value >= parameter!.range[0] && value <= parameter!.range[1], `${template.style} ${role} ${effect.device} ${path}: ${value} outside ${parameter!.range}`)}
+                    }
+                }
+            }
+        }
+    })
+    it("never put distortion on the lofi master (the producer's rule)", () => {
+        assert.ok(!(templates.get("lofi")!.effects.master ?? []).some(effect => /Waveshaper|Crusher|Fold/.test(effect.device)))
+    })
+    it("add what a part lacks, glide what it has (the strip's EQ), keep a part's own cuts, and chain the master", () => {
+        const dub = templates.get("reggae")!, house = templates.get("house")!
+        const strip = (ref: string) => ({key: "Revamp", name: "Revamp", enabled: true, ref: `${ref}.fx1`,
+            params: ["highPass/frequency", "lowShelf/gain", "lowShelf/frequency", "lowShelf/enabled", "highPass/enabled"].map(path => ({ref: `${ref}.fx1.${path}`, name: path,
+                value: path === "highPass/frequency" ? 20 : path === "lowShelf/frequency" ? 80 : path.endsWith("enabled") ? 1 : 0, display: "", min: 0, max: 1, stepped: path.endsWith("enabled")}))})
+        const part = (ref: string, name: string, notes: Note[]) => ({ref, name, kind: "notes" as const, instrument: "x", device: {key: "x", name: "x", enabled: true},
+            midiEffects: [], effects: [strip(ref)], mix: {volume: -6, pan: 0, mute: false, solo: false}, bars: {from: 1, to: 4}, lanes: [],
+            regions: [{ref: `r${ref}`, name, from: "1.1.1", to: "5.1.1", muted: false, loop: 4, kind: "notes" as const, notes}]})
+        const melody = part("t1", "Melody", [["1.1.1", 72, 2, 0.7], ["1.2.1", 74, 2, 0.7]])
+        const chords = part("t2", "Keys", [60, 64, 67].map(pitch => ["1.1.1", pitch, 4, 0.7] as Note))
+        const now: Snapshot = {at: {t: 0, pos: "1.1.1", seq: 0, revision: 0}, detail: "full", playing: true,
+            playback: {playing: true, pos: "2.1.1", bar: 2, loop: {on: false, from: "1.1.1", to: "5.1.1"}, position: 3840, played: 0},
+            timeline: {bpm: 90, signature: [4, 4], length: "5.1.1"}, tracks: [melody, chords], master: {volume: 0, effects: []}}
+        const echo = effectSteps("reggae", dub.effects, now, catalog).find(step => step.plan.op === "add_effect" && step.plan.track === "t1")
+        assert.ok(echo?.plan.op === "add_effect" && echo.plan.device === "Delay"
+            && echo.plan.settings.some(setting => setting.param === "delayMusical" && setting.value === DelayTimes.indexOf("3/16")), "the dub echo on the melody")
+        const cleared = effectSteps("house", house.effects, now, catalog)
+        assert.ok(cleared.some(step => step.plan.op === "ramp" && step.plan.ref === "t2.fx1.highPass/frequency" && step.plan.to === 150), "the keys' strip EQ glides to cut the lows")
+        assert.ok(!effectSteps("house", house.effects, now, catalog, new Set(["Keys"])).some(step => step.plan.op === "ramp" && step.plan.ref === "t2.fx1.highPass/frequency"), "a part's own cut stays")
+        const master = cleared.filter(step => step.plan.op === "add_effect" && step.plan.track === "master").map(step => step.plan.op === "add_effect" ? step.plan.device : "")
+        assert.deepEqual(master, ["Revamp", "Compressor", "Maximizer"])
+    })
+})
+
 describe("a sound the producer rejected", () => {
-    const template = {style: "boombap", about: "", tempo: [85, 95] as [number, number], master: "",
+    const template = {style: "boombap", about: "", tempo: [85, 95] as [number, number], master: "", space: {} as Space, effects: {},
         parts: {lead: {sound: "GeneralUser GS/Muted Trumpet", level_db: -15}, bass: {sound: "GeneralUser GS/Acoustic Bass"}}}
     const rule = {style: "boombap", role: "lead" as const, text: "no harmonica tones", said: "that harmonica sound is horrible for hip hop",
         date: "2026-11-26", not_sound: "GeneralUser GS/Muted Trumpet"}

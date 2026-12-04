@@ -1,7 +1,12 @@
 import {strict as assert} from "node:assert"
 import {describe, it} from "node:test"
 import type {Note, Snapshot, Track} from "../../shared/protocol.ts"
-import {Profiles, roleOf, styleSteps} from "./mixProfiles.ts"
+import {join} from "node:path"
+import {roleOf, styleSteps} from "./mixProfiles.ts"
+import {loadTemplates} from "./restyle.ts"
+
+const templates = loadTemplates(join(import.meta.dirname, "..", "..", "knowledge", "style"))
+const lofi = templates.get("lofi")!.space, house = templates.get("house")!.space
 
 // Style mix profiles (mixProfiles.ts): roles read from what a part plays, and the steps a style's mix takes.
 // Run from backend/: node --test src/mixProfiles.test.ts
@@ -30,14 +35,13 @@ describe("style mix profiles", () => {
         assert.deepEqual([drums, shaker, bass, keys, pad, lead].map(roleOf), ["drums", "perc", "bass", "chords", "pad", "lead"])
     })
     it("places each part: pans and sends glide, the bass stays dry and centred, returns are made with the style's character", () => {
-        const made = styleSteps("lofi", snapshot([drums, bass, keys, lead]))
-        if (typeof made === "string") {throw new Error(made)}
+        const made = styleSteps("lofi", lofi, snapshot([drums, bass, keys, lead]))
         const plans = made.steps.map(step => step.plan)
         assert.ok(!plans.some(plan => plan.op === "send" && plan.track === "t3" && plan.bus === "Delay"))
         const sends = plans.filter(plan => plan.op === "send")
         assert.ok(sends.some(plan => plan.op === "send" && plan.track === "t4" && plan.bus === "Reverb"))
         const reverb = sends.find(plan => plan.op === "send" && plan.bus === "Reverb")
-        assert.ok(reverb?.op === "send" && reverb.effect.settings.some(setting => setting.param === "damping" && setting.value === Profiles.lofi.reverb[1].value))
+        assert.ok(reverb?.op === "send" && reverb.effect.settings.some(setting => setting.param === "damping" && setting.value === lofi.reverb.damping))
         assert.ok(reverb?.op === "send" && reverb.effect.settings.some(setting => setting.param === "wet" && setting.value === 0))
         assert.ok(plans.some(plan => plan.op === "ramp" && plan.ref === "t4.mix.pan" && plan.to < 0 && plan.beats > 0))
         assert.ok(made.steps.filter(step => step.plan.op === "send").every(step => step.then !== undefined))
@@ -47,17 +51,13 @@ describe("style mix profiles", () => {
         const sent = {...keys, sends: [{bus: "Reverb", gain: -30, pan: 0}]}
         const reverbBus: Track = {...track("t8", "Reverb", []), kind: "bus", regions: [], effects: [{key: "DattorroReverb", name: "Dattorro Reverb",
             enabled: true, ref: "t8.fx1", params: [{ref: "t8.fx1.decay", name: "Decay", value: 0.6, display: "60%", min: 0, max: 1, stepped: false}]}]}
-        const made = styleSteps("house", snapshot([sent, second, {...lead, mix: {...lead.mix, mute: true}}, reverbBus]))
-        if (typeof made === "string") {throw new Error(made)}
+        const made = styleSteps("house", house, snapshot([sent, second, {...lead, mix: {...lead.mix, mute: true}}, reverbBus]))
         const plans = made.steps.map(step => step.plan)
         assert.ok(!plans.some(plan => (plan.op === "send" && plan.track === "t6") || (plan.op === "ramp" && plan.ref.startsWith("t6."))))
-        assert.ok(plans.some(plan => plan.op === "ramp" && plan.ref === "t4.send.Reverb.gain" && plan.to === Profiles.house.roles.chords.reverb))
+        assert.ok(plans.some(plan => plan.op === "ramp" && plan.ref === "t4.send.Reverb.gain" && plan.to === house.roles.chords.reverb))
         assert.ok(!plans.some(plan => plan.op === "send" && plan.track === "t4" && plan.bus === "Reverb"))
         const pans = plans.flatMap(plan => plan.op === "ramp" && plan.ref.endsWith(".mix.pan") ? [plan.to] : [])
         assert.ok(pans.some(pan => pan < 0) && pans.some(pan => pan > 0), String(pans))
         assert.ok(plans.some(plan => plan.op === "ramp" && plan.ref === "t8.fx1.decay" && plan.to === 0.7))
-    })
-    it("refuses a style it has no profile for", () => {
-        assert.match(String(styleSteps("polka", snapshot([drums]))), /no mix profile/)
     })
 })
