@@ -118,8 +118,8 @@ API keys go in `.env` (git-ignored, and never in a build context): `TYPESAFE_API
   - `knowledge.ts`: the knowledge base (`knowledge/`, project_plan/KNOWLEDGE.md): loads and validates every entry
     against the catalog at startup (ranges included), lists them for the model compactly (families on one line),
     and expands an entry into edits: fixed operations, and scripts built from `knowledge/scripts/kb.js` with the
-    music worked out here (chord numerals in a key to pitches, drum roles to the kit's pads by name, DX7 voices to
-    bytes). The utility's tools `knowledge`, `apply_knowledge` and `learn` (drafts) use it; a chord pattern without
+    music worked out here (drum roles to the kit's pads by name, DX7 voices to bytes; keys and chord numerals are
+    `compose.ts`'s, the one engine for both, with tonal). The utility's tools `knowledge`, `apply_knowledge` and `learn` (drafts) use it; a chord pattern without
     a key gets the project's, estimated by `analysis.ts`. `knowledge.test.ts`: offline checks (`make knowledge`); `knowledge.bench.ts`: which messages it serves (`make knowledge-bench`)
   - `catalog.ts`: loads both halves of `catalog/` and gives a model each device in a project as openDAW's
     name and descriptions plus the hand-written notes; parameters by lookup
