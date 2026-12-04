@@ -71,5 +71,30 @@
       "level_db": -14
     }
   },
+  "layers": [
+    {
+      "name": "Trap Choir",
+      "kind": "pad",
+      "sound": "GeneralUser GS/Concert Choir",
+      "range": [
+        55,
+        79
+      ],
+      "velocity": 0.4,
+      "level_db": -24
+    },
+    {
+      "name": "Trap Bells",
+      "kind": "arp",
+      "sound": "GeneralUser GS/Music Box",
+      "pattern": "x..x..x..x..x.x.",
+      "range": [
+        72,
+        91
+      ],
+      "velocity": 0.45,
+      "level_db": -22
+    }
+  ],
   "master": "loud and punchy with the 808 sub dominating the low end, a clean top, light saturation on the drums; no lofi roll-off"
 }

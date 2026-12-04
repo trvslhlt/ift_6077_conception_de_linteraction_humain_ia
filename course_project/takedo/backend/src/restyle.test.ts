@@ -31,6 +31,11 @@ describe("style templates", () => {
                 spec.kit?.pads.forEach(pad => assert.notEqual(samples.find(pad.sample), null, `${template.style} ${role}: no sample ${pad.sample}`))
                 if (spec.groove !== undefined) {assert.ok(knowledge.applicable().some(line => line.key === spec.groove) || knowledge.get([spec.groove])[0] !== undefined)}
             }
+            assert.ok((template.layers ?? []).length >= 2, `${template.style}: its default layers`)
+            for (const layer of template.layers ?? []) {
+                assert.notEqual(samples.sound(layer.sound!), null, `${template.style} ${layer.name}: no sound ${layer.sound}`)
+                assert.ok(layer.kind === "pad" || /^[x.]{16}$/.test(layer.pattern ?? ""), `${template.style} ${layer.name}: a pattern of 16 steps`)
+            }
             assert.ok(template.tempo[0] < template.tempo[1])
         }
     })
@@ -61,8 +66,17 @@ describe("style templates", () => {
         // The chords held (each at least a bar) and soft.
         const notesOf = (code: string) => (JSON.parse(code.split("\n")[0].replace(/^const args = /, "").replace(/;$/, "")).notes.notes) as Array<[number, number, number, number]>
         assert.ok(notesOf(byRole.chords.code!).every(([, pitch, beats, velocity]) => pitch >= 50 && pitch <= 74 && beats >= 3.9 && velocity === 0.45))
-        assert.equal(made.moves.length, 3)
-        assert.deepEqual(made.moves.map(move => move.name).sort(), ["Cubed", "Lofi 808", "Rhodes"])
+        assert.deepEqual(made.moves.map(move => move.name).sort(), ["Cubed", "Lofi 808", "Lofi Kalimba", "Lofi Pad", "Rhodes"])
+        // The layers from the harmony: the pad the chords held in its range, the kalimba their tones on its steps.
+        const layers = made.moves.filter(move => move.role === "layer")
+        assert.ok(layers.every(move => move.old === null && !move.handover))
+        const padNotes = notesOf(layers.find(move => move.name === "Lofi Pad")!.code!)
+        assert.ok(padNotes.every(([, pitch, beats, velocity]) => pitch >= 55 && pitch <= 79 && beats >= 3.9 && velocity === 0.4), JSON.stringify(padNotes))
+        const kalimba = notesOf(layers.find(move => move.name === "Lofi Kalimba")!.code!)
+        assert.ok(kalimba.length > 4 && kalimba.every(([beat, pitch]) => [0, 1.5, 3].includes(beat % 4) && pitch >= 64 && pitch <= 86), JSON.stringify(kalimba))
+        const sparse = restyleMoves(templates.get("lofi")!, base, knowledge, catalog, true, ["arp"])
+        if (typeof sparse === "string") {assert.fail(sparse)}
+        assert.deepEqual(sparse.moves.filter(move => move.role === "layer").map(move => move.name), ["Lofi Pad"], "a layer left out")
     })
     it("gives a melody alone the style's whole set at once: the kit, a bass on the chords' roots, the chords, all fading in", () => {
         // 2026-12-04, the producer: "it took way too long for changes to come in... lofi should have a set of instruments
@@ -74,7 +88,7 @@ describe("style templates", () => {
         const made = restyleMoves(templates.get("lofi")!, lead, knowledge, catalog, true)
         if (typeof made === "string") {assert.fail(made)}
         const byRole = Object.fromEntries(made.moves.map(move => [move.role, move]))
-        assert.deepEqual(Object.keys(byRole).sort(), ["bass", "chords", "drums", "lead"])
+        assert.deepEqual(Object.keys(byRole).sort(), ["bass", "chords", "drums", "layer", "lead"])
         assert.ok(made.moves.every(move => !move.handover && /"(volume_db|start_db)":-60/.test(move.code!)), "every part fades in")
         assert.equal(byRole.drums.old, null)
         assert.match(byRole.drums.says, /Lofi 808: a new kit track/)
@@ -85,7 +99,7 @@ describe("style templates", () => {
         alone.tracks = [alone.tracks[1]]
         const kept = restyleMoves(templates.get("lofi")!, alone, knowledge, catalog, true)
         if (typeof kept === "string") {assert.fail(kept)}
-        assert.deepEqual(kept.moves.map(move => move.role).sort(), ["bass", "chords", "drums"], "a song with its bass and no drums gets the kit")
+        assert.deepEqual(kept.moves.map(move => move.role).sort(), ["bass", "chords", "drums", "layer", "layer"], "a song with its bass and no drums gets the kit")
     })
     it("gives lofi the early sessions' bass: a Cubed kept and set so, any other bass a new Cubed playing its notes", () => {
         const kept = restyleMoves(templates.get("lofi")!, base, knowledge, catalog, true)
@@ -115,7 +129,8 @@ describe("style templates", () => {
             instrument: "Soundfont", device: {key: "Soundfont", name, enabled: true}, mix: {volume: -8, pan: 0, mute: false, solo: false},
             regions: [{...structuredClone(base.tracks[1].regions[0]), notes}]})
         after.tracks.push(like("t3", "Lofi 808", [["1.1.1", 60, 1, 100], ["1.2.1", 61, 1, 90]]),
-            like("t5", "Rhodes", [["1.1.1", 52, 16, 60], ["1.1.1", 55, 16, 60], ["1.1.1", 59, 16, 60]]))
+            like("t5", "Rhodes", [["1.1.1", 52, 16, 60], ["1.1.1", 55, 16, 60], ["1.1.1", 59, 16, 60]]),
+            like("t6", "Lofi Pad", [["1.1.1", 64, 16, 60]]), like("t7", "Lofi Kalimba", [["1.1.1", 76, 1, 60]]))
         const made = restyleMoves(templates.get("lofi")!, after, knowledge, catalog, true)
         if (typeof made === "string") {assert.fail(made)}
         assert.equal(made.moves.length, 0, made.moves.map(move => `${move.old?.name} → ${move.says}`).join("; ") + made.left.join("; "))

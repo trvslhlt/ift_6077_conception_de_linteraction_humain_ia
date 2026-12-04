@@ -83,5 +83,30 @@
       "level_db": -14
     }
   },
+  "layers": [
+    {
+      "name": "Synthwave Poly",
+      "kind": "pad",
+      "sound": "GeneralUser GS/Polysynth",
+      "range": [
+        55,
+        79
+      ],
+      "velocity": 0.4,
+      "level_db": -20
+    },
+    {
+      "name": "Synthwave Arp",
+      "kind": "arp",
+      "sound": "openDAW/Retro Pluck",
+      "pattern": "xxxxxxxxxxxxxxxx",
+      "range": [
+        64,
+        86
+      ],
+      "velocity": 0.4,
+      "level_db": -22
+    }
+  ],
   "master": "wide and glossy 80s: chorus and a big gated reverb on the snare, gentle analog saturation and a little sidechain pump from the kick; bright but not harsh"
 }

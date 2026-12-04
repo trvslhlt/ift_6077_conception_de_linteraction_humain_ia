@@ -73,5 +73,30 @@
       "level_db": -17
     }
   },
+  "layers": [
+    {
+      "name": "Ambient Glass",
+      "kind": "pad",
+      "sound": "GeneralUser GS/Bowed Glass",
+      "range": [
+        55,
+        79
+      ],
+      "velocity": 0.4,
+      "level_db": -18
+    },
+    {
+      "name": "Ambient Harp",
+      "kind": "arp",
+      "sound": "GeneralUser GS/Orchestral Harp",
+      "pattern": "x.......x.......",
+      "range": [
+        64,
+        86
+      ],
+      "velocity": 0.45,
+      "level_db": -22
+    }
+  ],
   "master": "spacious and soft: long hall reverb and echoes, slow movement, no hard compression, no distortion, nothing punchy"
 }

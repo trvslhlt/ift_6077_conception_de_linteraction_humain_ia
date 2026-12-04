@@ -78,5 +78,30 @@
       "level_db": -15
     }
   },
+  "layers": [
+    {
+      "name": "House Strings",
+      "kind": "pad",
+      "sound": "GeneralUser GS/Synth Strings 1",
+      "range": [
+        55,
+        79
+      ],
+      "velocity": 0.4,
+      "level_db": -20
+    },
+    {
+      "name": "House Pluck",
+      "kind": "arp",
+      "sound": "openDAW/Retro Pluck",
+      "pattern": "..x...x...x...x.",
+      "range": [
+        64,
+        86
+      ],
+      "velocity": 0.45,
+      "level_db": -20
+    }
+  ],
   "master": "clean, punchy and loud: a tight low end with the bass ducking under the kick, open highs, no lofi roll-off or distortion"
 }

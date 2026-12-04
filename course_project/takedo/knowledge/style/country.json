@@ -46,5 +46,30 @@
       "level_db": -16
     }
   },
+  "layers": [
+    {
+      "name": "Country Organ",
+      "kind": "pad",
+      "sound": "Drawbar organ emulation/Drawbar organ",
+      "range": [
+        55,
+        79
+      ],
+      "velocity": 0.4,
+      "level_db": -24
+    },
+    {
+      "name": "Country Mandolin",
+      "kind": "arp",
+      "sound": "GeneralUser GS/Mandolin",
+      "pattern": "x.x.x.x.x.x.x.x.",
+      "range": [
+        62,
+        84
+      ],
+      "velocity": 0.45,
+      "level_db": -22
+    }
+  ],
   "master": "clean, warm and polished: vocal-forward mids, a natural room, no lofi roll-off or distortion"
 }

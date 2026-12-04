@@ -74,5 +74,30 @@
       "level_db": -15
     }
   },
+  "layers": [
+    {
+      "name": "Pop Strings",
+      "kind": "pad",
+      "sound": "GeneralUser GS/Synth Strings 1",
+      "range": [
+        55,
+        79
+      ],
+      "velocity": 0.4,
+      "level_db": -20
+    },
+    {
+      "name": "Pop Glock",
+      "kind": "arp",
+      "sound": "GeneralUser GS/Glockenspiel",
+      "pattern": "x.x.x.x.x.x.x.x.",
+      "range": [
+        72,
+        91
+      ],
+      "velocity": 0.45,
+      "level_db": -24
+    }
+  ],
   "master": "clean, bright and loud: polished top end, tight low end, no lofi roll-off or audible distortion"
 }

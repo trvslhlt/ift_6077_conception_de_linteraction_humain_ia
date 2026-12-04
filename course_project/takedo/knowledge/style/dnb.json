@@ -79,5 +79,30 @@
       "level_db": -15
     }
   },
+  "layers": [
+    {
+      "name": "DnB Shimmer",
+      "kind": "pad",
+      "sound": "openDAW/Shimmer",
+      "range": [
+        55,
+        79
+      ],
+      "velocity": 0.4,
+      "level_db": -22
+    },
+    {
+      "name": "DnB Celeste",
+      "kind": "arp",
+      "sound": "GeneralUser GS/Celeste",
+      "pattern": "x..x..x.x..x..x.",
+      "range": [
+        67,
+        88
+      ],
+      "velocity": 0.45,
+      "level_db": -22
+    }
+  ],
   "master": "clean, punchy and loud: crisp snares, a solid mono sub, no lofi character (no low-pass roll-off, no saturation)"
 }

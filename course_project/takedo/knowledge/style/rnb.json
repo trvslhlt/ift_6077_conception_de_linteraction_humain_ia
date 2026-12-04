@@ -79,5 +79,30 @@
       "level_db": -16
     }
   },
+  "layers": [
+    {
+      "name": "R&B Strings",
+      "kind": "pad",
+      "sound": "GeneralUser GS/Slow Strings",
+      "range": [
+        55,
+        79
+      ],
+      "velocity": 0.4,
+      "level_db": -22
+    },
+    {
+      "name": "R&B Celeste",
+      "kind": "arp",
+      "sound": "GeneralUser GS/Celeste",
+      "pattern": "x.....x...x.....",
+      "range": [
+        67,
+        88
+      ],
+      "velocity": 0.45,
+      "level_db": -24
+    }
+  ],
   "master": "warm and smooth: deep sub and airy top, scooped mids, gentle glue; nothing harsh or distorted"
 }

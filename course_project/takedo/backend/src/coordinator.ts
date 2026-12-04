@@ -1137,13 +1137,13 @@ export class Coordinator {
     // A style direction by its template (restyle.ts): the parts by code, each new one handed over (drums) or crossfaded
     // over the bars given while the old fades out and is parked; tempo and the master as workers' pieces with exact
     // goals; the style's mix after. Answers what it does at once; the edits land in the background.
-    async restyle(direction: Direction, anchor: Anchor | null, style: string, overBars: number): Promise<string> {
+    async restyle(direction: Direction, anchor: Anchor | null, style: string, overBars: number, leaveOut: ReadonlyArray<string> = []): Promise<string> {
         const template = this.templates().get(style)
         if (template === undefined) {return `Not done: no template for ${style}; there are ${[...this.templates().keys()].join(", ")}.`}
         if (this.#knowledge === null) {return "Not done: no knowledge base."}
         const snapshot = await this.snapshot("full")
         if (snapshot === null) {return "Not done: no project open."}
-        const made = restyleMoves(template, snapshot, this.#knowledge, this.#catalog, overBars > 0)
+        const made = restyleMoves(template, snapshot, this.#knowledge, this.#catalog, overBars > 0, leaveOut)
         if (typeof made === "string") {return `Not done: ${made}`}
         const beats = Math.max(0, overBars) * snapshot.timeline.signature[0]
         void Promise.all(made.moves.map(move => this.#move(direction, move, beats)))

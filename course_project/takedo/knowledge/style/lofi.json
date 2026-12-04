@@ -89,5 +89,38 @@
       "level_db": -16
     }
   },
+  "layers": [
+    {
+      "name": "Lofi Pad",
+      "kind": "pad",
+      "sound": "GeneralUser GS/Warm Pad",
+      "range": [
+        55,
+        79
+      ],
+      "velocity": 0.4,
+      "level_db": -20,
+      "tone": {
+        "low_cut": 150,
+        "high_cut": 3500
+      }
+    },
+    {
+      "name": "Lofi Kalimba",
+      "kind": "arp",
+      "sound": "GeneralUser GS/Kalimba",
+      "pattern": "x.....x.....x...",
+      "range": [
+        64,
+        86
+      ],
+      "velocity": 0.45,
+      "level_db": -22,
+      "tone": {
+        "low_cut": 200,
+        "high_cut": 5000
+      }
+    }
+  ],
   "master": "gentle tape warmth and a soft top-end roll-off; no distortion (no Waveshaper), nothing bright"
 }

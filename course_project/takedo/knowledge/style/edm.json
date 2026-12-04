@@ -75,5 +75,30 @@
       "level_db": -13
     }
   },
+  "layers": [
+    {
+      "name": "EDM Sweep",
+      "kind": "pad",
+      "sound": "GeneralUser GS/Sweep Pad",
+      "range": [
+        55,
+        79
+      ],
+      "velocity": 0.4,
+      "level_db": -20
+    },
+    {
+      "name": "EDM Pluck",
+      "kind": "arp",
+      "sound": "openDAW/Retro Pluck",
+      "pattern": "xxxxxxxxxxxxxxxx",
+      "range": [
+        64,
+        86
+      ],
+      "velocity": 0.4,
+      "level_db": -22
+    }
+  ],
   "master": "loud, wide and bright: everything ducking under the kick (sidechain pump), a big hall on the lead, limited hard for festival loudness"
 }

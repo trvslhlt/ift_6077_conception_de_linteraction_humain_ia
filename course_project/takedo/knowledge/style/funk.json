@@ -42,5 +42,30 @@
       "level_db": -14
     }
   },
+  "layers": [
+    {
+      "name": "Funk Organ",
+      "kind": "pad",
+      "sound": "Drawbar organ emulation/Drawbar organ",
+      "range": [
+        55,
+        79
+      ],
+      "velocity": 0.4,
+      "level_db": -22
+    },
+    {
+      "name": "Funk Guitar",
+      "kind": "arp",
+      "sound": "GeneralUser GS/Muted Guitar",
+      "pattern": "..x...x...x...x.",
+      "range": [
+        55,
+        76
+      ],
+      "velocity": 0.45,
+      "level_db": -20
+    }
+  ],
   "master": "dry, warm and analog: little reverb, punchy drums and bass up front, no lofi roll-off and no heavy limiting"
 }

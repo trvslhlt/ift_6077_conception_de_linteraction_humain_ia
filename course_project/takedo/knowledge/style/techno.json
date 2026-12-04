@@ -79,5 +79,30 @@
       "level_db": -17
     }
   },
+  "layers": [
+    {
+      "name": "Techno Atmosphere",
+      "kind": "pad",
+      "sound": "GeneralUser GS/Atmosphere",
+      "range": [
+        55,
+        79
+      ],
+      "velocity": 0.4,
+      "level_db": -22
+    },
+    {
+      "name": "Techno Pluck",
+      "kind": "arp",
+      "sound": "openDAW/Retro Pluck",
+      "pattern": "x.xx.x.xx.x.x.xx",
+      "range": [
+        64,
+        86
+      ],
+      "velocity": 0.45,
+      "level_db": -22
+    }
+  ],
   "master": "dark, dense and driving: a heavy mono low end, the kick loudest, highs controlled rather than bright, a little analog grit at most"
 }

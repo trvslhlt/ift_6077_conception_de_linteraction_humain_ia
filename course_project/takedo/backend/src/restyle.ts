@@ -37,8 +37,13 @@ export type PartSpec = {
     tone?: { low_cut: number, high_cut: number } // a high- and low-pass on the part (Hz; 20 and 20000 for none)
     heard?: boolean                             // its level and tone came from the producer's approval: they win over a kept sound's tuning
 }
+// A layer: a part every song in the style gets on top of its roles, written by code from the harmony (2026-12-04, the
+// producer: "every style or genre should have default instruments and layers defined, then those can be deviated from
+// as needed"). pad: the chords held in its range; arp: the chords' tones one at a time, rising, on the steps of a bar
+// marked x in pattern (16 a bar).
+export type Layer = PartSpec & { name: string, kind: "pad" | "arp", pattern?: string }
 export type Template = { style: string, about: string, tempo: [number, number], parts: Partial<Record<TemplateRole, PartSpec>>,
-    master: string }
+    layers?: Layer[], master: string }
 
 // The producer's rules, learned from their corrections in sessions (2026-11-26, the producer: apply them at once, but
 // only corrections, never the experimental, exploratory combinations): knowledge/rules.json, for one style or every one
@@ -104,7 +109,7 @@ export const withoutRejected = (template: Template, rules: ReadonlyArray<Rule>,
 
 // A part of the template made on a new track: the edit, its old part (null: a new part), and the level it ends at.
 // keep: no new track (code null): the old part itself glides to the tone and level.
-export type Move = { role: TemplateRole, old: Track | null, name: string, code: string | null, says: string, level_db: number, handover: boolean,
+export type Move = { role: TemplateRole | "layer", old: Track | null, name: string, code: string | null, says: string, level_db: number, handover: boolean,
     keep?: boolean, tone?: { low_cut: number, high_cut: number },
     // a kept part's instrument settings to glide to (field paths), and the Revamp already on it to tone (its strip's)
     settings?: Array<{ param: string, value: number }>, revamp?: string }
@@ -186,6 +191,30 @@ export const roots = (hits: ReadonlyArray<Hit>, loopBeats: number, beatsPerBar: 
     return line
 }
 
+// The harmony's tones one at a time, rising through the range, on the bar's steps marked x (16 a bar): at each step the
+// chord sounding then (else the last one), its pitch classes laid out upward from the range's bottom.
+export const arpeggio = (hits: ReadonlyArray<Hit>, loopBeats: number, beatsPerBar: number, [low, high]: [number, number], pattern: string): Hit[] => {
+    const steps = [...pattern].map((mark, index) => mark === "x" ? index : -1).filter(index => index >= 0)
+    const step = beatsPerBar / pattern.length
+    const out: Hit[] = []
+    let chord: number[] = [], turn = 0
+    for (let bar = 0; bar * beatsPerBar < loopBeats; bar++) {
+        for (const index of steps) {
+            const beat = bar * beatsPerBar + index * step
+            if (beat >= loopBeats) {break}
+            const classes = [...new Set(hits.filter(([start, , beats]) => start <= beat && start + beats > beat).map(([, pitch]) => pitch % 12))]
+            if (classes.length > 0) {
+                const tones = classes.map(pc => low + ((pc - low) % 12 + 12) % 12).sort((a, b) => a - b)
+                chord = [...tones, ...tones.map(tone => tone + 12)].filter(tone => tone <= high)
+            }
+            if (chord.length === 0) {continue}
+            out.push([Number(beat.toFixed(4)), chord[turn % chord.length], Number((step * 1.8).toFixed(4)), 0.5])
+            turn++
+        }
+    }
+    return out
+}
+
 // A part's notes as it plays now: the hits of its playing region and the region's loop length in beats.
 const partNotes = (track: Track, snapshot: Snapshot): { hits: Hit[], beats: number } | null => {
     const bpb = snapshot.timeline.signature[0]
@@ -203,15 +232,16 @@ const levelOf = (knowledge: Knowledge, spec: PartSpec): number => {
 }
 
 // The moves a template makes on the project as it is (a full snapshot, with notes), and what it leaves alone.
-export const restyleMoves = (template: Template, snapshot: Snapshot, knowledge: Knowledge, catalog: Catalog, fading: boolean)
-    : { moves: Move[], left: string[] } | string => {
+export const restyleMoves = (template: Template, snapshot: Snapshot, knowledge: Knowledge, catalog: Catalog, fading: boolean,
+                             leaveOut: ReadonlyArray<string> = []): { moves: Move[], left: string[] } | string => {
     const bpb = snapshot.timeline.signature[0]
     const moves: Move[] = [], left: string[] = []
     // hits: pitched notes, or for a kit [beat, role, beats, velocity] with the role in the pitch's place.
-    const made = (role: TemplateRole, old: Track | null, notes: { hits: Array<[number, number, number, number]> | Array<[number, string, number, number]>, beats: number }): string | null => {
-        const spec = template.parts[role]!
+    const made = (role: TemplateRole | "layer", old: Track | null, notes: { hits: Array<[number, number, number, number]> | Array<[number, string, number, number]>, beats: number },
+                  layer?: Layer): string | null => {
+        const spec: PartSpec = layer ?? template.parts[role as TemplateRole]!
         // Named after its sound, so a later restyle (and soundFit) knows what it plays: "Fretless Bass", "Lofi 808".
-        const base = partName(spec, template.style)!
+        const base = layer?.name ?? partName(spec, template.style)!
         const taken = snapshot.tracks.filter(other => named(other, base)).length + moves.filter(move => move.name.startsWith(base)).length
         const name = taken === 0 ? base : `${base} ${taken + 1}`
         const level = levelOf(knowledge, spec)
@@ -227,7 +257,7 @@ export const restyleMoves = (template: Template, snapshot: Snapshot, knowledge: 
                 notes: {hits: notes.hits.map(([beat, role, , velocity]) => [beat, role, velocity]), beats: notes.beats}}, snapshot)
             : knowledge.soundfont({sound: spec.sound, name, start_db: handover ? level : -60, ...tone,
                 notes: {notes: notes.hits, loop_bars: Math.max(1, Math.ceil(notes.beats / bpb))}}, snapshot)
-        if (typeof plan === "string") {return `${role}: ${plan}`}
+        if (typeof plan === "string") {return `${layer?.name ?? role}: ${plan}`}
         moves.push({role, old, name, code: plan.code, says: plan.says, level_db: level, handover})
         return null
     }
@@ -248,8 +278,10 @@ export const restyleMoves = (template: Template, snapshot: Snapshot, knowledge: 
     }
     const playingParts = snapshot.tracks.filter(track => track.kind === "notes" && !track.mix.mute)
     const covered = new Set<TemplateRole>()
-    let harmony: { hits: Hit[], beats: number } | null = null
+    let harmony: { hits: Hit[], beats: number } | null = null, rootLine: { hits: Hit[], beats: number } | null = null
     for (const track of playingParts) {
+        // The style's own layer (below), not a part to restyle.
+        if ((template.layers ?? []).some(layer => named(track, layer.name))) {continue}
         const role = roleFor(track, template)
         const spec = role === null ? undefined : template.parts[role]
         if (role === null || spec === undefined) {left.push(`${track.ref} ${track.name}: ${role ?? roleOf(track)} isn't in the ${template.style} template`); continue}
@@ -301,7 +333,8 @@ export const restyleMoves = (template: Template, snapshot: Snapshot, knowledge: 
             // The bass under it from its roots (a voiced chord's lowest note isn't its root: voice leading inverts it).
             const parsed = parseProgression({progression: chords.add[key.mode], key: `${key.tonic} ${key.mode}`, voicing: "close", register: "low", rhythm: "hold"})
             let beat = 0
-            harmony = typeof parsed === "string" ? written : {beats: written.beats, hits: parsed.map((chord): Hit => {
+            harmony = written
+            rootLine = typeof parsed === "string" ? null : {beats: written.beats, hits: parsed.map((chord): Hit => {
                 const hit: Hit = [beat, 36 + (chord.bass ?? chord.root) % 12, chord.beats, 0.7]
                 beat += chord.beats
                 return hit
@@ -320,12 +353,24 @@ export const restyleMoves = (template: Template, snapshot: Snapshot, knowledge: 
     }
     const bass = template.parts.bass
     if (!covered.has("bass") && bass !== undefined && bass.keep !== true) {
-        if (harmony === null) {
+        const under = rootLine ?? harmony
+        if (under === null) {
             left.push("bass: no harmony to write it from")
         } else {
-            const problem = made("bass", null, {hits: roots(harmony.hits, harmony.beats, bpb, bass.range ?? [33, 57]), beats: harmony.beats})
+            const problem = made("bass", null, {hits: roots(under.hits, under.beats, bpb, bass.range ?? [33, 57]), beats: under.beats})
             if (problem !== null) {return problem}
         }
+    }
+    // The style's layers, each once (one named for it already there is kept), unless left out.
+    for (const layer of template.layers ?? []) {
+        if (leaveOut.some(out => layer.name.toLowerCase().includes(out.toLowerCase()) || layer.kind === out.toLowerCase())) {left.push(`${layer.name}: left out`); continue}
+        if (snapshot.tracks.some(track => named(track, layer.name))) {left.push(`${layer.name}: already there`); continue}
+        if (harmony === null) {left.push(`${layer.name}: no harmony to write it from`); continue}
+        const range = layer.range ?? [55, 79]
+        let hits = layer.kind === "pad" ? held(intoRange(harmony.hits, range), harmony.beats) : arpeggio(harmony.hits, harmony.beats, bpb, range, layer.pattern ?? "x.x.x.x.x.x.x.x.")
+        if (layer.velocity !== undefined) {hits = hits.map(([beat, pitch, beats]): Hit => [beat, pitch, beats, layer.velocity!])}
+        const problem = made("layer", null, {hits, beats: harmony.beats}, layer)
+        if (problem !== null) {return problem}
     }
     return {moves, left}
 }
@@ -337,6 +382,7 @@ export const templateText = (template: Template, rules: ReadonlyArray<Rule>): st
         const spec = template.parts[role]
         return spec === undefined ? [] : [`${role}: ${spec.keep ? "the song's own part, kept" : spec.synth !== undefined ? `${spec.synth.name} (${spec.synth.device}: ${Object.entries(spec.synth.settings).map(([path, value]) => `${path} ${value}`).join(", ")}; a part already on ${spec.synth.device} is kept and set so)` : spec.kit !== undefined ? `${spec.kit.name} (${spec.kit.pads.map(pad => pad.sample).join(", ")})` : spec.sound}${spec.tone ? `, low cut ${spec.tone.low_cut} Hz, high cut ${spec.tone.high_cut} Hz` : ""}${spec.groove ? `, groove ${spec.groove}` : ""}${spec.range ? `, notes ${spec.range[0]}–${spec.range[1]}` : ""}${spec.rhythm === "hold" ? ", chords held" : ""}`]
     }),
+    ...(template.layers ?? []).map(layer => `layer ${layer.name}: ${layer.sound ?? layer.synth?.name}, ${layer.kind === "pad" ? "the chords held" : `the chords' tones rising on ${layer.pattern}`}, notes ${(layer.range ?? [55, 79]).join("–")}`),
     `master: ${template.master}`,
     ...rules.map(rule => `the producer's rule: ${ruleLine(rule)}`)
 ].join("\n")

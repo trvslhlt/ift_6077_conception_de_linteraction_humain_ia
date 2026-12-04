@@ -75,5 +75,30 @@
       "level_db": -14
     }
   },
+  "layers": [
+    {
+      "name": "Afrobeats Strings",
+      "kind": "pad",
+      "sound": "GeneralUser GS/Synth Strings 1",
+      "range": [
+        55,
+        79
+      ],
+      "velocity": 0.4,
+      "level_db": -22
+    },
+    {
+      "name": "Afrobeats Kalimba",
+      "kind": "arp",
+      "sound": "GeneralUser GS/Kalimba",
+      "pattern": "x..x..x...x..x..",
+      "range": [
+        64,
+        86
+      ],
+      "velocity": 0.45,
+      "level_db": -22
+    }
+  ],
   "master": "clean, warm and punchy: crisp percussion, a tight low end, no distortion and no lofi roll-off"
 }

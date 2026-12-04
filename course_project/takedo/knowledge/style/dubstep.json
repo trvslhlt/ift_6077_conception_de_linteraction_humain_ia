@@ -83,5 +83,30 @@
       "level_db": -15
     }
   },
+  "layers": [
+    {
+      "name": "Dubstep Pad",
+      "kind": "pad",
+      "sound": "openDAW/Ice.Galaxy",
+      "range": [
+        55,
+        79
+      ],
+      "velocity": 0.4,
+      "level_db": -22
+    },
+    {
+      "name": "Dubstep Arp",
+      "kind": "arp",
+      "sound": "openDAW/Zelda",
+      "pattern": "x.x.x.x.x.x.x.x.",
+      "range": [
+        64,
+        86
+      ],
+      "velocity": 0.45,
+      "level_db": -24
+    }
+  ],
   "master": "sub-heavy and dark with room to breathe: a mono sub under 60 Hz, dry drums against long dub-style reverb and delay on the rest, no lofi roll-off"
 }
