@@ -141,6 +141,7 @@ export class Adapter implements Terminable {
     #lastPosition = 0
     readonly #ramping = new Map<string, string>()               // parameter address → the request ramping it now
     readonly #landedAt = new Map<string, number>()              // a control (its tN ref) → the latest-sent set or ramp landed on it, by #order
+    readonly #landsOn = new Map<string, ppqn>()                 // a request writing a lane → the position it lands on (#land, #writeFrom)
     readonly #order = new Map<string, number>()                 // a request not yet final → its place in the order sent
     #sent = 0                                                   // requests received, numbered in order (#order)
     #touched: Map<string, { address: Address, previous: unknown }> | null = null   // what a running script changed, first value
@@ -629,7 +630,7 @@ export class Adapter implements Terminable {
         }
         // A parked part coming back is switched on now, ahead of its unmute landing, so it plays from that bar line.
         if (/\.mix\.mute$/.test(param.ref) && to < 0.5) {this.#unparkTrack(param.ref)}
-        if (!(await this.#land(request))) {return}
+        if (!(await this.#land(request, this.#onTimeline() && parameter.optTracks().nonEmpty()))) {return}
         if (held()) {return this.#status(request, {state: "dropped", reason: "held"})}
         // No jumps (2026-11-25, the producer: every change that can be gradual is, short, not slow): a continuous value
         // glides at least a sixteenth; a switch or a stepped choice is a step.
@@ -826,7 +827,7 @@ export class Adapter implements Terminable {
     async #removeEffect(request: Apply, plan: RemoveEffectPlan): Promise<void> {
         const effect = this.#units().flatMap(unit => this.#effects(unit)).find(effect => effect.ref === this.#named(plan.ref))
         if (effect === undefined) {return this.#status(request, {state: "failed", reason: "unknown_ref", detail: plan.ref})}
-        if (!(await this.#land(request))) {return}
+        if (!(await this.#land(request, this.#onTimeline() && this.#amountOf(effect.adapter.box) !== null))) {return}
         // In compose, deleted (the producer, 2026-12-03: "in compose mode it should be able to delete elements").
         if (this.#composing()) {
             const label = effect.label
@@ -843,7 +844,7 @@ export class Adapter implements Terminable {
             const silent = numeric(amount.valueMapping.y(0))
             if (this.#onTimeline()) {
                 // In its lane: down over a beat, then back to its setting at the same point, as it's switched off there.
-                const at = this.#nextWritable()
+                const at = this.#writeFrom(request)
                 const end = at + EffectFadeBeats * PPQN.Quarter
                 this.#writeLane(request, amount, at, end - at, kept, silent, true, kept)
                 while (this.#onTimeline() && engine.position.getValue() < end) {await this.#clock.tick()}
@@ -1242,10 +1243,10 @@ export class Adapter implements Terminable {
         const low = ranged(Math.min(plan.low, plan.high)), high = ranged(Math.max(plan.low, plan.high))
         const held = (): boolean => this.#held.has(parameter.address.toString())
         if (held()) {return this.#status(request, {state: "dropped", reason: "held"})}
-        if (!(await this.#land(request))) {return}
+        if (!(await this.#land(request, this.#onTimeline()))) {return}
         if (held()) {return this.#status(request, {state: "dropped", reason: "held"})}
         const {timelineBox, editing} = this.#project
-        const at = this.#nextWritable()
+        const at = this.#writeFrom(request)
         const {loopArea} = timelineBox
         const looped = loopArea.enabled.getValue()
         const [start, end] = looped ? [loopArea.from.getValue(), loopArea.to.getValue()]
@@ -1372,7 +1373,7 @@ export class Adapter implements Terminable {
         const {parameter} = param
         const {engine} = this.#project
         const key = parameter.address.toString()
-        const at = this.#nextWritable()
+        const at = this.#writeFrom(request)
         const duration = beats > 0 ? beats * PPQN.Quarter : PPQN.SemiQuaver
         const from = numeric(this.valueAt(parameter, at))
         if (parameter.optTracks().isEmpty()) {return this.#status(request, {state: "failed", reason: "not_allowed", detail: `${param.label} can't have an automation lane`})}
@@ -1610,6 +1611,7 @@ export class Adapter implements Terminable {
         if (/^(t\d+|master)(\.|$)/.test(ref) || request.when.at !== "bar" || !engine.isPlaying.getValue()) {return null}
         const landing = this.#landing(request)
         if ("error" in landing) {return null}
+        this.#status(request, {state: "scheduled", landsAt: `${this.#pos(landing.at)} (once ${ref} is made)`})
         let last = engine.position.getValue()
         const limit = (landing.after ?? Math.max(0, landing.at - last)) + 2 * this.#bar()
         let played = 0
@@ -1625,7 +1627,10 @@ export class Adapter implements Terminable {
     }
 
     // Reports scheduled and waits for the landing; false (after reporting failed) if it can't land.
-    async #land(request: Apply): Promise<boolean> {
+    // lane: the request writes an automation lane (a loop-off jam), which must be written ahead of the playhead to play.
+    // It wakes a lead and a sixteenth early and keeps where it lands (#writeFrom), so its region starts on the bar line
+    // itself, not on the first sixteenth writable after it (2026-12-04, review: lanes started a sixteenth late).
+    async #land(request: Apply, lane = false): Promise<boolean> {
         const {engine} = this.#project
         // Taken back by an agent before it landed (BackendToPage "cancel"): dropped, and said so.
         const cancelled = (): boolean => {
@@ -1659,17 +1664,19 @@ export class Adapter implements Terminable {
         const bars = landing.after === undefined ? 0 : Math.round(landing.after / this.#bar())
         this.#status(request, {state: "scheduled",
             landsAt: `${this.#pos(landing.at)}${bars > 0 ? ` (after ${bars} bars of playing)` : ""}`})
+        const early = lane ? PPQN.secondsToPulses(LeadMs / 1000, engine.bpm.getValue()) + PPQN.SemiQuaver : 0
         let last = engine.position.getValue()
         if (landing.after !== undefined) {
             // Played time, counting each pass of the loop.
             let played = 0
-            while (engine.isPlaying.getValue() && played < landing.after) {
+            while (engine.isPlaying.getValue() && played < landing.after - early) {
                 await this.#clock.tick()
                 if (cancelled() || superseded()) {return false}
                 const position = engine.position.getValue()
                 played += this.#advance(last, position)
                 last = position
             }
+            if (lane) {this.#landsOn.set(request.id, engine.position.getValue() + Math.max(0, landing.after - played))}
             return true
         }
         // Armed once the playhead is before the landing, or has jumped back (the loop wrapped): in a loop, a landing
@@ -1679,11 +1686,19 @@ export class Adapter implements Terminable {
             if (cancelled() || superseded()) {return false}
             const position = engine.position.getValue()
             if (position < landing.at || position < last) {armed = true}
-            if (armed && position >= landing.at) {break}
+            if (armed && position >= landing.at - early) {break}
             last = position
             await this.#clock.tick()
         }
+        if (lane) {this.#landsOn.set(request.id, landing.at)}
         return true
+    }
+
+    // Where a lane write starts: where its request landed (#land), unless that can no longer be written.
+    #writeFrom(request: Apply): ppqn {
+        const landed = this.#landsOn.get(request.id)
+        this.#landsOn.delete(request.id)
+        return Math.max(this.#nextWritable(), landed ?? 0)
     }
 
     // The first sixteenth at least LeadMs ahead of the playhead: the earliest a lane point can be written and still play.
@@ -1744,6 +1759,7 @@ export class Adapter implements Terminable {
         if (status.state === "applied" || status.state === "dropped" || status.state === "failed") {
             this.#order.delete(request.id)
             this.#cancelled.delete(request.id)   // a cancel that came too late for it is done with too
+            this.#landsOn.delete(request.id)
         }
         this.#connection.send({type: "status", status: full})
         if (status.state === "applied") {this.#parkAfter(request, status)}

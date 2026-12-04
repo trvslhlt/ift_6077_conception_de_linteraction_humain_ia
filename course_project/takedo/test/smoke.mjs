@@ -486,6 +486,18 @@ try {
             && Math.abs(lanes.after.volume + 20) < 0.1 && Math.abs(lanes.before.volume - lanes.fields.volume) < 0.1
             && lanes.snapshot.mix.mute === true && lanes.snapshot.lanes.length === 2,
         JSON.stringify({parked: parked.state, parkedDetail: parked.detail, faded: laneFade.state, fadedDetail: laneFade.detail, ...lanes}))
+    // A lane write for a bar starts on that bar line, not a sixteenth after it (the page wakes early to write it ahead).
+    const barRamp = await apply({op: "ramp", ref: `${pastTrack}.mix.pan`, to: 0.5, beats: 4}, {at: "next", unit: "bar"})
+    const panLane = await page.evaluate(() => {
+        const {project} = window.takedo.service.projectProfileService.getValue().unwrap()
+        const unit = project.rootBoxAdapter.audioUnits.adapters().find(unit => unit.label === "Past")
+        const [n, d] = window.takedo.adapter.snapshot().timeline.signature
+        return {starts: unit.namedParameter.panning.track.mapOr(track => track.regions.collection.asArray().map(region => region.position), []),
+            bar: 3840 * n / d}
+    })
+    check("loop off: a ramp for the next bar is written into its lane from that bar line",
+        barRamp.state === "applied" && panLane.starts.length === 1 && panLane.starts[0] % panLane.bar === 0,
+        JSON.stringify({state: barRamp.state, detail: barRamp.detail, ...panLane}))
     // A level glides by its power (2026-12-04, the producer: "i don't want to fade to silence when changes are being
     // made"): halfway, the power halfway between the two levels, not the dB halfway (a crossfade's 20 dB hole).
     const powerHalf = 10 * Math.log10((10 ** (lanes.before.volume / 10) + 10 ** (-20 / 10)) / 2)
