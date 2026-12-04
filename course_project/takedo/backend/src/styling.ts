@@ -74,24 +74,39 @@ export class Styling {
         const made = restyleMoves(template, snapshot, this.#host.knowledge, this.#host.catalog, overBars > 0, leaveOut)
         if (typeof made === "string") {return `Not done: ${made}`}
         const beats = Math.max(0, overBars) * snapshot.timeline.signature[0]
-        void Promise.all(made.moves.map(move => this.#move(direction, move, beats)))
+        // In Perform the tempo glides (the conductor's piece); in Compose it's set at once by code, no automation written
+        // (2026-12-04, the producer: "there was no reason to add automation on the tempo"). First, since every script
+        // claims project.script: set while the parts are being made, it was refused.
+        const [low, high] = template.tempo, bpm = snapshot.timeline.bpm
+        const tempo = bpm < low ? low : bpm > high ? high : null
+        const glide = tempo !== null && this.#c.mode === "perform"
+        const set = tempo !== null && !glide ? this.#tempo(direction, tempo) : Promise.resolve()
+        void set.then(() => Promise.all(made.moves.map(move => this.#move(direction, move, beats))))
             .then(results => this.#host.log.write("board", {event: "restyle", style, direction: direction.id, results}))
             .then(() => this.#styleControls(direction, snapshot, made.moves))
             .catch(error => this.#host.log.write("error", {where: "style_controls", error: String(error)}))
-        const [low, high] = template.tempo, bpm = snapshot.timeline.bpm
-        const tempo = bpm < low ? low : bpm > high ? high : null
         if (made.moves.length === 0 && tempo === null) {
             return `Everything is the ${style} template already: ${made.left.join("; ")}. Nothing assigned.\nThe template:\n${templateText(template, rules)}`
         }
         const pieces: Piece[] = [
-            ...(tempo === null ? [] : [{kind: "tempo" as const, member: "conductor" as const, tracks: [], goal: `The tempo glides from ${Math.round(bpm)} to ${tempo} BPM.`,
+            ...(!glide ? [] : [{kind: "tempo" as const, member: "conductor" as const, tracks: [], goal: `The tempo glides from ${Math.round(bpm)} to ${tempo} BPM.`,
                 from_bar: 0, to_bar: overBars, steps: overBars > 0 ? 4 : 1, keep: ""}])
         ]
         const assigned = pieces.map(piece => this.#c.assign(direction, anchor, piece))
         const mix = this.styleMix(direction, style)
         return [`The ${style} template, by code: ${made.moves.map(move => `${move.old === null ? "new" : `${move.old.ref} ${move.old.name} →`} ${move.says}`).join("; ") || "no part to change"}.`,
             ...(made.left.length > 0 ? [`Left as they are: ${made.left.join("; ")}.`] : []),
-            ...assigned, mix, `The template:\n${templateText(template, rules)}`].filter(line => line !== "").join("\n")
+            ...(tempo !== null && !glide ? [`The tempo set to ${tempo} BPM at once.`] : []), ...assigned, mix, `The template:\n${templateText(template, rules)}`].filter(line => line !== "").join("\n")
+    }
+
+    // The template's tempo set at once, as the conductor's (a script: openDAW's setBpm, the value, no tempo lane).
+    async #tempo(direction: Direction, bpm: number): Promise<void> {
+        const code = this.#host.knowledge?.script("tempo", {bpm}) ?? null
+        if (code === null) {return}
+        const result = await performStep(this.#c, "agent:conductor", {plan: {op: "script", code, description: `tempo → ${bpm} BPM`}, when: {at: "asap"},
+            says: `Tempo → ${bpm} BPM`, decided: {by: "code"}, activity: {direction: direction.id}}, "the style template's tempo")
+            .catch(error => `Tempo: not done, ${String(error)}`)
+        if (notDone(result)) {this.#host.log.write("error", {where: "style_tempo", error: result})}
     }
 
     // Each part's strip (strips.ts), added by code as the mix engineer's, one track at a time: what was added.

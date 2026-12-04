@@ -1,0 +1,9 @@
+{
+  "//": "A style in Compose (2026-12-04, session 2826ccf5: \"create a song in the lofi style\" wrote a tempo glide as automation; the producer: \"there was no reason to add automation on the tempo. it should have directly changed the value\"). The tempo should be set at once, no tempo lane; the template's whole set (drums, bass, Rhodes, lead, pad, kalimba) in, with its effects.",
+  "project": "01_good_base.odb",
+  "mode": "compose",
+  "messages": [
+    {"text": "make this lofi"},
+    {"wait_ms": 40000}
+  ]
+}
