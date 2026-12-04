@@ -6,7 +6,7 @@ import type {Catalog} from "./catalog.ts"
 import {chordHits, parseProgression} from "./compose.ts"
 import {type Hit, hitOf} from "./generate.ts"
 import {expandPattern, type Knowledge} from "./knowledge.ts"
-import {effectsText, roleOf, type Space, type StyleEffects} from "./mixProfiles.ts"
+import {effectsText, type Role, roleOf, type Space, type StyleEffects} from "./mixProfiles.ts"
 import {playing} from "./blend.ts"
 import {soundOf} from "./soundFit.ts"
 
@@ -173,6 +173,20 @@ export const roleFor = (track: Track, template: Template): TemplateRole | null =
     // its name, was held as a Rhodes pad and every layer built from it).
     if (role === "chords" && !stacked(track)) {return "lead"}
     return role === "drums" ? "drums" : role === "bass" ? "bass" : role === "chords" || role === "pad" ? "chords" : role === "lead" ? "lead" : null
+}
+
+// A part's role for the style's space and effects: the template's own parts and layers by name, as it made them (a held
+// chord wall low in the range read as a bass by its notes, 2026-12-04: shoegaze's fuzz guitar got the bass's compressor
+// and none of its fuzz or reverb; an arpeggio layer read as the lead got the lead's echo); anything else read from the part.
+export const templateRoles = (template: Template) => (track: Track): Role => {
+    const part = TemplateRoles.find(role => {
+        const spec = template.parts[role]
+        return spec !== undefined && named(track, partName(spec, template.style))
+    })
+    if (part !== undefined) {return part}
+    const layer = (template.layers ?? []).find(candidate => named(track, candidate.name))
+    if (layer !== undefined) {return layer.kind === "pad" ? "pad" : "other"}
+    return roleOf(track)
 }
 
 // Notes moved by octaves into a range: a chord (notes starting together) as a whole, so its shape stays.

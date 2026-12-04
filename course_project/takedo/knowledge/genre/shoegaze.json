@@ -1,0 +1,52 @@
+{
+  "key": "genre/shoegaze",
+  "kind": "genre",
+  "style": "shoegaze",
+  "summary": "Shoegaze (My Bloody Valentine, Slowdive, Ride): 90-130 BPM, a wall of fuzzed, pitch-warped guitar chords drowned in reverb, a soft buried voice, a roomy kit set back, a picked bass on the roots; knowledge/style/shoegaze.json is its template",
+  "tags": [
+    "shoegaze",
+    "dream pop",
+    "nugaze",
+    "wall of sound",
+    "noise pop",
+    "my bloody valentine",
+    "slowdive",
+    "glide guitar",
+    "reverb"
+  ],
+  "devices": [
+    "Playfield",
+    "Waveshaper",
+    "DattorroReverb",
+    "Delay"
+  ],
+  "links": [
+    "pattern/gmd-rock-indie-beat-1",
+    "genre/indie",
+    "genre/rock",
+    "genre/ambient",
+    "sound/guitar-overdrive",
+    "sound/guitar-clean",
+    "sound/choir-oohs"
+  ],
+  "checked": {
+    "how": "written",
+    "by": "claude (shoegaze recipe, the producer's request)",
+    "date": "2026-12-04",
+    "opendaw": "652e6ca"
+  },
+  "tempo": [
+    90,
+    130
+  ],
+  "body": [
+    "Tempo 90-130 BPM; the feel is slow and floating even when the drums drive.",
+    "Guitars: the centre of the sound. Distorted or fuzzed chords held as a wall, several layers, with a pitch warble (Kevin Shields' 'glide guitar': the tremolo arm bent as he strums) and long reverb, often reverse reverb. Simple chords (I bVII IV, major with open strings), the texture matters more than the changes.",
+    "Vocals: soft, breathy, buried in the mix as one more texture; words barely heard.",
+    "Drums: a live rock or indie beat, roomy and set back; the cymbals soft so they wash rather than cut.",
+    "Bass: picked, on the roots, steady; it anchors the wash and stays out of the reverb.",
+    "Effects are the style: huge reverb (long decay, pre-delay) on everything but the bass, delay on voice and guitars, fuzz and chorus/vibrato on the guitars; the master warm and loud with a soft top, never harsh.",
+    "Dream pop is its gentler cousin (cleaner guitars, the voice more forward); nugaze adds programmed drums and synths.",
+    "For a whole style change the Team Lead's restyle uses knowledge/style/shoegaze.json."
+  ]
+}

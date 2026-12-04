@@ -1,0 +1,16 @@
+{
+  "//": "Boom bap's lead is a piano (the producer, 2026-12-04), brighter than the chords' Grand Piano. The template restyles a melody the song has (it writes none), so the good base's bass line is moved up two octaves and named Melody: the lead should come out on the Bright Grand Piano, with chords fitted to it and the kit and bass under it.",
+  "project": "01_good_base.odb",
+  "mode": "perform",
+  "messages": [
+    {
+      "setup": "const unit = ref(\"t2\")\nunit.inputAdapter.unwrap().labelField.setValue(\"Melody\")\nlet moved = 0\nfor (const track of unit.tracks.collection.adapters()) for (const region of track.regions.collection.asArray()) for (const event of region.optCollection.unwrap().events.asArray()) {event.box.pitch.setValue(event.pitch + 24); moved++}\nreturn moved"
+    },
+    {
+      "text": "turn this into a 90s boom bap beat over 4 bars"
+    },
+    {
+      "wait_ms": 30000
+    }
+  ]
+}

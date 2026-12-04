@@ -1,0 +1,239 @@
+{
+  "style": "shoegaze",
+  "about": "shoegaze (My Bloody Valentine, Slowdive, Ride): a roomy live kit on a straight rock beat set back in the wash, a picked bass on the roots, a wall of fuzzed guitar chords held and warped (the 'glide guitar' pitch wobble), a soft airy voice buried in the mix, a glassy pad and a clean guitar arpeggio under it all; 90-130 BPM, loud but soft-edged, everything drowned in long reverb",
+  "tempo": [
+    90,
+    130
+  ],
+  "parts": {
+    "drums": {
+      "sound": "GeneralUser GS/Room Kit",
+      "groove": "pattern/gmd-rock-indie-beat-1",
+      "tone": {
+        "low_cut": 40,
+        "high_cut": 9000
+      },
+      "level_db": -10
+    },
+    "bass": {
+      "sound": "GeneralUser GS/Pick Bass",
+      "range": [
+        28,
+        48
+      ],
+      "level_db": -11
+    },
+    "chords": {
+      "sound": "GeneralUser GS/Distortion Guitar",
+      "range": [
+        45,
+        69
+      ],
+      "rhythm": "hold",
+      "velocity": 0.7,
+      "level_db": -12,
+      "add": {
+        "major": "I:4 bVII:4 IV:4 I:4",
+        "minor": "i:4 VI:4 III:4 VII:4"
+      }
+    },
+    "lead": {
+      "sound": "GeneralUser GS/Voice Oohs",
+      "range": [
+        60,
+        79
+      ],
+      "velocity": 0.5,
+      "level_db": -17
+    }
+  },
+  "layers": [
+    {
+      "name": "Shoegaze Halo",
+      "kind": "pad",
+      "sound": "GeneralUser GS/Halo Pad",
+      "range": [
+        55,
+        79
+      ],
+      "velocity": 0.4,
+      "level_db": -18
+    },
+    {
+      "name": "Shoegaze Glide",
+      "kind": "arp",
+      "sound": "GeneralUser GS/Clean Guitar",
+      "pattern": "x..x..x.x..x..x.",
+      "range": [
+        60,
+        84
+      ],
+      "velocity": 0.45,
+      "level_db": -20
+    }
+  ],
+  "master": "a wall of sound: every part washed in long reverb, the guitars fuzzed and warped, the voice buried; warm, full low mids, a soft rolled-off top, loud but never harsh",
+  "space": {
+    "summary": "a huge long reverb on everything but the bass, quarter-note echoes on the voice and guitars, the guitar wall wide",
+    "reverb": {
+      "decay": 0.92,
+      "damping": 0.35,
+      "preDelay": 30
+    },
+    "delay": {
+      "time": "1/4",
+      "feedback": 0.5,
+      "filter": 0
+    },
+    "roles": {
+      "drums": {
+        "pan": 0,
+        "reverb": -12,
+        "delay": -60
+      },
+      "perc": {
+        "pan": 0.3,
+        "reverb": -12,
+        "delay": -60
+      },
+      "bass": {
+        "pan": 0,
+        "reverb": -30,
+        "delay": -60
+      },
+      "chords": {
+        "pan": -0.35,
+        "reverb": -6,
+        "delay": -18
+      },
+      "pad": {
+        "pan": 0.35,
+        "reverb": -6,
+        "delay": -20
+      },
+      "lead": {
+        "pan": 0.1,
+        "reverb": -6,
+        "delay": -12
+      },
+      "other": {
+        "pan": 0,
+        "reverb": -10,
+        "delay": -30
+      }
+    }
+  },
+  "effects": {
+    "drums": [
+      {
+        "device": "Revamp",
+        "says": "soft cymbals",
+        "settings": {
+          "highShelf/enabled": 1,
+          "highShelf/frequency": 7000,
+          "highShelf/gain": -4
+        }
+      }
+    ],
+    "bass": [
+      {
+        "device": "Compressor",
+        "says": "steady bass",
+        "settings": {
+          "threshold": -14,
+          "ratio": 3,
+          "attack": 10,
+          "release": 120,
+          "automakeup": 1
+        }
+      }
+    ],
+    "chords": [
+      {
+        "device": "Waveshaper",
+        "says": "fuzz wall",
+        "settings": {
+          "inputGain": 18,
+          "outputGain": -10,
+          "mix": 0.8
+        }
+      },
+      {
+        "device": "Delay",
+        "says": "glide warble",
+        "settings": {
+          "delayMusical": "Off",
+          "preSyncTimeLeft": "Off",
+          "delayMillis": 15,
+          "feedback": 0,
+          "lfoSpeed": 0.5,
+          "lfoDepth": 6,
+          "wet": -4,
+          "dry": 0
+        }
+      },
+      {
+        "device": "DattorroReverb",
+        "says": "drowned in reverb",
+        "settings": {
+          "decay": 0.9,
+          "damping": 0.3,
+          "preDelay": 20,
+          "wet": -8,
+          "dry": 0
+        }
+      }
+    ],
+    "pad": [
+      {
+        "device": "DattorroReverb",
+        "says": "endless wash",
+        "settings": {
+          "decay": 0.95,
+          "damping": 0.4,
+          "preDelay": 30,
+          "wet": -6,
+          "dry": 0
+        }
+      }
+    ],
+    "lead": [
+      {
+        "device": "DattorroReverb",
+        "says": "buried voice",
+        "settings": {
+          "decay": 0.95,
+          "damping": 0.4,
+          "preDelay": 40,
+          "wet": -4,
+          "dry": -6
+        }
+      }
+    ],
+    "master": [
+      {
+        "device": "Revamp",
+        "says": "warm, soft top",
+        "settings": {
+          "lowShelf/enabled": 1,
+          "lowShelf/frequency": 200,
+          "lowShelf/gain": 1,
+          "highShelf/enabled": 1,
+          "highShelf/frequency": 9000,
+          "highShelf/gain": -2
+        }
+      },
+      {
+        "device": "Compressor",
+        "says": "wall glue",
+        "settings": {
+          "threshold": -14,
+          "ratio": 2.5,
+          "attack": 20,
+          "release": 150,
+          "automakeup": 1
+        }
+      }
+    ]
+  }
+}

@@ -4,11 +4,11 @@ import {tmpdir} from "node:os"
 import {join} from "node:path"
 import {describe, it} from "node:test"
 import {Genres, type Note, type Snapshot} from "../../shared/protocol.ts"
-import {DelayTimes, effectSteps, type Space} from "./mixProfiles.ts"
+import {DelayTimes, effectSteps, roleOf, type Space} from "./mixProfiles.ts"
 import {genresIn} from "./soundStyles.ts"
 import {type CatalogParameter, loadCatalog} from "./catalog.ts"
 import {loadKnowledge} from "./knowledge.ts"
-import {addRule, arpeggio, harmonize, held, intoRange, roleFor, stacked, learnPart, loadRules, loadTemplates, restyleMoves, rulesFor, TemplateRoles, withoutRejected} from "./restyle.ts"
+import {addRule, arpeggio, harmonize, held, intoRange, roleFor, stacked, learnPart, loadRules, loadTemplates, restyleMoves, rulesFor, templateRoles, TemplateRoles, withoutRejected} from "./restyle.ts"
 import {loadSamples} from "./samples.ts"
 
 // Style templates (restyle.ts) on the lofi scenario's starting project (01_good_base: a TR-808 loop and a Cubed acid line,
@@ -295,6 +295,25 @@ describe("a style's effects", () => {
         assert.ok(!effectSteps("house", house.effects, now, catalog, new Set(["Keys"])).some(step => step.plan.op === "ramp" && step.plan.ref === "t2.fx1.highPass/frequency"), "a part's own cut stays")
         const master = cleared.filter(step => step.plan.op === "add_effect" && step.plan.track === "master").map(step => step.plan.op === "add_effect" ? step.plan.device : "")
         assert.deepEqual(master, ["Revamp", "Compressor", "Maximizer"])
+    })
+    it("treat the parts the style made as the template's roles, not as their notes read (a low chord wall isn't a bass)", () => {
+        const shoegaze = templates.get("shoegaze")!
+        const track = (ref: string, name: string, notes: Note[]) => ({ref, name, kind: "notes" as const, instrument: "x", device: {key: "x", name: "x", enabled: true},
+            midiEffects: [], effects: [], mix: {volume: -6, pan: 0, mute: false, solo: false}, bars: {from: 1, to: 4}, lanes: [],
+            regions: [{ref: `r${ref}`, name, from: "1.1.1", to: "5.1.1", muted: false, loop: 4, kind: "notes" as const, notes}]})
+        // The wall: low held power chords, roots an octave apart, as roleOf reads a bass line.
+        const wall = track("t1", "Distortion Guitar 2", [[`1.1.1`, 40, 16, 0.7], [`2.1.1`, 38, 16, 0.7], [`3.1.1`, 43, 16, 0.7], [`4.1.1`, 40, 16, 0.7]])
+        const glide = track("t2", "Shoegaze Glide", [["1.1.1", 67, 1, 0.5], ["1.1.2", 71, 1, 0.5]])
+        const role = templateRoles(shoegaze)
+        assert.equal(roleOf(wall), "bass", "read by its notes alone it's a bass")
+        assert.equal(role(wall), "chords")
+        assert.equal(role(glide), "other")
+        const now: Snapshot = {at: {t: 0, pos: "1.1.1", seq: 0, revision: 0}, detail: "full", playing: true,
+            playback: {playing: true, pos: "2.1.1", bar: 2, loop: {on: true, from: "1.1.1", to: "5.1.1"}, position: 3840, played: 0},
+            timeline: {bpm: 110, signature: [4, 4], length: "5.1.1"}, tracks: [wall, glide], master: {volume: 0, effects: []}}
+        const added = effectSteps("shoegaze", shoegaze.effects, now, catalog, new Set(), role)
+            .filter(step => step.plan.op === "add_effect" && step.plan.track === "t1").map(step => step.plan.op === "add_effect" ? step.plan.device : "")
+        assert.deepEqual(added, ["Waveshaper", "Delay", "DattorroReverb"])
     })
 })
 

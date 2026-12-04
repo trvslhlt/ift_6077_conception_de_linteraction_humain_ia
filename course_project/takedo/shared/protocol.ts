@@ -119,9 +119,9 @@ export type SoundTuning = { level_db: number, octave: number, register: [number,
 // producer saves their own with a verdict; entries saved before these existed have none (the guess stands).
 // The styles are the style templates' (knowledge/style/*.json; restyle.test.ts checks they match).
 export type Genre = "lofi" | "boombap" | "jazz" | "trap" | "house" | "techno" | "dnb" | "synthwave" | "ambient" | "pop"
-    | "afrobeats" | "country" | "dubstep" | "edm" | "funk" | "indie" | "reggae" | "reggaeton" | "rnb" | "rock"
+    | "afrobeats" | "country" | "dubstep" | "edm" | "funk" | "indie" | "reggae" | "reggaeton" | "rnb" | "rock" | "shoegaze"
 export const Genres: Genre[] = ["lofi", "boombap", "jazz", "trap", "house", "techno", "dnb", "synthwave", "ambient", "pop",
-    "afrobeats", "country", "dubstep", "edm", "funk", "indie", "reggae", "reggaeton", "rnb", "rock"]
+    "afrobeats", "country", "dubstep", "edm", "funk", "indie", "reggae", "reggaeton", "rnb", "rock", "shoegaze"]
 export type Mood = "warm" | "mellow" | "bright" | "dark" | "dreamy" | "gritty" | "punchy" | "clean" | "vintage" | "cheesy"
 export const Moods: Mood[] = ["warm", "mellow", "bright", "dark", "dreamy", "gritty", "punchy", "clean", "vintage", "cheesy"]
 export type StyleGuess = { styles: Genre[], moods: Mood[] }

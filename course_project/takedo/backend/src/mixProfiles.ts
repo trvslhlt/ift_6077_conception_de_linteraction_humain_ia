@@ -58,10 +58,11 @@ const panText = (pan: number): string => pan === 0 ? "centre" : `${Math.round(Ma
 // and sends gliding over Glide beats; a return already there moves to the profile's character, one not yet there is made
 // with it. Two parts of one role are spread to either side of its place.
 export const Glide = 8
-export const styleSteps = (style: string, profile: Space, snapshot: Snapshot): { steps: Step[], says: string } => {
+// roleBy: a part's role as the style knows it (restyle.ts, templateRoles: the parts it made), else read from the part.
+export const styleSteps = (style: string, profile: Space, snapshot: Snapshot, roleBy: (track: Track) => Role = roleOf): { steps: Step[], says: string } => {
     const returned = returnSettings(profile)
     const parts = snapshot.tracks.filter(track => track.kind !== "bus" && !track.mix.mute)
-    const roles = new Map(parts.map(track => [track.ref, roleOf(track)]))
+    const roles = new Map(parts.map(track => [track.ref, roleBy(track)]))
     const seen = new Map<Role, number>()
     const settingsOf = (bus: Return): ReturnSettings => returned[bus]
     const returns = new Map((Object.keys(Returns) as Return[]).map(bus => [bus, snapshot.tracks.find(track => track.kind === "bus" && track.name === bus)]))
@@ -114,7 +115,7 @@ export const styleSteps = (style: string, profile: Space, snapshot: Snapshot): {
 // with them (the page fades it in through its wet or mix). own: the parts whose template gives their own tone (a high-
 // and low-pass): their EQ's cuts stay theirs, only its bands follow the role.
 export const effectSteps = (style: string, effects: StyleEffects, snapshot: Snapshot, catalog: Catalog,
-                            own: ReadonlySet<string> = new Set()): Step[] => {
+                            own: ReadonlySet<string> = new Set(), roleBy: (track: Track) => Role = roleOf): Step[] => {
     const when = {at: "next" as const, unit: "bar" as const}
     const steps: Step[] = []
     const chain = (ref: string, name: string, devices: ReadonlyArray<Device>, wanted: ReadonlyArray<StyleEffect>, cutsOwn: boolean) => {
@@ -144,7 +145,7 @@ export const effectSteps = (style: string, effects: StyleEffects, snapshot: Snap
         }
     }
     for (const track of snapshot.tracks.filter(track => track.kind !== "bus" && !track.mix.mute)) {
-        chain(track.ref, track.name, track.effects, effects[roleOf(track)] ?? [], own.has(track.name))
+        chain(track.ref, track.name, track.effects, effects[roleBy(track)] ?? [], own.has(track.name))
     }
     chain("master", "the master", snapshot.master.effects, effects.master ?? [], false)
     return steps
