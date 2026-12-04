@@ -12,7 +12,8 @@ const guess = (text: string): Guess => {
     return {styles: styles.trim().split(/\s+/).filter(word => word !== "") as Genre[], moods: (moods ?? "").trim().split(/\s+/).filter(word => word !== "") as Mood[]}
 }
 
-// The 128 General MIDI programs, in order: "styles | moods".
+// The 128 General MIDI programs, in order: "styles | moods". Program 89, "Warm Pad", is brassy (a MIDI horn, the producer
+// 2026-12-04), not a lofi bed; Bowed Glass (92) is the soft, dark lofi pad.
 const GeneralMidi: string[] = [
     "jazz lofi pop ambient | warm mellow clean", "pop | bright clean", "pop synthwave | bright vintage", "pop | bright cheesy",
     "lofi jazz boombap house pop | warm mellow vintage", "synthwave pop house | bright clean", " | bright vintage cheesy", "boombap pop | punchy vintage",
@@ -36,8 +37,8 @@ const GeneralMidi: string[] = [
     "ambient | dreamy", "lofi ambient | dreamy mellow", " | bright cheesy", "ambient | mellow",
     "synthwave techno house dnb | bright", "synthwave trap techno house dnb | bright", " | cheesy", "synthwave | bright",
     "synthwave | gritty", "synthwave | dreamy", "synthwave techno | bright", "synthwave techno dnb | punchy",
-    "ambient | dreamy", "ambient lofi synthwave | warm mellow", "synthwave house | warm vintage", "ambient | dreamy",
-    "ambient | dark dreamy", "ambient | dark", "ambient synthwave lofi | dreamy bright", "ambient synthwave | dreamy",
+    "ambient | dreamy", "synthwave | vintage", "synthwave house | warm vintage", "ambient | dreamy",
+    "ambient lofi | dark dreamy warm", "ambient | dark", "ambient synthwave lofi | dreamy bright", "ambient synthwave | dreamy",
     "ambient | dark", "ambient | dark dreamy", "ambient | bright dreamy", "ambient | dreamy",
     "ambient | bright", " | dark cheesy", "ambient | dreamy dark", "ambient | dark cheesy",
     " | bright", " | bright cheesy", " | bright", "lofi ambient | mellow",

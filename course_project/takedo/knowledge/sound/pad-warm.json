@@ -1,7 +1,7 @@
 {
   "key": "sound/pad-warm",
   "kind": "sound",
-  "summary": "Warm analog pad: ambient, deep house, lofi, R&B beds",
+  "summary": "Warm, soft pad: ambient, deep house, lofi, R&B beds",
   "tags": [
     "pad",
     "warm",
@@ -25,8 +25,8 @@
   "group": "Sampled instruments (soundfonts, make_instrument)",
   "label": "warm pad",
   "body": [
-    "Long chords under everything, quiet. Airier: GeneralUser GS/Halo Pad; moving: GeneralUser GS/Sweep Pad; darker: GeneralUser GS/Atmosphere.",
-    "Register: MIDI 40-84 (openDAW names C3 = 60); outside it, it sounds wrong. Sound: GeneralUser GS/Warm Pad, a sampled instrument: make_instrument (sound \"GeneralUser GS/Warm Pad\") makes the track with its notes in one edit; apply makes it empty."
+    "Long chords under everything, quiet, its top rolled off. Airier: GeneralUser GS/Halo Pad; moving: GeneralUser GS/Sweep Pad; darker: GeneralUser GS/Atmosphere. Not GeneralUser GS/Warm Pad: despite its name it's a brassy synth pad that sounds like a MIDI horn, wrong for warm beds (the producer, 2026-12-04).",
+    "Register: MIDI 40-84 (openDAW names C3 = 60); outside it, it sounds wrong. Sound: GeneralUser GS/Bowed Glass, a sampled instrument: make_instrument (sound \"GeneralUser GS/Bowed Glass\") makes the track with its notes in one edit; apply makes it empty."
   ],
   "apply": {
     "params": {
@@ -41,7 +41,7 @@
         "input": {
           "name": "$name",
           "default_name": "Pad",
-          "sound": "GeneralUser GS/Warm Pad",
+          "sound": "GeneralUser GS/Bowed Glass",
           "volume_db": -9
         }
       }
