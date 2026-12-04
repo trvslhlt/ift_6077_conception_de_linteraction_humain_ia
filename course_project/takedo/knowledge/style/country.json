@@ -59,9 +59,9 @@
       "level_db": -24
     },
     {
-      "name": "Country Mandolin",
+      "name": "Country Banjo",
       "kind": "arp",
-      "sound": "GeneralUser GS/Mandolin",
+      "sound": "GeneralUser GS/Banjo",
       "pattern": "x.x.x.x.x.x.x.x.",
       "range": [
         62,

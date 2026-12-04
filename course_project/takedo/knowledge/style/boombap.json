@@ -1,6 +1,6 @@
 {
   "style": "boombap",
-  "about": "90s boom bap hip hop: SP-1200 drums with a hard kick and snare on 2 and 4 and swung 8th hats, an upright jazz bass on the roots with the kick, jazzy seventh chords chopped on a dusty piano, a muted trumpet phrase on top; 85-95 BPM, gritty, dry and head-nodding",
+  "about": "90s boom bap hip hop: SP-1200 drums with a hard kick and snare on 2 and 4 and swung 8th hats, an upright jazz bass on the roots with the kick, jazzy seventh chords chopped on a dusty piano, a clear, warm vibraphone phrase on top (never a muted trumpet: the producer, 2026-11-26); 85-95 BPM, gritty, dry and head-nodding",
   "tempo": [
     85,
     95
@@ -69,7 +69,7 @@
       }
     },
     "lead": {
-      "sound": "GeneralUser GS/Muted Trumpet",
+      "sound": "GeneralUser GS/Vibraphone",
       "range": [
         58,
         79
