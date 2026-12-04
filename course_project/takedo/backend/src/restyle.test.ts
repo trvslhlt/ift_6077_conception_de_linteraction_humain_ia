@@ -312,8 +312,12 @@ describe("a style's effects", () => {
             }
         }
     })
-    it("never put distortion on the lofi master (the producer's rule)", () => {
-        assert.ok(!(templates.get("lofi")!.effects.master ?? []).some(effect => /Waveshaper|Crusher|Fold/.test(effect.device)))
+    it("put only a light tape drive on the lofi master (the producer's rule, 2026-12-04: half wet, never heavy)", () => {
+        const master = templates.get("lofi")!.effects.master ?? []
+        assert.ok(!master.some(effect => /Crusher|Fold/.test(effect.device)))
+        const drive = master.filter(effect => effect.device === "Waveshaper")
+        assert.equal(drive.length, 1)
+        assert.ok(Number(drive[0].settings.mix) <= 0.5 && Number(drive[0].settings.inputGain) <= 14, "a light drive, half wet")
     })
     it("add what a part lacks, glide what it has (the strip's EQ), keep a part's own cuts, and chain the master", () => {
         const dub = templates.get("reggae")!, house = templates.get("house")!
