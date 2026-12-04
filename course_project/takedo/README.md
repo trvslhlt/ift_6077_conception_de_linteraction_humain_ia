@@ -89,6 +89,7 @@ API keys go in `.env` (git-ignored, and never in a build context): `TYPESAFE_API
     adapter (refused outside the agent's area), snapshot queries, cards, the team roster for the page; asks
     for the overview when the view is open on a project that has none
   - `templateReview.ts`: a producer's edits to a style's song against the team's version (`make template-review`)
+  - `styleExamples.ts`: the producer's kept songs in a style, part by part, read by the Team Lead and workers with `style_example` (`make style-example`)
   - `jobs.ts`: the Team Lead's pieces of work (`Jobs`): each to a fresh worker running at once, its timed edits sent
     from the direction's anchor, its report and later failures told to the Team Lead together
   - `styling.ts`: a style change by its template (`Styling`): the parts by code, the style's controls, its space and
@@ -159,7 +160,11 @@ API keys go in `.env` (git-ignored, and never in a build context): `TYPESAFE_API
   (sounds, levels, pans, sends, effects, tempo, parts; say why in the chat if you like), then run this with the page
   still open: it keeps your version and writes the session's `template-review.md`, your edits by the template's roles
   beside what the template says, with the chat between. The template is then changed from it a change at a time
-  (`backend/src/templateReview.ts`; `SESSION=` reviews another session)
+  (`backend/src/templateReview.ts`; `SESSION=` reviews another session). Only what you explicitly changed moves the
+  template; what your song merely lacks stays in it.
+- `make style-example`: keep your version from the newest reviewed session (or `SESSION=`) as an example of its style,
+  in `knowledge/style/examples/<style>.json` (three kept, newest first). The agents read it when the template doesn't
+  say enough ("the way I phrased mine"), and write something similar fitted to the song at hand
 - `test/smoke.mjs`: page loads cross-origin isolated, two parts with notes, the team view opens, the backend
   welcomes the page, the overview (three labelled lines naming both tracks, Keys described from the catalog, the live playback line, refresh after a
   third track is added), ping round trip, reconnecting after a dropped socket; then, during playback: "the drums are too loud" through the
