@@ -138,9 +138,9 @@ export class Adapter implements Terminable {
     #played = 0                                                 // pulses played, through each pass of the loop
     #lastPosition = 0
     readonly #ramping = new Map<string, string>()               // parameter address → the request ramping it now
-    readonly #landedAt = new Map<string, number>()              // a set or ramp's ref → the latest-sent one landed, by #order
-    readonly #order = new Map<string, number>()                 // a request waiting in #land → its place in the order sent
-    #sent = 0                                           // changes to the undo history (edits, undos, redos)
+    readonly #landedAt = new Map<string, number>()              // a control (its tN ref) → the latest-sent set or ramp landed on it, by #order
+    readonly #order = new Map<string, number>()                 // a request not yet final → its place in the order sent
+    #sent = 0                                                   // requests received, numbered in order (#order)
     #touched: Map<string, { address: Address, previous: unknown }> | null = null   // what a running script changed, first value
     #updates = 0                                                // updates a running script made
     readonly #env: ScriptEnv
@@ -576,6 +576,9 @@ export class Adapter implements Terminable {
     // A request from the backend (public for tests, which send one straight to the page; the backend ignores statuses
     // of requests it didn't send).
     apply(request: Apply): void {
+        // Its place in the order sent, taken on arrival: a request that waits (for its track, its bar) still ranks by when
+        // it was sent, not when its wait ended.
+        this.#order.set(request.id, ++this.#sent)
         this.#apply(request).catch(error =>
             this.#status(request, {state: "failed", reason: "opendaw_error", detail: String(error)}))
     }
@@ -589,6 +592,9 @@ export class Adapter implements Terminable {
         if (plan.op === "modulate") {return this.#modulate(request, plan)}
         if (plan.op === "automate") {return this.#draw(request, plan)}
         const param = this.#param(plan.ref) ?? await this.#madeBy(request, plan.ref)
+        if (param === null && this.#cancelled.delete(request.id)) {
+            return this.#status(request, {state: "dropped", reason: "cancelled", detail: "cancelled before it landed"})
+        }
         if (param === null) {return this.#status(request, {state: "failed", reason: "unknown_ref", detail: plan.ref})}
         const {parameter} = param
         if (!Number.isFinite(plan.to)) {return this.#status(request, {state: "failed", reason: "invalid_args", detail: `to: ${plan.to}`})}
@@ -1639,7 +1645,7 @@ export class Adapter implements Terminable {
         let last = engine.position.getValue()
         const limit = (landing.after ?? Math.max(0, landing.at - last)) + 2 * this.#bar()
         let played = 0
-        while (engine.isPlaying.getValue() && played < limit) {
+        while (engine.isPlaying.getValue() && played < limit && !this.#cancelled.has(request.id)) {
             await this.#clock.tick()
             const found = this.#param(ref)
             if (found !== null) {return found}
@@ -1662,11 +1668,11 @@ export class Adapter implements Terminable {
         // A set or ramp still waiting when one sent after it on the same control lands is dropped (2026-12-04, session
         // bbb6b0ee: a pad's top cut to 2000 Hz planned for "bar 67", 67 bars of playing away, landed after the producer
         // had approved the 438 Hz a later fix gave it, and undid it). A plan's steps, sent in their order, all land.
-        const mine = ++this.#sent
-        this.#order.set(request.id, mine)
+        const mine = this.#order.get(request.id) ?? 0
         const superseded = (): boolean => {
             if (request.plan.op !== "set" && request.plan.op !== "ramp") {return false}
-            if ((this.#landedAt.get(request.plan.ref) ?? 0) <= mine) {return false}
+            // By the control, however it's named: "Pad.mix.volume" and t5.mix.volume are the same once t5 is the Pad.
+            if ((this.#landedAt.get(this.#named(request.plan.ref)) ?? 0) <= mine) {return false}
             this.#status(request, {state: "dropped", reason: "cancelled", detail: "a later change of this control landed first"})
             return true
         }
@@ -1756,7 +1762,8 @@ export class Adapter implements Terminable {
         const full: Status = {request: request.id, t: Date.now(), pos: this.#pos(), ...status}
         const order = this.#order.get(request.id)
         if ((status.state === "running" || status.state === "applied") && (request.plan.op === "set" || request.plan.op === "ramp") && order !== undefined) {
-            this.#landedAt.set(request.plan.ref, Math.max(order, this.#landedAt.get(request.plan.ref) ?? 0))
+            const control = this.#named(request.plan.ref)
+            this.#landedAt.set(control, Math.max(order, this.#landedAt.get(control) ?? 0))
         }
         if (status.state === "applied" || status.state === "dropped" || status.state === "failed") {this.#order.delete(request.id)}
         this.#connection.send({type: "status", status: full})
@@ -1926,11 +1933,12 @@ export class Adapter implements Terminable {
         const {boxGraph} = this.#project
         if (boxGraph.inTransaction()) {return false}
         this.#parking = true
+        boxGraph.beginTransaction()
         try {
-            boxGraph.beginTransaction()
             write()
-            boxGraph.endTransaction()
         } finally {
+            // Ended whatever happened: a throw in write() left the box graph mid-transaction for good.
+            boxGraph.endTransaction()
             this.#parking = false
         }
         return true

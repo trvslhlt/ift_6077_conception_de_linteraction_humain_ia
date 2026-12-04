@@ -195,12 +195,7 @@ export class Captain {
         }
         const producers = turn.kind === "producer_message" || turn.kind === "control_moved"
         // The style the producer is taking the song to: the last one a message of theirs named ("keep going" goes on with it).
-        if (turn.kind === "producer_message") {
-            // Or a template's own name ("reggaeton", "r&b").
-            const plain = turn.text.toLowerCase().replace(/r ?(&|and|n) ?b\b/g, "rnb")
-            const named = [...context.templates().keys()].find(style => new RegExp(`\\b${style}\\b`).test(plain))
-            this.#style = genresIn(turn.text)[0] ?? named ?? this.#style
-        }
+        if (turn.kind === "producer_message") {this.#style = genresIn(turn.text)[0] ?? this.#style}
         // A style with a template says each part's sound itself (it may keep the song's own bass).
         const against = producers && this.#style !== null && !context.templates().has(this.#style) ? context.soundsAgainst(this.#style, snapshot) : []
         const pending = {message: `${turn.kind}: ${turn.text}`, t: Date.now()}
@@ -348,9 +343,10 @@ export class Captain {
     async #stored(context: Coordinator): Promise<AgentState | null> {
         const state = context.notebook?.agentState() ?? null
         if (state === null) {return null}
-        const found = await getSessionInfo(state.session, {dir: this.#cwd()}).catch(() => undefined)
-        if (found === undefined) {context.notebook?.setAgentState(null)}
-        return found === undefined ? null : state
+        // Forgotten only when the session is gone; an error reading it (a passing one) keeps it for the next try.
+        const found = await getSessionInfo(state.session, {dir: this.#cwd()}).then(info => info !== undefined, () => null)
+        if (found === false) {context.notebook?.setAgentState(null)}
+        return found === true ? state : null
     }
 
     #cwd(): string {return existsSync(this.#source) ? this.#source : process.cwd()}

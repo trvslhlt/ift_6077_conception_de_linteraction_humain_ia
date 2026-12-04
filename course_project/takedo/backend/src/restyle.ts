@@ -43,7 +43,7 @@ export type PartSpec = {
 // marked x in pattern (16 a bar).
 export type Layer = PartSpec & { name: string, kind: "pad" | "arp", pattern?: string }
 export type Template = { style: string, about: string, tempo: [number, number], parts: Partial<Record<TemplateRole, PartSpec>>,
-    layers?: Layer[], master: string }
+    layers?: Layer[], master: string, mix?: string }   // mix: the mix profile it uses (mixProfiles.ts), when not its own
 
 // The producer's rules, learned from their corrections in sessions (2026-11-26, the producer: apply them at once, but
 // only corrections, never the experimental, exploratory combinations): knowledge/rules.json, for one style or every one
@@ -146,7 +146,7 @@ export const partName = (spec: PartSpec, style?: string): string | null => {
 const named = (track: Track, name: string | null): boolean => name !== null && (track.name === name || track.name.startsWith(`${name} `))
 
 // Chords: most of its onsets start three or more notes together.
-const stacked = (track: Track): boolean => {
+export const stacked = (track: Track): boolean => {
     const notes = track.regions.flatMap(region => region.notes ?? [])
     if (notes.length === 0) {return true}
     const starts = new Map<string, number>()
@@ -156,7 +156,7 @@ const stacked = (track: Track): boolean => {
 
 // A part's role: the template's own part when it's named after that part's sound (a low Rhodes chord is still chords),
 // else what it plays (mixProfiles.ts).
-const roleFor = (track: Track, template: Template): TemplateRole | null => {
+export const roleFor = (track: Track, template: Template): TemplateRole | null => {
     const own = TemplateRoles.find(role => {
         const spec = template.parts[role]
         return spec !== undefined && named(track, partName(spec, template.style))

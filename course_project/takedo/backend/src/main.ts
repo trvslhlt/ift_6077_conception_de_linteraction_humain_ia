@@ -97,7 +97,7 @@ sockets.on("connection", (socket: WebSocket) => {
         }
     })
     socket.on("close", () => {
-        coordinator?.close()
+        coordinator?.disconnected()
         sessionLog?.close()
         log("disconnected", {session})
     })

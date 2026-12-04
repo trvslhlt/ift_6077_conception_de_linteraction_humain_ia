@@ -115,7 +115,8 @@ export const guessDrum = (sample: Sample): Guess => {
 
 // The styles a knowledge entry's tags name ("lo-fi", "boom bap", "80s").
 const Synonyms: Record<string, Genre> = {lofihiphop: "lofi", boombap: "boombap", hiphop: "boombap", drumandbass: "dnb", drill: "trap",
-    "80s": "synthwave", synthpop: "synthwave", deephouse: "house", ambient: "ambient"}
+    "80s": "synthwave", synthpop: "synthwave", deephouse: "house", ambient: "ambient", afrobeat: "afrobeats", afropop: "afrobeats",
+    randb: "rnb", rb: "rnb", dub: "reggae", electronic: "edm", bigroom: "edm", indierock: "indie", funky: "funk"}
 export const genresOf = (tags: string[]): Genre[] => [...new Set(tags.flatMap(tag => {
     const plain = tag.toLowerCase().replace(/[^a-z0-9]/g, "")
     const genre = Genres.find(one => one === plain) ?? Synonyms[plain]
@@ -126,5 +127,6 @@ export const genresOf = (tags: string[]): Genre[] => [...new Set(tags.flatMap(ta
 export const genresIn = (text: string): Genre[] => {
     const plain = text.toLowerCase().replace(/lo[- ]?fi/g, "lofi").replace(/boom[- ]?bap/g, "boombap").replace(/drum (and|&|n) bass|d&b/g, "dnb")
         .replace(/synth[- ]?wave|synth[- ]?pop/g, "synthwave").replace(/hip[- ]?hop/g, "hiphop")
+        .replace(/\br ?(&|and|n|'n') ?b\b/g, "rnb").replace(/reggaet[oó]n/g, "reggaeton").replace(/dub[- ]?step/g, "dubstep")
     return genresOf(plain.split(/[^a-z0-9&]+/))
 }

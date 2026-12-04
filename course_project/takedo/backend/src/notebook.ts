@@ -40,10 +40,14 @@ export class Notebook {
             }
             writeFileSync(openingFile, opening)
         }
+        if (!existsSync(this.#file)) {return}
         try {
             const stored = JSON.parse(readFileSync(this.#file, "utf8")) as Entry[]
             stored.forEach(entry => this.#entries.set(entry.key, entry))
-        } catch {/* a new project, or an unreadable file: start empty */}
+        } catch {
+            // Unreadable: kept beside it, so the next save (of an empty notebook) doesn't lose what it held.
+            renameSync(this.#file, this.#file.replace(/\.json$/, `.unreadable-${Date.now()}.json`))
+        }
     }
 
     // The board's file (board.ts), beside the notebook.

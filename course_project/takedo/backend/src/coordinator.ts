@@ -35,6 +35,8 @@ import {addRule, learnLayer, learnPart, loadRules, partName, loadTemplates, type
 // Talks to the page's adapter for state (snapshot queries) and to apply plans.
 
 const ClaimMs = 30000
+// How long a snapshot or a look may take: the page answers in milliseconds, so this is a page that's stuck or gone.
+const PageAnswerMs = 20000
 const ReportWaitMs = 6000                  // how long a job's report waits for its staged edits to land or fail
 const HistoryLines = 12
 // A dial move this close past one of its two ends still counts as between them (blend.ts).
@@ -100,6 +102,7 @@ export class Coordinator {
     readonly #requests = new Map<string, (status: Status) => void>()
     readonly #looks = new Map<number, (result: { ok: boolean, value: string }) => void>()
     readonly #members: ReadonlyArray<Member>
+    readonly #workers = new Set<Utility>()                          // workers on a job now (assign), closed with the session
     readonly #team: ReadonlyArray<LlmMember>
     readonly #source: string
     readonly #captain: Captain
@@ -165,10 +168,21 @@ export class Coordinator {
 
     get gateway(): Gateway {return this.#gateway}
 
-    // The page went away: end the utility's agent session.
+    // The team's sessions end: another project opened, or the page went away. Workers on a job stop with them.
     close(): void {
         this.#members.forEach(member => {if (member instanceof Utility) {member.close()}})
+        this.#workers.forEach(worker => worker.close())
+        this.#workers.clear()
         this.#captain.close()
+    }
+
+    // The page went away: what waits on it gets its answer now (no project, the look failed), not never.
+    disconnected(): void {
+        this.close()
+        this.#queries.forEach(answer => answer(null))
+        this.#queries.clear()
+        this.#looks.forEach(answer => answer({ok: false, value: "the page went away"}))
+        this.#looks.clear()
     }
 
     // The session's mode, once the producer picked it (INTERACTION.md, "Modes").
@@ -208,7 +222,7 @@ export class Coordinator {
                 this.#log.write("project", {open: message.open, name: message.name})
                 this.#moved.clear()
                 this.#sendControls()
-                if (this.#notebook !== null) {void this.#starterControls().catch(error => this.#log.write("tweak_dial", {starter: String(error)}))}
+                if (this.#notebook !== null) {void this.#starterControls().catch(error => this.#log.write("error", {where: "starter_controls", error: String(error)}))}
                 this.#maybeOverview()
                 // A message the backend was restarted in the middle of, picked back up.
                 if (this.#notebook !== null) {
@@ -237,7 +251,7 @@ export class Coordinator {
                 this.#control(message.ref, message.value)
                 return
             case "control_done":
-                void this.#controlDone(message.ref, message.keep).catch(error => this.#log.write("tweak_dial", {control_done: String(error)}))
+                void this.#controlDone(message.ref, message.keep).catch(error => this.#log.write("error", {where: "control_done", error: String(error)}))
                 return
             case "library":
                 this.#sendLibrary()
@@ -319,7 +333,14 @@ export class Coordinator {
     snapshot(detail: Detail = "outline"): Promise<Snapshot | null> {
         const id = ++this.#nextQuery
         return new Promise(resolve => {
+            // A page that doesn't answer (busy, gone) counts as no project, so no caller waits for ever.
+            const timer = setTimeout(() => {
+                this.#queries.delete(id)
+                this.#log.write("query", {id, detail, timed_out: PageAnswerMs})
+                resolve(null)
+            }, PageAnswerMs)
             this.#queries.set(id, snapshot => {
+                clearTimeout(timer)
                 if (snapshot !== null) {this.#log.seen(snapshot.at.seq)}
                 resolve(snapshot)
             })
@@ -332,7 +353,10 @@ export class Coordinator {
         const id = ++this.#nextQuery
         this.#log.write("look", {agent, code})
         return new Promise(resolve => {
+            const timer = setTimeout(() => this.#looks.get(id)?.({ok: false, value: `no answer from the page in ${PageAnswerMs / 1000} s`}), PageAnswerMs)
             this.#looks.set(id, result => {
+                clearTimeout(timer)
+                this.#looks.delete(id)
                 this.#log.write("look", {agent, ok: result.ok, value: result.value.slice(0, 500)})
                 resolve(result)
             })
@@ -728,6 +752,9 @@ export class Coordinator {
         const owner = memberOf(control.owner)
         if (control.owner !== captain.agent && owner === null) {return}
         const card = {agent: control.owner, name: owner === null ? captain.name : Members[owner].name}
+        // Only a dial or a switch lies between two versions of the project (its takes); a choice's or a button's move is
+        // always its owner's to act on.
+        const versioned = control.widget === "dial" || control.widget === "switch"
         // Between two takes that differ: two kept with nothing done between them (2026-11-27: a swing dial's takes at 0
         // and 0.78 were the same project, its work landing only after) glide nowhere, so the move goes to its owner.
         const within = () => {
@@ -759,15 +786,13 @@ export class Coordinator {
                 return snapshot === null ? null : {turn: {kind: "control_moved", text, controls, ...(voice !== undefined ? {voice} : {})}, snapshot}
             }).catch(error => this.say("agent:team_lead", `Something went wrong: ${String(error)}`))
         }
-        // Only a dial or a switch lies between two versions of the project (its takes); a choice's or a button's move is
-        // always its owner's to act on.
-        const versioned = control.widget === "dial" || control.widget === "switch"
         if (this.#steering || !versioned) {return lead()}
         if (within()) {return glide()}
         // The first move after its direction landed: that work is the dial's other end, kept now, then glided between.
         const previous = this.#moved.get(ref)
         if (previous === undefined || !this.#landed()) {return lead()}
         void this.#keepLanded(ref, previous).then(() => within() ? glide() : lead())
+            .catch(error => this.#log.write("error", {where: "control", ref, error: String(error)}))
     }
 
     // ---------- the activity ledger (ledger.ts) ----------
@@ -922,7 +947,10 @@ export class Coordinator {
     async #fastPath(message: string, snapshot: Snapshot, history: Line[]): Promise<boolean> {
         if (!this.#gateway.available("fast_path")) {return false}
         const full = await this.snapshot("full")
-        const judged = await triage(this.#gateway, this.modelLog(), triageState(full ?? snapshot), message, history).catch(() => null)
+        const judged = await triage(this.#gateway, this.modelLog(), triageState(full ?? snapshot), message, history).catch(error => {
+            this.#log.write("error", {where: "triage", error: String(error)})
+            return null
+        })
         if (judged === null) {return false}
         this.#landsWith = {message, judged}
         if (judged.path === "effect" && judged.pathP >= SurePath) {this.#effectAsked = message}
@@ -952,7 +980,7 @@ export class Coordinator {
         for (const step of fast.steps) {
             void performStep(this, agent, {...step, decided: {by: "jev", ms: judged.ms}, activity: {direction: direction.id}}, message).then(result => {
                 if (/not done/.test(result)) {this.say(agent, `That didn't land: ${result.replace(/^.*?: not done/, "not done")}.`)}
-            })
+            }, error => this.say(agent, `That didn't land: ${String(error)}.`))
         }
         // A strip device moved (an EQ's tone, a compressor's squash) gets its panel on the mover's card, to ride from there.
         const panel = single?.panel
@@ -1014,10 +1042,12 @@ export class Coordinator {
         }
         const job = this.board.job(direction.id, piece, task)
         const worker = new Utility(this.#team, this.#catalog, this.#source, this.#knowledge, task.member ?? null)
+        this.#workers.add(worker)
         void (async () => {
             const snapshot = await this.snapshot()
             if (snapshot === null) {throw new Error("no project is open")}
             return worker.job(this, {id: job.id, piece, task, message: direction.text, direction, anchor}, snapshot)
+                .finally(() => this.#workers.delete(worker))
         })().then(async report => {
             this.board.jobDone(job.id, "done", report, this.#changedBy.has(job.id) || this.board.staged(direction.id).some(step => step.job === job.id))
             // Its staged edits go out now; the report waits a little for them, so it carries what was refused (2026-12-03,
@@ -1032,7 +1062,7 @@ export class Coordinator {
             this.board.jobDone(job.id, "failed", String(error))
             await this.#sendJob(worker, direction, anchor, job.id)
             this.#report({kind: "job_failed", text: `${job.id} (${piece}): stopped with an error: ${String(error)}`, direction})
-        })
+        }).catch(error => this.#log.write("board", {event: "job_report_failed", job: job.id, error: String(error)}))
         return `Started ${job.id}. Its report comes back as job_finished.`
     }
 
@@ -1163,7 +1193,7 @@ export class Coordinator {
         void Promise.all(made.moves.map(move => this.#move(direction, move, beats)))
             .then(results => this.#log.write("board", {event: "restyle", style, direction: direction.id, results}))
             .then(() => this.#styleControls(direction, snapshot, made.moves))
-            .catch(error => this.#log.write("tweak_dial", {style_controls: String(error)}))
+            .catch(error => this.#log.write("error", {where: "style_controls", error: String(error)}))
         const [low, high] = template.tempo, bpm = snapshot.timeline.bpm
         const tempo = bpm < low ? low : bpm > high ? high : null
         if (made.moves.length === 0 && tempo === null) {
@@ -1176,7 +1206,8 @@ export class Coordinator {
                 steps: overBars > 0 ? 4 : 1, keep: this.rules([style]).filter(rule => rule.role === null).map(rule => rule.text).join("; ")}
         ]
         const assigned = pieces.map(piece => this.assign(direction, anchor, piece))
-        const mix = Profiles[style] === undefined ? "" : this.styleMix(direction, style)
+        const profile = template.mix ?? style
+        const mix = Profiles[profile] === undefined ? "" : this.styleMix(direction, profile)
         return [`The ${style} template, by code: ${made.moves.map(move => `${move.old === null ? "new" : `${move.old.ref} ${move.old.name} →`} ${move.says}`).join("; ") || "no part to change"}.`,
             ...(made.left.length > 0 ? [`Left as they are: ${made.left.join("; ")}.`] : []),
             ...assigned, mix, `The template:\n${templateText(template, this.rules([style]))}`].filter(line => line !== "").join("\n")

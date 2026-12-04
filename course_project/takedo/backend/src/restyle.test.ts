@@ -3,10 +3,12 @@ import {copyFileSync, mkdtempSync, readFileSync} from "node:fs"
 import {tmpdir} from "node:os"
 import {join} from "node:path"
 import {describe, it} from "node:test"
-import type {Snapshot} from "../../shared/protocol.ts"
+import {Genres, type Note, type Snapshot} from "../../shared/protocol.ts"
+import {Profiles} from "./mixProfiles.ts"
+import {genresIn} from "./soundStyles.ts"
 import {loadCatalog} from "./catalog.ts"
 import {loadKnowledge} from "./knowledge.ts"
-import {addRule, harmonize, held, intoRange, learnPart, loadRules, loadTemplates, restyleMoves, rulesFor, TemplateRoles, withoutRejected} from "./restyle.ts"
+import {addRule, arpeggio, harmonize, held, intoRange, roleFor, stacked, learnPart, loadRules, loadTemplates, restyleMoves, rulesFor, TemplateRoles, withoutRejected} from "./restyle.ts"
 import {loadSamples} from "./samples.ts"
 
 // Style templates (restyle.ts) on the lofi scenario's starting project (01_good_base: a TR-808 loop and a Cubed acid line,
@@ -38,6 +40,39 @@ describe("style templates", () => {
             }
             assert.ok(template.tempo[0] < template.tempo[1])
         }
+    })
+    it("are the styles everything else knows: the protocol's, a mix profile each, found in the producer's words", () => {
+        assert.deepEqual([...templates.keys()].sort(), [...Genres].sort())
+        for (const template of templates.values()) {
+            assert.notEqual(Profiles[template.mix ?? template.style], undefined, `${template.style}: no mix profile`)
+            assert.deepEqual(genresIn(`make it ${template.style}`), [template.style])
+        }
+        assert.deepEqual(genresIn("turn it into r&b"), ["rnb"])
+        assert.deepEqual(genresIn("a lo-fi hip hop beat"), ["lofi", "boombap"])
+    })
+    it("arpeggiates the chord sounding at each marked step, rising through the range", () => {
+        // C major over bar 1, A minor over bar 2; steps on each beat.
+        const chords: [number, number, number, number][] = [[0, 60, 4, 0.5], [0, 64, 4, 0.5], [0, 67, 4, 0.5], [4, 57, 4, 0.5], [4, 60, 4, 0.5], [4, 64, 4, 0.5]]
+        const out = arpeggio(chords, 8, 4, [60, 76], "x...x...x...x...")
+        assert.deepEqual(out.map(([beat]) => beat), [0, 1, 2, 3, 4, 5, 6, 7])
+        assert.deepEqual(out.slice(0, 4).map(([, pitch]) => pitch), [60, 64, 67, 72])
+        assert.ok(out.slice(4).every(([, pitch]) => [0, 4, 9].includes(pitch % 12)), "bar 2 plays A minor's tones")
+        assert.ok(out.every(([, pitch]) => pitch >= 60 && pitch <= 76))
+        assert.deepEqual(arpeggio([], 8, 4, [60, 76], "x...x...x...x..."), [])
+    })
+    it("reads a part's role by what it plays: a single line is the lead, whatever its name", () => {
+        const lofi = templates.get("lofi")!
+        const bass = base.tracks.find(track => track.ref === "t2")!
+        const line = {...bass, name: "Lo-fi Keys", regions: bass.regions.map(region => ({...region,
+            notes: (region.notes ?? []).map(([pos, pitch, length, velocity]) => [pos, pitch + 24, length, velocity] as Note)}))}
+        assert.equal(stacked(line), false)
+        assert.equal(roleFor(line, lofi), "lead")
+        assert.equal(roleFor(bass, lofi), "bass")
+        assert.equal(roleFor(base.tracks.find(track => track.ref === "t1")!, lofi), "drums")
+        const chords = {...line, regions: line.regions.map(region => ({...region, notes: (region.notes ?? []).flatMap(([pos, pitch, length, velocity]) =>
+            [0, 4, 7].map(above => [pos, pitch + above, length, velocity] as Note))}))}
+        assert.equal(stacked(chords), true)
+        assert.equal(roleFor(chords, lofi), "chords")
     })
     it("moves notes by octaves into a range, a chord as a whole", () => {
         assert.deepEqual(intoRange([[0, 76, 1, 0.5], [0, 79, 1, 0.5], [1, 28, 1, 0.5]], [50, 74]),
