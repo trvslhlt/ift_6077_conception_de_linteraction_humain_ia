@@ -1,4 +1,5 @@
 import {memberActor, memberBrief, type MemberName, Members} from "./team.ts"
+import {exampleText, loadExamples} from "./styleExamples.ts"
 import {createSdkMcpServer, query, tool} from "@anthropic-ai/claude-agent-sdk"
 import {Inbox, readResult, type Session, workingDir} from "./agentSession.ts"
 import type Anthropic from "@anthropic-ai/sdk"
@@ -463,6 +464,13 @@ export class Utility implements Member {
                     })
                     const text = JSON.stringify(entries, null, 1)
                     return text.length > MaxRecall ? `${text.slice(0, MaxRecall)}\n… (cut at ${MaxRecall} characters: ask for fewer keys)` : text
+                }), {annotations: {readOnlyHint: true}}),
+            tool("style_example", "Read a song the producer made in a style and kept: one role's parts as they set them (sound, level, pan, sends, effects and MIDI effects with their settings, the notes) or the whole song's outline, with what they said making it. For when the style's template doesn't say enough (how its lead is phrased, how a sound is set, what sits under what): do something similar, never copy it back. Its bars and key are that song's: what you write fills this song's loop in this song's key (a phrase shorter than the loop repeats).", {
+                style: z.string().describe("A style with a template: lofi, shoegaze, house, …"),
+                role: z.string().describe("drums, perc, bass, chords, pad, lead or other; \"all\" for the outline")},
+                handler((_current, input) => {
+                    const text = exampleText(loadExamples(process.env.KNOWLEDGE_DIR ?? "../knowledge", String(input.style).toLowerCase()), String(input.role).toLowerCase())
+                    return text.length > MaxRecall ? `${text.slice(0, MaxRecall)}\n… (cut at ${MaxRecall} characters: ask for one role)` : text
                 }), {annotations: {readOnlyHint: true}}),
             tool("apply_knowledge", "Apply an entry's edits (its apply): fixed operations and scripts, scheduled from the bar you give like your own. Its params are listed in the entry (read it first unless they're obvious: track, amount 0..3, key, from_bar, bars).", {
                 key: z.string(),

@@ -81,7 +81,12 @@ export class Styling {
         const tempo = bpm < low ? low : bpm > high ? high : null
         const glide = tempo !== null && this.#c.mode === "perform"
         const set = tempo !== null && !glide ? this.#tempo(direction, tempo) : Promise.resolve()
-        void set.then(() => Promise.all(made.moves.map(move => this.#move(direction, move, beats))))
+        // A new lead phrased longer than the loop (lofi's eight bars in a four-bar loop): the loop widened to hear it
+        // whole (2026-12-04: the producer's doubled melody had the team widen it; half a phrase is unheard otherwise).
+        const loop = snapshot.playback.loop, barOf = (pos: string) => Number(pos.split(".")[0])
+        const phrase = made.moves.some(move => move.role === "lead" && move.old === null) ? template.parts.lead?.phrase_bars ?? 0 : 0
+        const widen = loop.on && phrase > barOf(loop.to) - barOf(loop.from) ? this.#loop(direction, barOf(loop.from), barOf(loop.from) + phrase - 1) : null
+        void set.then(() => widen ?? undefined).then(() => Promise.all(made.moves.map(move => this.#move(direction, move, beats))))
             .then(results => this.#host.log.write("board", {event: "restyle", style, direction: direction.id, results}))
             .then(() => this.#styleControls(direction, snapshot, made.moves))
             .catch(error => this.#host.log.write("error", {where: "style_controls", error: String(error)}))
@@ -96,7 +101,8 @@ export class Styling {
         const mix = this.styleMix(direction, style)
         return [`The ${style} template, by code: ${made.moves.map(move => `${move.old === null ? "new" : `${move.old.ref} ${move.old.name} →`} ${move.says}`).join("; ") || "no part to change"}.`,
             ...(made.left.length > 0 ? [`Left as they are: ${made.left.join("; ")}.`] : []),
-            ...(tempo !== null && !glide ? [`The tempo set to ${tempo} BPM at once.`] : []), ...assigned, mix, `The template:\n${templateText(template, rules)}`].filter(line => line !== "").join("\n")
+            ...(tempo !== null && !glide ? [`The tempo set to ${tempo} BPM at once.`] : []),
+            ...(widen !== null ? [`The loop widened to bars ${barOf(loop.from)}–${barOf(loop.from) + phrase - 1} for the lead's ${phrase}-bar phrase.`] : []), ...assigned, mix, `The template:\n${templateText(template, rules)}`].filter(line => line !== "").join("\n")
     }
 
     // The template's tempo set at once, as the conductor's (a script: openDAW's setBpm, the value, no tempo lane).
@@ -107,6 +113,15 @@ export class Styling {
             says: `Tempo → ${bpm} BPM`, decided: {by: "code"}, activity: {direction: direction.id}}, "the style template's tempo")
             .catch(error => `Tempo: not done, ${String(error)}`)
         if (notDone(result)) {this.#host.log.write("error", {where: "style_tempo", error: result})}
+    }
+
+    // The loop over bars from–to (inclusive), as the Team Lead's set_loop does.
+    async #loop(direction: Direction, from: number, to: number): Promise<void> {
+        const code = `const {loopArea} = project.timelineBox; loopArea.from.setValue(ppqn("${from}.1.1")); loopArea.to.setValue(ppqn("${to + 1}.1.1")); loopArea.enabled.setValue(true)`
+        const result = await performStep(this.#c, this.#host.captain.agent, {plan: {op: "script", code, description: `loop over bars ${from}–${to}`}, when: {at: "asap"},
+            says: `Loop over bars ${from}–${to}`, decided: {by: "code"}, activity: {direction: direction.id}}, "the style's lead phrase")
+            .catch(error => `Loop: not done, ${String(error)}`)
+        if (notDone(result)) {this.#host.log.write("error", {where: "style_loop", error: result})}
     }
 
     // Each part's strip (strips.ts), added by code as the mix engineer's, one track at a time: what was added.

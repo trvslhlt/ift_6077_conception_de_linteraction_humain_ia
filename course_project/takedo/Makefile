@@ -10,7 +10,7 @@ TYPES_DIR := .opendaw
 export PORT
 COMPOSE := docker compose --profile test
 
-.PHONY: help archive template-review builder build up down restart logs status open shell test scenario regress catalog check knowledge knowledge-bench triage-bench members-bench tweak-bench knowledge-import types usage clean sounds-probe state-probe
+.PHONY: help archive template-review style-example builder build up down restart logs status open shell test scenario regress catalog check knowledge knowledge-bench triage-bench members-bench tweak-bench knowledge-import types usage clean sounds-probe state-probe
 
 help: ## List targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -91,6 +91,9 @@ sounds-probe: build $(TYPES_DIR)/packages ## Drive the Sounds tab headless: audi
 template-review: ## Keep the producer's version of the open song and review their edits to the team's style (templateReview.ts; SESSION= a session folder)
 	@$(COMPOSE) exec -T backend node -e "fetch('http://127.0.0.1:8787/review', {method: 'POST'}).then(r => r.text()).then(t => console.log(t))"
 	@cd backend && node src/templateReview.ts ../sessions $(SESSION)
+
+style-example: ## Keep the producer's version from a session (the newest kept, or SESSION=) as an example of its style the agents can read (styleExamples.ts)
+	@cd backend && node src/styleExamples.ts ../sessions ../knowledge $(SESSION)
 
 archive: ## Pack session records older than BEFORE (YYYY-MM-DD, default two days ago) into sessions/archive/; resumed transcripts stay
 	cd backend && node src/archive.ts ../sessions $(BEFORE)

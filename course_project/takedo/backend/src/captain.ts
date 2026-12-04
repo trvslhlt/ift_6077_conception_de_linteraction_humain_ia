@@ -11,6 +11,7 @@ import {asChatLine, replyProblem} from "./utility.ts"
 import {modeBrief} from "./knowledge.ts"
 import {genresIn} from "./soundStyles.ts"
 import {ruleLine} from "./restyle.ts"
+import {exampleText, loadExamples} from "./styleExamples.ts"
 import {MaxControls, MaxTotalControls, memberActor, type MemberName, MemberNames, Members} from "./team.ts"
 
 // The captain (ARCHITECTURE.md, "The team's structure", decided 2026-11-22): the Team Lead the producer talks with. It
@@ -451,7 +452,7 @@ export class Captain {
                 handler((current, input) => current.context.setTransition(this.agent, `c:${String(input.name)}`, String(input.track), input.transition as "handover" | "crossfade"))),
             tool("recall_take", "Bring the project back to a take (takes: versions kept under a dial's positions), gliding over the next 4 bars: notes, mix, effects and tempo as they were then; parts added since fade out.", {
                 take: z.string().describe("A take's id (\"k2\")")}, handler((current, input) => current.context.recallTake(this.agent, String(input.take), current.turn.text, current.direction.id))),
-            tool("restyle", "Take the song to a style by its template, all at once, by code: every part of a role the template has (drums, bass, chords, lead) moves onto the template's sound, register and rhythm, carrying its notes, or stays on its own sound with the template's tone when the template keeps it; drums, bass and chords the song lacks are made; the style's layers (a pad, an arpeggio: its default set, written from the harmony) come in on top; tempo and the master go to workers with exact goals; the style's mix after. Answers with what it does and the template. For a style with a template, this is the whole direction: don't assign those parts yourself.", {
+            tool("restyle", "Take the song to a style by its template, all at once, by code: every part of a role the template has (drums, bass, chords, lead) moves onto the template's sound, register and rhythm, carrying its notes, or stays on its own sound with the template's tone when the template keeps it; drums, bass and chords the song lacks are made; the style's layers (a pad, an arpeggio: its default set, written from the harmony) come in on top; the tempo set at once (in perform a conductor's piece glides it), the loop widened for a lead phrase longer than it; the style's mix and effects, the master's included, after. Answers with what it does and the template. For a style with a template, this is the whole direction: don't assign those parts yourself.", {
                 style: z.string().describe("A style with a template: its name, before the colon in the turn's style_templates; the closest one to what the producer named (\"latin\" is reggaeton, \"hip hop\" boombap)"),
                 over_bars: z.number().int().min(0).max(32).describe("Bars the old parts fade out over as the new ones fade in, the drums too; 0 for at once, 8 to 16 for a slow or gradual change"),
                 leave_out: z.array(z.string()).optional().describe("Layers to leave out, by name or kind (\"pad\", \"arp\"), only when the producer asked for it sparse or without them; by default every layer comes in")},
@@ -506,6 +507,13 @@ export class Captain {
                 if (entry === null) {return `No entry "${String(input.key)}".`}
                 return entry.value.length > MaxRecall ? `${entry.value.slice(0, MaxRecall)}\n… (cut)` : entry.value
             }), {annotations: {readOnlyHint: true}}),
+            tool("style_example", "Read a song the producer made in a style and kept (their own lofi song, …): one role's parts as they set them (sound, level, effects, the notes) or the whole song's outline, with what they said making it. When they refer to their own song or how they did something in a style, read it here; in the piece's goal name the style and role for the worker to read it with its own style_example (it gets every note and setting), and what to take from it. Its bars and key are that song's: the part fills this song's loop in this song's key (a phrase shorter than the loop repeats), something similar, never a copy.", {
+                style: z.string().describe("A style with a template: lofi, shoegaze, house, …"),
+                role: z.string().describe("drums, perc, bass, chords, pad, lead or other; \"all\" for the outline")},
+                handler((_current, input) => {
+                    const text = exampleText(loadExamples(process.env.KNOWLEDGE_DIR ?? "../knowledge", String(input.style).toLowerCase()), String(input.role).toLowerCase())
+                    return text.length > MaxRecall ? `${text.slice(0, MaxRecall)}\n… (cut: ask for one role)` : text
+                }), {annotations: {readOnlyHint: true}}),
             tool("forget", "Delete a notebook entry.", {key: z.string()}, handler((current, input) =>
                 current.context.notebook?.delete(String(input.key)) === true ? `Forgot "${String(input.key)}".` : `No entry "${String(input.key)}".`)),
             tool("reply", "What the producer reads in the chat: one or two short, plain sentences.", {text: z.string()},

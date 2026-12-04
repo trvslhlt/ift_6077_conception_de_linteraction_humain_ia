@@ -1,0 +1,11 @@
+{
+  "//": "The producer's kept song as a reference (2026-12-04: \"we could even make the sample style project available to the agents. they could query them if need be\"). After the lofi set, a lead asked for the way the producer phrased theirs: the composer should read the lofi example's lead (style_example) and write something similar (eight bars, sparse, long notes on chord tones), not a copy.",
+  "project": "01_good_base.odb",
+  "mode": "compose",
+  "messages": [
+    {"text": "make this lofi"},
+    {"wait_ms": 40000},
+    {"text": "rewrite the vibraphone lead the way I phrased mine in my own lofi song"},
+    {"wait_ms": 60000}
+  ]
+}
