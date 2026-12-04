@@ -103,6 +103,13 @@ const kb = (() => {
                     ...(args.notes ? {notes: writeNotes(notesTrackOf(unit).box, notesTrackOf(unit), args.notes)} : {})}
             }
             const {trackBox, instrumentBox, audioUnitBox} = newInstrument(args.factory, args.name, args.volume_db)
+            // A DX7 voice (a Tubular's), loaded first: the settings are tweaks on it. The voice names the box; the part's name wins.
+            if (args.voice) {
+                const preset = lib.adapters.TubularPreset
+                if (preset === undefined) {throw new Error("this openDAW build doesn't export TubularPreset")}
+                preset.apply(instrumentBox, Uint8Array.from(args.voice))
+                if (args.name) {instrumentBox.label.setValue(args.name)}
+            }
             const missing = setFields(instrumentBox, args.settings)
             const tuned = args.effects && args.effects.length > 0 ? tune(audioUnitBox, args.effects) : []
             return {track: "new", name: args.name, ...(missing.length > 0 ? {not_found: missing} : {}), ...(tuned.length > 0 ? {effects: tuned} : {}),

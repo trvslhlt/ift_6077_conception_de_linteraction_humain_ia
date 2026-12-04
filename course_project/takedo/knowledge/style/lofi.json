@@ -1,6 +1,6 @@
 {
   "style": "lofi",
-  "about": "lofi hip hop (lofi girl): sparse, swung TR-808 drums low-passed and pushed back, a warm, round, sustained Cubed bass with the squelch taken out (the early lofi sessions' bass; the song's own bass kept and set so when it's a Cubed), low-passed, never boomy, a Rhodes held as a pad playing 2-4 jazzy seventh and ninth chords, an optional soft vibraphone line; 70-90 BPM, warm, nothing bright; a light tape drive on the master (half wet)",
+  "about": "lofi hip hop (lofi girl): sparse, swung TR-808 drums low-passed and pushed back, a warm, round, sustained Cubed bass with the squelch taken out (the early lofi sessions' bass; the song's own bass kept and set so when it's a Cubed), low-passed, never boomy, a Rhodes playing 2-4 jazzy seventh and ninth chords, an FM Rhodes (DX7) held under them with a slow tremolo, an optional soft vibraphone line; 70-90 BPM, warm, nothing bright; a light tape drive on the master (half wet)",
   "tempo": [
     70,
     90
@@ -96,18 +96,28 @@
     {
       "name": "Lofi Pad",
       "kind": "pad",
-      "sound": "GeneralUser GS/Bowed Glass",
+      "synth": {
+        "device": "Tubular",
+        "name": "Lofi Pad",
+        "voice": "SynprezFM_08/DL RHODES4",
+        "settings": {
+          "pitchEnvelope/level1": 43,
+          "pitchEnvelope/rate3": 0,
+          "pitchEnvelope/rate4": 94,
+          "pitchEnvelope/level4": 31,
+          "lfo/amDepth": 61,
+          "lfo/speed": 3,
+          "lfo/sync": 1
+        }
+      },
       "range": [
         55,
         79
       ],
       "velocity": 0.4,
-      "level_db": -6,
-      "tone": {
-        "low_cut": 20,
-        "high_cut": 438
-      },
-      "heard": true
+      "level_db": -13.5,
+      "heard": true,
+      "says": "the producer's FM Rhodes (DX7 DL RHODES4) held as the pad, a slow tremolo, the top softened (2026-12-04 review)"
     },
     {
       "name": "Lofi Kalimba",
@@ -261,6 +271,18 @@
           "attack": 15,
           "release": 150,
           "automakeup": 1
+        }
+      }
+    ],
+    "pad": [
+      {
+        "device": "Revamp",
+        "says": "the pad's top softened, a wide dip",
+        "settings": {
+          "highBell/enabled": 1,
+          "highBell/frequency": 3600,
+          "highBell/gain": -9.7,
+          "highBell/q": 0.1
         }
       }
     ]

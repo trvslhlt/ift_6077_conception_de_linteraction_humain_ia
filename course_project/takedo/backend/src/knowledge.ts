@@ -722,6 +722,8 @@ export const loadKnowledge = (dir: string, catalog: Catalog, warn: (text: string
             return param === null || !inRange(param, value)
         })
         if (outside.length > 0) {return `${outside.map(([path, value]) => `${path} = ${value}`).join(", ")} unknown or out of range for ${device.key}`}
+        const found = typeof input.voice === "string" ? voice(input.voice) : null
+        if (typeof input.voice === "string" && (found === null || device.key !== "Tubular")) {return `no DX7 voice ${input.voice} for ${device.key} (a Tubular plays cartridge/voice name, in knowledge/dx7)`}
         const name = typeof input.name === "string" && input.name !== "" ? input.name : device.name
         const notes = melodicNotes(input, snapshot, null, name)
         if (typeof notes === "string") {return notes}
@@ -729,8 +731,8 @@ export const loadKnowledge = (dir: string, catalog: Catalog, warn: (text: string
             ? {low_cut: input.tone.low_cut, high_cut: input.tone.high_cut} : null
         const effects = tone === null ? [] : tuningEffects({...DefaultTuning, tone})
         return {code: helper("instrument", {track: null, factory: device.factory, settings, name,
-                volume_db: volumeOf(input.start_db) ?? volumeOf(input.volume_db), notes, effects})!,
-            says: `${name}: a new track playing ${device.name} (${Object.entries(settings).map(([path, value]) => `${path} ${value}`).join(", ")})${notes === null ? "" : `, ${startText(notes)}`}`}
+                volume_db: volumeOf(input.start_db) ?? volumeOf(input.volume_db), notes, effects, ...(found === null ? {} : {voice: [...found.data]})})!,
+            says: `${name}: a new track playing ${device.name}${found === null ? "" : ` ${found.name}`} (${Object.entries(settings).map(([path, value]) => `${path} ${value}`).join(", ")})${notes === null ? "" : `, ${startText(notes)}`}`}
     }
     // A new part on an existing track (its notes as written, looping every loop_bars), replacing what was in those bars:
     // a track made empty (a sound entry with no notes) gets its part, and a part can be rewritten from a bar on.

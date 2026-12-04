@@ -26,8 +26,10 @@ export type PartSpec = {
     keep?: boolean                              // or the song's own part stays on its sound, only its tone and level glide
     // or one of openDAW's synths at these settings (2026-11-27, the producer: the early lofi sessions' bass as the default,
     // low attack, smooth, sustained and warm: their Cubed with the squelch taken out). A part already on that synth is
-    // kept, its settings gliding there; else a new track on it plays the old part's notes.
-    synth?: { device: string, name: string, settings: Record<string, number> }
+    // kept, its settings gliding there; else a new track on it plays the old part's notes. voice: a DX7 voice for a Tubular
+    // ("SynprezFM_08/DL RHODES4", knowledge/dx7), loaded before the settings (2026-12-04, the producer's lofi pad); a part
+    // already on a Tubular plays some other voice, so it isn't kept.
+    synth?: { device: string, name: string, settings: Record<string, number>, voice?: string }
     level_db?: number                           // the level it ends at (a keep without one stays where it is)
     range?: [number, number]                    // pitched parts: every note moved by octaves into it (chords as a whole)
     rhythm?: "hold" | "as played"               // hold: each chord rings until the next one (repeats merged)
@@ -405,7 +407,7 @@ export const restyleMoves = (template: Template, snapshot: Snapshot, knowledge: 
         const handover = !fading
         const tone = spec.tone !== undefined ? {tone: spec.tone} : {}
         const plan = spec.synth !== undefined
-            ? knowledge.synth({device: spec.synth.device, settings: spec.synth.settings, name, start_db: handover ? level : -60, ...tone,
+            ? knowledge.synth({device: spec.synth.device, settings: spec.synth.settings, voice: spec.synth.voice, name, start_db: handover ? level : -60, ...tone,
                 notes: {notes: notes.hits, loop_bars: Math.max(1, Math.ceil(notes.beats / bpb))}}, snapshot)
             : spec.kit !== undefined
             ? knowledge.kit({name, pads: spec.kit.pads, volume_db: handover ? level : -60, ...tone,
@@ -450,7 +452,7 @@ export const restyleMoves = (template: Template, snapshot: Snapshot, knowledge: 
         if (role === "chords" && harmony === null) {harmony = partNotes(track, snapshot)}
         if (role === "lead" && melody === null) {melody = partNotes(track, snapshot)}
         // The song's own part kept (or already on the template's synth): its tone, level and settings glide there, once.
-        const onSynth = spec.synth !== undefined && track.device?.key === spec.synth.device
+        const onSynth = spec.synth !== undefined && spec.synth.voice === undefined && track.device?.key === spec.synth.device
         if (spec.keep === true || onSynth) {
             // Toned already: its Revamp's low-pass where the template puts it (every part has a flat strip Revamp now,
             // 2026-11-27: "a Revamp on it means it's done" skipped every kept bass, and the lofi bass stayed acid).

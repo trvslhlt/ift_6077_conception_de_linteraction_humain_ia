@@ -35,7 +35,12 @@ describe("style templates", () => {
             }
             assert.ok((template.layers ?? []).length >= 2, `${template.style}: its default layers`)
             for (const layer of template.layers ?? []) {
-                assert.notEqual(samples.sound(layer.sound!), null, `${template.style} ${layer.name}: no sound ${layer.sound}`)
+                assert.equal([layer.sound, layer.synth].filter(given => given !== undefined).length, 1, `${template.style} ${layer.name}: a sound or a synth`)
+                if (layer.sound !== undefined) {assert.notEqual(samples.sound(layer.sound), null, `${template.style} ${layer.name}: no sound ${layer.sound}`)}
+                if (layer.synth?.voice !== undefined) {
+                    const [cartridge, name] = layer.synth.voice.split("/")
+                    assert.ok(knowledge.voices()[cartridge]?.includes(name), `${template.style} ${layer.name}: no DX7 voice ${layer.synth.voice}`)
+                }
                 assert.ok(layer.kind === "pad" || /^[x.]{16}$/.test(layer.pattern ?? ""), `${template.style} ${layer.name}: a pattern of 16 steps`)
             }
             assert.ok(template.tempo[0] < template.tempo[1])
@@ -130,9 +135,12 @@ describe("style templates", () => {
         const layers = made.moves.filter(move => move.role === "layer")
         assert.ok(layers.every(move => move.old === null && !move.handover))
         const padNotes = notesOf(layers.find(move => move.name === "Lofi Pad")!.code!)
-        // In its range, an octave down: the producer's tuning of Bowed Glass (octave -1); its top cut as they approved it.
-        assert.ok(padNotes.every(([, pitch, beats, velocity]) => pitch >= 43 && pitch <= 67 && beats >= 3.9 && velocity === 0.4), JSON.stringify(padNotes))
-        assert.match(layers.find(move => move.name === "Lofi Pad")!.code!, /"lowPass\/frequency":438/)
+        // In its range, held; the producer's FM Rhodes (2026-12-04 review): the DX7 voice loaded, their tremolo on it.
+        assert.ok(padNotes.every(([, pitch, beats, velocity]) => pitch >= 55 && pitch <= 79 && beats >= 3.9 && velocity === 0.4), JSON.stringify(padNotes))
+        const pad = layers.find(move => move.name === "Lofi Pad")!.code!
+        assert.match(pad, /"factory":"Tubular"/)
+        assert.match(pad, /"voice":\[\d+,/)
+        assert.match(pad, /"lfo\/amDepth":61/)
         const kalimba = notesOf(layers.find(move => move.name === "Lofi Kalimba")!.code!)
         assert.ok(kalimba.length > 4 && kalimba.every(([beat, pitch]) => [0, 1.5, 3].includes(beat % 4) && pitch >= 64 && pitch <= 86), JSON.stringify(kalimba))
         const sparse = restyleMoves(templates.get("lofi")!, base, knowledge, catalog, true, ["arp"])
