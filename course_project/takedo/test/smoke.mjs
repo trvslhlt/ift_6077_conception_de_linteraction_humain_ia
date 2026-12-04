@@ -476,6 +476,7 @@ try {
         const [[muteAt], [rampAt, rampEnd]] = [lane(mute)[0] ?? [], lane(volume)[0] ?? []]
         const snapshot = window.takedo.adapter.snapshot().tracks.find(track => track.ref === ref)
         return {fields: {mute: mute.getValue(), volume: volume.getValue()}, muteRegions: lane(mute).length, volumeRegions: lane(volume).length,
+            halfway: valueAt(volume, (rampAt + rampEnd) / 2),
             before: {mute: valueAt(mute, muteAt - 1), volume: valueAt(volume, rampAt - 1)}, after: {mute: valueAt(mute, muteAt + 960), volume: valueAt(volume, rampEnd)},
             snapshot: {mix: snapshot.mix, lanes: snapshot.lanes}}
     }, pastTrack)
@@ -485,6 +486,11 @@ try {
             && Math.abs(lanes.after.volume + 20) < 0.1 && Math.abs(lanes.before.volume - lanes.fields.volume) < 0.1
             && lanes.snapshot.mix.mute === true && lanes.snapshot.lanes.length === 2,
         JSON.stringify({parked: parked.state, parkedDetail: parked.detail, faded: laneFade.state, fadedDetail: laneFade.detail, ...lanes}))
+    // A level glides by its power (2026-12-04, the producer: "i don't want to fade to silence when changes are being
+    // made"): halfway, the power halfway between the two levels, not the dB halfway (a crossfade's 20 dB hole).
+    const powerHalf = 10 * Math.log10((10 ** (lanes.before.volume / 10) + 10 ** (-20 / 10)) / 2)
+    check("a volume ramp glides by power: halfway it's at the power between its ends, not the dB between",
+        Math.abs(lanes.halfway - powerHalf) < 0.5, JSON.stringify({from: lanes.before.volume, to: -20, halfway: lanes.halfway, powerHalf}))
     await apply({op: "set", ref: `${pastTrack}.mix.mute`, to: 0})
     const stepped = await apply({op: "script", description: "tempo step to 100", code: `api.setBpm(100)`})
     await page.waitForTimeout(500)

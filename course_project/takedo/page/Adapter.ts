@@ -71,6 +71,20 @@ const content = (device: DeviceBoxAdapter): { content?: Content } =>
 const isSwitch = (parameter: AutomatableParameterFieldAdapter): boolean => typeof parameter.field.initValue === "boolean"
 const isStepped = (parameter: AutomatableParameterFieldAdapter): boolean =>
     isSwitch(parameter) || !parameter.valueMapping.floating()
+// A level in dB (a volume, a send) glides by its power, not its dB (2026-12-04, the producer: "i don't want to fade to
+// silence when changes are being made"): a part fading out from -14 to -60 while another fades in from -60 to -14, each
+// straight in dB, were both near -37 halfway, a 20 dB hole in the song; by power each is 3 dB down there and the two
+// sum to the level they started at. A small move sounds the same either way.
+const isDecibel = (parameter: AutomatableParameterFieldAdapter): boolean =>
+    !isSwitch(parameter) && parameter.stringMapping.x(parameter.getValue() as never).unit.toLowerCase() === "db"
+const SilentDb = -60
+const sweep = (parameter: AutomatableParameterFieldAdapter, from: number, to: number, progress: number): number => {
+    if (progress >= 1) {return to}
+    if (!isDecibel(parameter) || from === to) {return from + (to - from) * progress}
+    const power = (db: number): number => db <= SilentDb ? 0 : Math.pow(10, db / 10)
+    const mixed = power(from) + (power(to) - power(from)) * progress
+    return mixed <= 0 ? Math.min(from, to) : Math.max(Math.min(from, to), 10 * Math.log10(mixed))
+}
 const print = (parameter: AutomatableParameterFieldAdapter, playing: unknown = parameter.getValue()): string => {
     const {value, unit} = parameter.stringMapping.x(playing as never)
     return unit === "" ? value : `${value} ${unit}`
@@ -1449,7 +1463,12 @@ export class Adapter implements Terminable {
                 InterpolationFieldAdapter.write(event.interpolation, linear ? Interpolation.Linear : Interpolation.None)
             }
             if (linear) {
-                point(0, from, 0, true)
+                // A level's power curve as a point a beat (lane segments are straight), at most 64.
+                const steps = isDecibel(parameter) && Math.abs(to - from) > 1
+                    ? Math.min(64, Math.max(4, Math.round(duration / PPQN.Quarter))) : 1
+                for (let step = 0; step < steps; step++) {
+                    point(Math.round(duration * step / steps), sweep(parameter, from, to, step / steps), 0, true)
+                }
                 point(duration, to, 0, false)
                 if (back !== undefined) {point(duration, back, 1, false)}
             } else {
@@ -1515,7 +1534,7 @@ export class Adapter implements Terminable {
                 return false
             }
             const progress = Math.min(1, (now() - startMs) / durationMs)
-            write(from + (to - from) * progress)
+            write(sweep(parameter, from, to, progress))
             if (progress >= 1 || this.#held.has(key)) {break}
             await this.#clock.tick()
         }
