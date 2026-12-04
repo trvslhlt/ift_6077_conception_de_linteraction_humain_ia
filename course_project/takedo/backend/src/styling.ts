@@ -1,0 +1,321 @@
+import {
+    type Actor, type Control, type Device, type Plan, type Snapshot, type Track, type Genre, target
+} from "../../shared/protocol.ts"
+import type {Catalog} from "./catalog.ts"
+import {notDone, performStep, type Step as MemberStep} from "./members.ts"
+type Step = MemberStep
+import type {SessionLog} from "./sessionLog.ts"
+import {type Anchor, type Direction, type Piece} from "./board.ts"
+import type {Captain} from "./captain.ts"
+import {isDrums} from "./analysis.ts"
+import type {Knowledge} from "./knowledge.ts"
+import {effectSteps, styleSteps} from "./mixProfiles.ts"
+import {HeavyShuffle, StraightGroove, stripPlans} from "./strips.ts"
+import {effectPanel} from "./panels.ts"
+import {memberActor, type MemberName} from "./team.ts"
+import {type ControlDeck, Offered, Starter} from "./controls.ts"
+import {StyleBook} from "./styleBook.ts"
+import {soundsAgainst} from "./soundFit.ts"
+import {type Move, partName, type PartSpec, restyleMoves, type Rule, type Template, templateText} from "./restyle.ts"
+import type {Coordinator} from "./coordinator.ts"
+
+// A style change by its template (restyle.ts, knowledge/style/): the parts by code, the style's controls, its space
+// and effects once the parts are in, and each new part's strip. One per Coordinator, which hands it the style turns.
+
+// The knowledge base's folder (main.ts reads it the same way): style templates and the producer's rules live there.
+const KnowledgeDir = process.env.KNOWLEDGE_DIR ?? "../knowledge"
+
+// What styling needs of the Coordinator beyond its public surface.
+export type StylingHost = {
+    log: SessionLog
+    catalog: Catalog
+    knowledge: Knowledge | null
+    captain: Captain
+    deck: ControlDeck
+    project: () => string | null
+    opened: () => number   // counts projects opened: work waiting on one checks it's still open (#settled)
+}
+
+export class Styling {
+    readonly #c: Coordinator
+    readonly #host: StylingHost
+    readonly #styles: StyleBook
+    // Style mix profiles waiting for their direction's parts to land: direction id → style (mixProfiles.ts).
+    readonly pendingMix = new Map<string, string>()
+
+    constructor(coordinator: Coordinator, host: StylingHost) {
+        this.#c = coordinator
+        this.#host = host
+        this.#styles = new StyleBook(KnowledgeDir, host.knowledge, host.log)
+    }
+
+    // The parts playing whose sound isn't for a style (soundFit.ts), for the Team Lead's style turns.
+    soundsAgainst(style: Genre, snapshot: Snapshot): string[] {
+        return soundsAgainst(style, snapshot, this.#host.catalog, this.#host.knowledge?.library ?? null)
+    }
+
+    // The style templates and the producer's rules (styleBook.ts).
+    templates(): Map<string, Template> {return this.#styles.templates()}
+    rules(styles: ReadonlyArray<string>): Rule[] {return this.#styles.rules(styles)}
+    learn(rule: Rule, part: Partial<PartSpec> | null): Promise<string> {
+        return this.#styles.learn(rule, part, this.#host.project()?.startsWith("scenario-") === true, () => this.#c.snapshot("full"))
+    }
+
+    // A style direction by its template (restyle.ts): the parts by code, each new one handed over (drums) or crossfaded
+    // over the bars given while the old fades out and is parked; the tempo as a worker's piece with an exact goal; the
+    // style's space and effects (the master's included) by code once its parts are in. Answers what it does at once; the edits land in the background.
+    async restyle(direction: Direction, anchor: Anchor | null, style: string, overBars: number, leaveOut: ReadonlyArray<string> = []): Promise<string> {
+        const templates = this.templates(), template = templates.get(style), rules = this.rules([style])
+        if (template === undefined) {return `Not done: no template for ${style}; there are ${[...templates.keys()].join(", ")}.`}
+        if (this.#host.knowledge === null) {return "Not done: no knowledge base."}
+        const snapshot = await this.#c.snapshot("full")
+        if (snapshot === null) {return "Not done: no project open."}
+        const made = restyleMoves(template, snapshot, this.#host.knowledge, this.#host.catalog, overBars > 0, leaveOut)
+        if (typeof made === "string") {return `Not done: ${made}`}
+        const beats = Math.max(0, overBars) * snapshot.timeline.signature[0]
+        void Promise.all(made.moves.map(move => this.#move(direction, move, beats)))
+            .then(results => this.#host.log.write("board", {event: "restyle", style, direction: direction.id, results}))
+            .then(() => this.#styleControls(direction, snapshot, made.moves))
+            .catch(error => this.#host.log.write("error", {where: "style_controls", error: String(error)}))
+        const [low, high] = template.tempo, bpm = snapshot.timeline.bpm
+        const tempo = bpm < low ? low : bpm > high ? high : null
+        if (made.moves.length === 0 && tempo === null) {
+            return `Everything is the ${style} template already: ${made.left.join("; ")}. Nothing assigned.\nThe template:\n${templateText(template, rules)}`
+        }
+        const pieces: Piece[] = [
+            ...(tempo === null ? [] : [{kind: "tempo" as const, member: "conductor" as const, tracks: [], goal: `The tempo glides from ${Math.round(bpm)} to ${tempo} BPM.`,
+                from_bar: 0, to_bar: overBars, steps: overBars > 0 ? 4 : 1, keep: ""}])
+        ]
+        const assigned = pieces.map(piece => this.#c.assign(direction, anchor, piece))
+        const mix = this.styleMix(direction, style)
+        return [`The ${style} template, by code: ${made.moves.map(move => `${move.old === null ? "new" : `${move.old.ref} ${move.old.name} →`} ${move.says}`).join("; ") || "no part to change"}.`,
+            ...(made.left.length > 0 ? [`Left as they are: ${made.left.join("; ")}.`] : []),
+            ...assigned, mix, `The template:\n${templateText(template, rules)}`].filter(line => line !== "").join("\n")
+    }
+
+    // Each part's strip (strips.ts), added by code as the mix engineer's, one track at a time: what was added.
+    async addStrips(tracks: ReadonlyArray<Track>): Promise<number> {
+        let added = 0
+        for (const track of tracks) {
+            for (const plan of stripPlans(track)) {
+                const says = plan.op === "script" ? plan.description : `${plan.op === "add_effect" ? plan.device === "Revamp" ? "EQ" : plan.device : ""} on ${track.name}, flat`
+                const result = await performStep(this.#c, "agent:mix_engineer", {plan, when: {at: "asap"}, says, decided: {by: "code"}}, "the part's strip")
+                if (notDone(result)) {this.#host.log.write("strip", {track: track.ref, result})} else {added++}
+            }
+        }
+        if (added > 0) {this.#host.log.write("board", {event: "strips", tracks: tracks.map(track => track.ref), added})}
+        return added
+    }
+
+    // Controls the members have from the start (2026-11-26, the producer: maybe the members should already have
+    // controls based on the project when it is loaded): offered by code from what the project has, each on the card of
+    // the member who'd ride it: the conductor a switch for the drums, the performer a swing dial for them (a direction
+    // when moved), the sound designer a panel for a part's character effect, the mix engineer one for the master's
+    // effect. Starters give way when a direction's control needs the room (offerControl).
+    async starterControls(): Promise<void> {
+        const project = this.#host.project()
+        let snapshot: Snapshot | null = null
+        for (let tries = 0; snapshot === null && tries < 20 && this.#host.project() === project; tries++) {
+            snapshot = await this.#c.snapshot("full")
+            if (snapshot === null) {await new Promise(resolve => setTimeout(resolve, 1000))}
+        }
+        if (snapshot === null || this.#host.project() !== project) {return}
+        snapshot.tracks.filter(track => track.mix.mute).forEach(track => this.#host.deck.muted.set(track.ref, track.name))
+        // The parts' strips first (strips.ts), so the controls below find them (the swing dial its Zeitgeist).
+        if (await this.addStrips(snapshot.tracks) > 0) {
+            snapshot = await this.#c.snapshot("full")
+            if (snapshot === null || this.#host.project() !== project) {return}
+        }
+        if (this.#c.controls().length > 0) {return this.#host.deck.sendControls()}
+        const starter = (control: Omit<Control, "owner">): Omit<Control, "owner"> => ({...control, ref: control.ref.replace(/^c:/, Starter)})
+        const offer = (member: MemberName, controls: Array<Omit<Control, "owner">>) => controls.forEach(control => this.#c.offerControl(memberActor(member), starter(control)))
+        const sounding = snapshot.tracks.filter(track => !track.mix.mute)
+        const drums = sounding.find(isDrums)
+        if (drums !== undefined) {
+            offer("conductor", [{ref: `c:${drums.ref}_in`, kind: "direct", widget: "switch", label: drums.name.slice(0, 30), low: "out", high: "in",
+                meaning: `The ${drums.name} dropped out or back in`, value: 1, bind: [{ref: `${drums.ref}.mix.mute`, from: 1, to: 0}]}])
+            // Swing is the drums' Zeitgeist groove amount (2026-11-27, the producer: "shouldn't swing just be an automation
+            // change on zeitgeist?"; an intent dial went to a model, a 20 s job, and its glides between takes did nothing):
+            // a direct dial on it, set at once by code. A drum part with no Zeitgeist keeps the intent dial.
+            const groove = drums.midiEffects.flatMap(effect => effect.key === "Zeitgeist" ? effect.params ?? [] : [])
+                .find(param => param.ref.endsWith(".groove/amount"))
+            offer("performer", [groove !== undefined
+                // From straight (0.5: below it pushes the off-beats early) to a heavy shuffle.
+                ? {ref: `c:${drums.ref}_swing`, kind: "direct", widget: "dial", label: `Swing: ${drums.name}`.slice(0, 30), low: "straight", high: "shuffled",
+                    value: Math.max(0, Math.min(1, (groove.value - StraightGroove) / (HeavyShuffle - StraightGroove))),
+                    meaning: `How swung the ${drums.name} plays: its groove's shuffle amount`, bind: [{ref: groove.ref, from: StraightGroove, to: HeavyShuffle}]}
+                : {ref: `c:${drums.ref}_swing`, kind: "intent", widget: "dial", label: `Swing: ${drums.name}`.slice(0, 30),
+                    low: "as it plays", high: "shuffled", value: 0, meaning: `How swung the ${drums.name} plays: up from where it is asks the performer for more swing, in proportion`}])
+        }
+        const panelOf = (devices: ReadonlyArray<Device>, where: string, keys: ReadonlyArray<string>) => devices
+            .filter(device => device.enabled && keys.includes(device.key)).map(device => effectPanel(device, where))
+            .find(panel => panel.some(control => control.widget === "dial")) ?? []
+        offer("sound_designer", sounding.map(track => panelOf(track.effects, track.name, ["Crusher", "Waveshaper", "Tidal", "Revamp"])).find(panel => panel.length > 0) ?? [])
+        const master = panelOf(snapshot.master.effects, "the master", ["Revamp", "Reverb", "DattorroReverb", "Delay", "Compressor", "Crusher", "Waveshaper", "Tidal"])
+        offer("mix_engineer", master.length > 0 ? master
+            : sounding.map(track => panelOf(track.effects, track.name, ["Reverb", "DattorroReverb", "Delay"])).find(panel => panel.length > 0) ?? [])
+        this.#host.log.write("board", {event: "starter_controls", controls: this.#c.controls().map(control => control.ref)})
+    }
+
+    // A style's controls spread over the members who made it (2026-11-26, the producer: in a big direction like a new
+    // style more members should show controls), offered by code once its pieces have landed, each where a producer
+    // rides that side of it: the conductor a switch dropping the new drums out and back in, the mix engineer a panel for
+    // the master's new effect, the sound designer one for a new part's character effect. Each as many as the card's
+    // limits allow; the Team Lead's dial for the style stays its own.
+    async #styleControls(direction: Direction, before: Snapshot, moves: ReadonlyArray<Move>): Promise<void> {
+        if (!(await this.#settled(direction.id, 0, 120_000))) {return}
+        const after = await this.#c.snapshot("full")
+        if (after === null) {return}
+        const fresh = after.tracks.filter(track => !before.tracks.some(old => old.ref === track.ref) && !track.mix.mute)
+        const said: Array<[MemberName, string]> = []
+        const offer = (member: MemberName, controls: Array<Omit<Control, "owner">>, line: string) => {
+            if (controls.length === 0) {return}
+            const results = controls.map(control => this.#c.offerControl(memberActor(member), control))
+            if (results[0]?.startsWith(Offered)) {said.push([member, line])} else {this.#host.log.write("tweak_dial", {member, said: results[0]})}
+        }
+        const drums = fresh.find(track => moves.some(move => move.role === "drums" && move.name === track.name)) ?? fresh.find(isDrums)
+        if (drums !== undefined) {
+            offer("conductor", [{ref: `c:${drums.ref}_in`, kind: "direct", widget: "switch", label: drums.name.slice(0, 30), low: "out", high: "in",
+                meaning: `The ${drums.name} dropped out or back in`, value: 1, bind: [{ref: `${drums.ref}.mix.mute`, from: 1, to: 0}]}],
+                `A switch on my card drops the ${drums.name} out and brings it back.`)
+        }
+        const paneled = (devices: ReadonlyArray<Device>, where: string) => devices.filter(device => device.enabled)
+            .map(device => effectPanel(device, where)).find(panel => panel.some(control => control.widget === "dial")) ?? []
+        // The style's effects: added, or set by it (the lofi master's EQ was there already, its bands set by the piece).
+        const touched = (now: ReadonlyArray<Device>, was: ReadonlyArray<Device>) => now.filter(effect => {
+            const old = was.find(candidate => candidate.ref === effect.ref)
+            return old === undefined || old.enabled !== effect.enabled || (effect.params ?? []).some(param =>
+                Math.abs(param.value - (old.params ?? []).find(candidate => candidate.ref === param.ref)!.value) > 1e-6)
+        })
+        const master = paneled(touched(after.master.effects, before.master.effects), "the master")
+        offer("mix_engineer", master, `The master's ${master[0]?.group?.split(" on ")[0] ?? "effect"} has a panel on my card.`)
+        // Character: a new part's effect first, else one the style put on a part it kept (the bass's tone).
+        const sounding = after.tracks.filter(track => !track.mix.mute)
+        const character = [...fresh, ...sounding.filter(track => !fresh.includes(track))].map(track => paneled(
+            touched(track.effects, before.tracks.find(old => old.ref === track.ref)?.effects ?? []), track.name)).find(panel => panel.length > 0) ?? []
+        offer("sound_designer", character, `The ${character[0]?.group ?? "character"} has a panel on my card.`)
+        said.forEach(([member, line]) => this.#c.say(memberActor(member), line))
+    }
+
+    // One template part: its new track made, then (crossfading) faded up while its old part fades down, the old parked.
+    async #move(direction: Direction, move: Move, beats: number): Promise<string> {
+        const agent = this.#host.captain.agent
+        const step = (plan: Plan, says: string) => performStep(this.#c, agent, {plan, when: {at: "next", unit: "bar"}, says,
+            decided: {by: "code"}, activity: {direction: direction.id}}, `the style template: ${move.says}`)
+        if (move.code === null) {return this.#keep(direction, move, beats)}
+        const made = await step({op: "script", code: move.code, description: move.says}, move.says)
+        if (notDone(made)) {return made}
+        const now = await this.#c.snapshot()
+        const track = now?.tracks.filter(candidate => candidate.name === move.name).at(-1)
+        const results = [made]
+        if (move.old !== null && (move.handover || beats === 0)) {
+            results.push(await step({op: "set", ref: `${move.old.ref}.mix.mute`, to: 1}, `${move.old.name} parked`))
+            return results.join("; ")
+        }
+        if (track !== undefined) {
+            const up = step({op: "ramp", ref: `${track.ref}.mix.volume`, to: move.level_db, beats}, `${move.name} fading in`)
+            // The page parks the old part itself once its fade has landed (park), so a restart mid-fade can't lose it.
+            const down = move.old === null ? Promise.resolve("") : step({op: "ramp", ref: `${move.old.ref}.mix.volume`, to: -60, beats, park: true},
+                `${move.old.name} fading out, then parked`)
+            results.push(...await Promise.all([up, down]))
+            return results.filter(result => result !== "").join("; ")
+        }
+        if (move.old !== null) {results.push(await step({op: "set", ref: `${move.old.ref}.mix.mute`, to: 1}, `${move.old.name} parked`))}
+        return results.filter(result => result !== "").join("; ")
+    }
+
+    // A part the template keeps (the song's own bass, 2026-11-26): a Revamp put on open, then its high- and low-pass and
+    // the part's level glide to the template's over the bars given (at least a bar: nothing jumps).
+    async #keep(direction: Direction, move: Move, beats: number): Promise<string> {
+        const track = move.old!
+        const over = Math.max(beats, 4)
+        const step = (plan: Plan, says: string, then?: MemberStep["then"]) => performStep(this.#c, this.#host.captain.agent, {plan, when: {at: "next", unit: "bar"}, says,
+            decided: {by: "code"}, activity: {direction: direction.id}, ...(then !== undefined ? {then} : {})}, `the style template: ${move.says}`)
+        const results: Array<Promise<string>> = []
+        if (Math.abs(track.mix.volume - move.level_db) > 0.5) {
+            results.push(step({op: "ramp", ref: `${track.ref}.mix.volume`, to: move.level_db, beats: over}, `${track.name} to ${move.level_db} dB`))
+        }
+        // Its instrument's settings (the lofi Cubed's filter), each gliding there; a stepped one (a waveform) steps.
+        for (const {param, value} of move.settings ?? []) {
+            results.push(step({op: "ramp", ref: `${track.ref}.in.${param}`, to: value, beats: over}, `${track.name}'s ${param} to ${value}`))
+        }
+        const tone = move.tone
+        // Its strip's Revamp, toned where it is (every playing part has one, flat, strips.ts).
+        if (tone !== undefined && move.revamp !== undefined) {
+            results.push(step({op: "ramp", ref: `${move.revamp}.lowPass/frequency`, to: tone.high_cut, beats: over}, `${track.name} low-passed to ${tone.high_cut} Hz`))
+            results.push(step({op: "ramp", ref: `${move.revamp}.highPass/frequency`, to: tone.low_cut, beats: over}, `${track.name} high-passed at ${tone.low_cut} Hz`))
+        } else if (tone !== undefined) {
+            results.push(step({op: "add_effect", track: track.ref, device: "Revamp", factory: "Revamp", settings: [
+                {param: "highPass/enabled", value: 1}, {param: "highPass/frequency", value: 20},
+                {param: "lowPass/enabled", value: 1}, {param: "lowPass/frequency", value: 20000}]}, `${track.name}: a Revamp, open`, added => {
+                const ramp = (path: string, to: number, says: string): MemberStep[] => {
+                    const param = added.params?.find(one => one.ref === `${added.ref}.${path}`)
+                    return param === undefined ? [] : [{plan: {op: "ramp", ref: param.ref, to, beats: over}, when: {at: "next", unit: "beat"}, says}]
+                }
+                return [...ramp("lowPass/frequency", tone.high_cut, `${track.name} low-passed to ${tone.high_cut} Hz`),
+                    ...ramp("highPass/frequency", tone.low_cut, `${track.name} high-passed at ${tone.low_cut} Hz`)]
+            }))
+        }
+        return (await Promise.all(results)).join("; ")
+    }
+
+    // A style's mix (mixProfiles.ts): applied by code once the direction's parts have landed (no job running, nothing
+    // staged or on its way), so new parts get their place too; every pan and send glides. A later call in the same
+    // direction changes the style still waiting.
+    styleMix(direction: Direction, style: string): string {
+        const templates = this.templates(), template = templates.get(style)
+        if (template === undefined) {return `Not done: no style template for ${style}; there are ${[...templates.keys()].join(", ")}.`}
+        const waiting = this.pendingMix.has(direction.id)
+        this.pendingMix.set(direction.id, style)
+        if (!waiting) {void this.#mixWhenLanded(direction)}
+        return `The ${style} space (${template.space.summary}) and effects go on once this direction's parts have landed, each change gliding over 2 bars.`
+    }
+
+    // Waits (after a grace, for pieces assigned in the same turn) until a direction's work has landed, at most maxMs:
+    // true then; false if another project opened meanwhile, so what was waiting is moot.
+    async #settled(direction: string, graceMs: number, maxMs: number): Promise<boolean> {
+        const opened = this.#host.opened()
+        const pause = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
+        if (graceMs > 0) {await pause(graceMs)}
+        const deadline = Date.now() + maxMs
+        while (this.#c.board.busy(direction) && Date.now() < deadline && this.#host.opened() === opened) {await pause(1000)}
+        return this.#host.opened() === opened
+    }
+
+    async #mixWhenLanded(direction: Direction): Promise<void> {
+        // A grace for pieces assigned in the same turn, then until its work has landed (at most 5 minutes).
+        if (!(await this.#settled(direction.id, 4000, 5 * 60_000))) {
+            this.pendingMix.delete(direction.id)
+            return
+        }
+        const style = this.pendingMix.get(direction.id)
+        this.pendingMix.delete(direction.id)
+        const template = style === undefined ? undefined : this.templates().get(style)
+        const snapshot = template === undefined ? null : await this.#c.snapshot("full")
+        if (style === undefined || template === undefined || snapshot === null) {return}
+        // The parts whose template gives their own tone keep its cuts (mixProfiles.ts, effectSteps).
+        const own = new Set([...Object.values(template.parts).flatMap(spec => spec?.tone === undefined ? [] : [partName(spec, style)]),
+            ...(template.layers ?? []).flatMap(layer => layer.tone === undefined ? [] : [layer.name])].filter((name): name is string => name !== null))
+        // The space and the master are the mix engineer's; a part's own chain (its character) the sound designer's.
+        const placed = styleSteps(style, template.space, snapshot).steps.map(step => ({step, by: memberActor("mix_engineer")}))
+        const effected = effectSteps(style, template.effects, snapshot, this.#host.catalog, own).map(step => ({step,
+            by: memberActor(step.plan.op === "add_effect" ? step.plan.track === "master" ? "mix_engineer" : "sound_designer"
+                : "ref" in step.plan && step.plan.ref.startsWith("master.") ? "mix_engineer" : "sound_designer")}))
+        // One device at a time per chain (two added to one track at once would claim it twice), chains at once.
+        const chains = new Map<string, Array<{ step: Step, by: Actor }>>()
+        for (const item of [...placed, ...effected]) {
+            const key = target(item.step.plan).replace(/\.(fx\d+\..*|effects)$/, ".effects")
+            chains.set(key, [...chains.get(key) ?? [], item])
+        }
+        const results = (await Promise.all([...chains.values()].map(async chain => {
+            const done: string[] = []
+            for (const {step, by} of chain) {
+                done.push(await performStep(this.#c, by, {...step, decided: {by: "code"}, activity: {direction: direction.id}}, `the ${style} space and effects`))
+            }
+            return done
+        }))).flat()
+        this.#host.log.write("board", {event: "style_mix", style, direction: direction.id, results})
+        const missed = results.filter(result => notDone(result))
+        if (missed.length > 0) {this.#c.jobLate(null, `the ${style} space and effects: ${missed.join("; ")}`, direction)}
+    }
+}

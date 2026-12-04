@@ -89,6 +89,8 @@ API keys go in `.env` (git-ignored, and never in a build context): `TYPESAFE_API
     workers (each a fresh utility session; a job's part goes out when it's planned), claims (locks), requests to the
     adapter (refused outside the agent's area), snapshot queries, cards, the team roster for the page; asks
     for the overview when the view is open on a project that has none
+  - `styling.ts`: a style change by its template (`Styling`): the parts by code, the style's controls, its space and
+    effects once the parts are in, each new part's strip, the starter controls
   - `controls.ts`: the controls on the members' cards (`ControlDeck`): offered, moved, ✓ or ✗, kept in the notebook,
     dimmed while their part is out; the coordinator hands it the producer's moves
   - `context.ts`: what each part may use of the coordinator (`EditContext` for `performStep`, `WorkerContext` for a
