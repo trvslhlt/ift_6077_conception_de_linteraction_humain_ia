@@ -1,6 +1,6 @@
 {
   "style": "shoegaze",
-  "about": "shoegaze (My Bloody Valentine, Slowdive, Ride): a roomy live kit on a straight rock beat set back in the wash, a picked bass on the roots, a wall of fuzzed guitar chords held and warped (the 'glide guitar' pitch wobble), a soft airy voice buried in the mix, a glassy pad and a clean guitar arpeggio under it all; 90-130 BPM, loud but soft-edged, everything drowned in long reverb",
+  "about": "shoegaze (My Bloody Valentine, Slowdive, Ride): a roomy live kit on a straight rock beat set back in the wash, a round finger bass on the roots, a wall of fuzzed guitar chords held and warped (the 'glide guitar' pitch wobble), a soft airy voice buried in the mix, a glassy pad and a clean guitar arpeggio under it all; 90-130 BPM, loud but soft-edged, everything drowned in long reverb",
   "tempo": [
     90,
     130
@@ -16,7 +16,7 @@
       "level_db": -10
     },
     "bass": {
-      "sound": "GeneralUser GS/Pick Bass",
+      "sound": "GeneralUser GS/Finger Bass",
       "range": [
         28,
         48
@@ -49,9 +49,9 @@
   },
   "layers": [
     {
-      "name": "Shoegaze Halo",
+      "name": "Shoegaze Sweep",
       "kind": "pad",
-      "sound": "GeneralUser GS/Halo Pad",
+      "sound": "GeneralUser GS/Sweep Pad",
       "range": [
         55,
         79

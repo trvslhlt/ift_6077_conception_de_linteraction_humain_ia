@@ -44,8 +44,17 @@ const server = createServer((request, response) => {
         response.end(JSON.stringify({ok: true, pages: sockets.clients.size, jev: gateway.available("fast_path")}))
         return
     }
+    // The producer's version of each open song, for `make template-review` (templateReview.ts).
+    if (request.url === "/review" && request.method === "POST") {
+        void Promise.all([...live].map(coordinator => coordinator.keepForReview())).then(kept => {
+            response.writeHead(200, {"Content-Type": "application/json"})
+            response.end(JSON.stringify({kept}))
+        })
+        return
+    }
     response.writeHead(404).end()
 })
+const live = new Set<Coordinator>()      // the connected pages' sessions
 
 const sockets = new WebSocketServer({noServer: true})
 
@@ -81,6 +90,7 @@ sockets.on("connection", (socket: WebSocket) => {
                 coordinator = new Coordinator(reply => send(socket, reply), gateway, catalog, sessionLog, NotebooksDir, source,
                     knowledge.size > 0 ? knowledge : null)
                 send(socket, {type: "welcome", session, protocol: ProtocolVersion, startedAt: new Date().toISOString()})
+                live.add(coordinator)
                 coordinator.start()
                 log("hello", {session, client: message.client})
                 return
@@ -97,6 +107,7 @@ sockets.on("connection", (socket: WebSocket) => {
         }
     })
     socket.on("close", () => {
+        if (coordinator !== null) {live.delete(coordinator)}
         coordinator?.disconnected()
         sessionLog?.close()
         log("disconnected", {session})

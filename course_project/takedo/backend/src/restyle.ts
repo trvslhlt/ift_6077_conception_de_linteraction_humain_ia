@@ -461,8 +461,10 @@ export const restyleMoves = (template: Template, snapshot: Snapshot, knowledge: 
         const range = layer.range ?? [55, 79]
         let hits = layer.kind === "pad" ? held(intoRange(harmony.hits, range), harmony.beats) : arpeggio(harmony.hits, harmony.beats, bpb, range, layer.pattern ?? "x.x.x.x.x.x.x.x.")
         if (layer.velocity !== undefined) {hits = hits.map(([beat, pitch, beats]): Hit => [beat, pitch, beats, layer.velocity!])}
+        // A layer that can't be made (its sound rejected in the producer's library) is left out, not the whole style
+        // (2026-12-04: shoegaze's Halo Pad, rejected, stopped every part, and the Team Lead said they were moving).
         const problem = made("layer", null, {hits, beats: harmony.beats}, layer)
-        if (problem !== null) {return problem}
+        if (problem !== null) {left.push(`${layer.name}: left out, ${problem.replace(/^[^:]*: /, "")}`)}
     }
     return {moves, left}
 }

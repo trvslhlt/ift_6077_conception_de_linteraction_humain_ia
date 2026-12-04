@@ -1,0 +1,26 @@
+{
+  "//": "Tuning a template by the producer's hand (2026-12-04): the team makes the song shoegaze, the producer edits it (the master down by hand, the guitars down by asking), then the producer's version is kept. The session's template-review.md should list those edits under the template's roles, with what the producer said.",
+  "project": "01_good_base.odb",
+  "mode": "compose",
+  "messages": [
+    {
+      "text": "make this a dreamy shoegaze track"
+    },
+    {
+      "wait_ms": 60000
+    },
+    {
+      "set": "master.mix.volume",
+      "value": -3
+    },
+    {
+      "text": "the guitars are too loud, bring them down a bit"
+    },
+    {
+      "wait_ms": 8000
+    },
+    {
+      "review": true
+    }
+  ]
+}

@@ -41,6 +41,14 @@ describe("style templates", () => {
             assert.ok(template.tempo[0] < template.tempo[1])
         }
     })
+    it("play no sound the producer rejected in their library (2026-12-04: shoegaze's Halo Pad stopped the whole style)", () => {
+        for (const template of templates.values()) {
+            const sounds = [...TemplateRoles.map(role => template.parts[role]?.sound), ...(template.layers ?? []).map(layer => layer.sound)]
+            for (const sound of sounds.filter((given): given is string => given !== undefined)) {
+                assert.notEqual(knowledge.library?.entry(sound)?.verdict, "rejected", `${template.style}: ${sound} is rejected in the sound library`)
+            }
+        }
+    })
     it("are the styles everything else knows: the protocol's, a mix profile each, found in the producer's words", () => {
         assert.deepEqual([...templates.keys()].sort(), [...Genres].sort())
         for (const template of templates.values()) {

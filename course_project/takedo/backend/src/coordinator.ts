@@ -727,6 +727,13 @@ export class Coordinator {
         return this.#styling.restyle(direction, anchor, style, overBars, leaveOut)
     }
     styleMix(direction: Direction, style: string): string {return this.#styling.styleMix(direction, style)}
+    // The producer's version of the song, kept for a template review (templateReview.ts; main.ts, POST /review).
+    async keepForReview(): Promise<string> {
+        const snapshot = this.#project === null ? null : await this.snapshot("full")
+        if (snapshot === null) {return "no project open"}
+        this.#log.write("review_snapshot", {by: "producer", style: this.#styling.lastStyle, snapshot})
+        return `kept ${this.#project}${this.#styling.lastStyle !== "" ? ` (${this.#styling.lastStyle})` : ""}`
+    }
 
     // ---------- the overview ----------
 

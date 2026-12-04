@@ -9,6 +9,7 @@
 // A message with "no_settle": true moves on as soon as it's answered, without waiting for its edits to land.
 // or change a parameter in openDAW as the producer would, with no reply expected: {"set": "t1.mix.volume", "value": -20}.
 // {"wait_ms": 30000} just lets the project play (a probe with no agents: only set and wait steps).
+// {"review": true} keeps the producer's version for a template review, as `make template-review` does (templateReview.ts).
 // The producer's transport (2026-11-24, a non-looping jam): {"loop": false} turns the loop off (true: back on, as it
 // was), {"record": "start"} starts openDAW recording, {"record": "stop"} stops it (and plays on, if it stopped).
 import {chromium} from "playwright"
@@ -195,6 +196,13 @@ try {
             await page.waitForTimeout(2000)   // the page folds a gesture before reporting it
             text = `(the producer set ${step.set} to ${step.value} in openDAW${ok ? "" : ": no such parameter"})`
             run.messages.push({text, set: {ref: step.set, value: step.value, ok}, replyMs: 0, settledMs: 0, settled: true, replies: []})
+            console.log(`> ${text}`)
+            continue
+        }
+        if (step.review === true) {
+            const kept = await fetch(process.env.BACKEND ?? "http://backend:8787/review", {method: "POST"}).then(response => response.text(), error => String(error))
+            text = `(the producer's version kept for a template review: ${kept})`
+            run.messages.push({text, replyMs: 0, settledMs: 0, settled: true, replies: []})
             console.log(`> ${text}`)
             continue
         }

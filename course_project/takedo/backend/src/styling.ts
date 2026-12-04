@@ -42,6 +42,7 @@ export class Styling {
     readonly #styles: StyleBook
     // Style mix profiles waiting for their direction's parts to land: direction id → style (mixProfiles.ts).
     readonly pendingMix = new Map<string, string>()
+    lastStyle = ""                               // the latest style whose space and effects landed (templateReview.ts)
 
     constructor(coordinator: Coordinator, host: StylingHost) {
         this.#c = coordinator
@@ -318,5 +319,22 @@ export class Styling {
         this.#host.log.write("board", {event: "style_mix", style, direction: direction.id, results})
         const missed = results.filter(result => notDone(result))
         if (missed.length > 0) {this.#c.jobLate(null, `the ${style} space and effects: ${missed.join("; ")}`, direction)}
+        // The team's version of the style, as it stands now its space and effects are in: what the producer's edits are
+        // read against (templateReview.ts).
+        // Kept once its fades have played out (an added effect comes in from nothing over bars: kept mid-fade, its wet
+        // read as the producer's edit), at most a minute on.
+        this.lastStyle = style
+        const settledValues = (snapshot: Snapshot) => JSON.stringify([snapshot.master, snapshot.tracks.map(track =>
+            [track.mix, track.sends, track.effects.map(effect => effect.params?.map(param => param.value))])])
+        let landed = await this.#c.snapshot("full")
+        for (let tries = 0; landed !== null && tries < 20; tries++) {
+            await new Promise(resolve => setTimeout(resolve, 3000))
+            const now = await this.#c.snapshot("full")
+            if (now === null) {break}
+            const still = settledValues(now) === settledValues(landed)
+            landed = now
+            if (still) {break}
+        }
+        if (landed !== null) {this.#host.log.write("review_snapshot", {by: "team", style, direction: direction.id, snapshot: landed})}
     }
 }

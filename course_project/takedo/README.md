@@ -88,6 +88,7 @@ API keys go in `.env` (git-ignored, and never in a build context): `TYPESAFE_API
   - `coordinator.ts`: the backend half of the bus: every chat message to the captain (`captain.ts`), claims (locks), requests to the
     adapter (refused outside the agent's area), snapshot queries, cards, the team roster for the page; asks
     for the overview when the view is open on a project that has none
+  - `templateReview.ts`: a producer's edits to a style's song against the team's version (`make template-review`)
   - `jobs.ts`: the Team Lead's pieces of work (`Jobs`): each to a fresh worker running at once, its timed edits sent
     from the direction's anchor, its report and later failures told to the Team Lead together
   - `styling.ts`: a style change by its template (`Styling`): the parts by code, the style's controls, its space and
@@ -153,6 +154,12 @@ API keys go in `.env` (git-ignored, and never in a build context): `TYPESAFE_API
   `scenarios/runs/regress-*.txt` to compare before and after a change (each costs a model session)
 - `make archive`: packs session records older than `BEFORE` (default two days ago) into `sessions/archive/*.tar.gz`;
   agent transcripts a project still resumes stay where they are
+- `make template-review`: tuning a style template by hand. Ask the team for a song in a style (compose mode: "make
+  this shoegaze"); when its space and effects have landed the backend keeps the team's version. Edit the song in openDAW
+  (sounds, levels, pans, sends, effects, tempo, parts; say why in the chat if you like), then run this with the page
+  still open: it keeps your version and writes the session's `template-review.md`, your edits by the template's roles
+  beside what the template says, with the chat between. The template is then changed from it a change at a time
+  (`backend/src/templateReview.ts`; `SESSION=` reviews another session)
 - `test/smoke.mjs`: page loads cross-origin isolated, two parts with notes, the team view opens, the backend
   welcomes the page, the overview (three labelled lines naming both tracks, Keys described from the catalog, the live playback line, refresh after a
   third track is added), ping round trip, reconnecting after a dropped socket; then, during playback: "the drums are too loud" through the
