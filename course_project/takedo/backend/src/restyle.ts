@@ -35,7 +35,7 @@ export type PartSpec = {
     groove?: string                             // drums: a pattern entry
     add?: { major: string, minor: string }      // chords: the progression written when the song has no chords
     tone?: { low_cut: number, high_cut: number } // a high- and low-pass on the part (Hz; 20 and 20000 for none)
-    heard?: boolean                             // its level and tone came from the producer's approval: they win over a kept sound's tuning
+    heard?: boolean                             // its level and tone came from the producer's approval (learnPart)
 }
 // A layer: a part every song in the style gets on top of its roles, written by code from the harmony (2026-12-04, the
 // producer: "every style or genre should have default instruments and layers defined, then those can be deviated from
@@ -308,9 +308,13 @@ const partNotes = (track: Track, snapshot: Snapshot): { hits: Hit[], beats: numb
 }
 
 // The level a sound ends at: the producer's own (a kept sound's tuning), else the template's.
-const levelOf = (knowledge: Knowledge, spec: PartSpec): number => {
+// A part's level in the style's mix: the template's when it gives one (2026-12-04: a kept sound's library level, its
+// audition level heard alone, -6 by default, had overridden the template for 57 parts, shoegaze's guitar wall at -6 for
+// its -12 and four kits at 0 dB), else a kept sound's library level, else -10.
+export const levelOf = (knowledge: Knowledge, spec: PartSpec): number => {
+    if (spec.level_db !== undefined) {return spec.level_db}
     const entry = spec.sound === undefined ? null : knowledge.library?.entry(spec.sound)
-    return entry?.verdict === "kept" && spec.heard !== true ? entry.tuning.level_db : spec.level_db ?? -10
+    return entry?.verdict === "kept" ? entry.tuning.level_db : -10
 }
 
 // The moves a template makes on the project as it is (a full snapshot, with notes), and what it leaves alone.

@@ -8,7 +8,7 @@ import {DelayTimes, effectSteps, roleOf, type Space} from "./mixProfiles.ts"
 import {genresIn} from "./soundStyles.ts"
 import {type CatalogParameter, loadCatalog} from "./catalog.ts"
 import {loadKnowledge} from "./knowledge.ts"
-import {addRule, arpeggio, harmonize, held, intoRange, roleFor, stacked, learnPart, loadRules, loadTemplates, restyleMoves, rulesFor, templateRoles, TemplateRoles, withoutRejected} from "./restyle.ts"
+import {addRule, arpeggio, harmonize, held, intoRange, roleFor, stacked, learnPart, levelOf, loadRules, loadTemplates, restyleMoves, rulesFor, templateRoles, TemplateRoles, withoutRejected} from "./restyle.ts"
 import {loadSamples} from "./samples.ts"
 
 // Style templates (restyle.ts) on the lofi scenario's starting project (01_good_base: a TR-808 loop and a Cubed acid line,
@@ -40,6 +40,12 @@ describe("style templates", () => {
             }
             assert.ok(template.tempo[0] < template.tempo[1])
         }
+    })
+    it("put each part at the template's level, not the sound library's audition level", () => {
+        const shoegaze = templates.get("shoegaze")!
+        assert.equal(knowledge.library?.entry("GeneralUser GS/Distortion Guitar")?.verdict, "kept")
+        assert.equal(levelOf(knowledge, shoegaze.parts.chords!), -12)
+        assert.equal(levelOf(knowledge, {sound: "GeneralUser GS/Distortion Guitar"}), knowledge.library!.entry("GeneralUser GS/Distortion Guitar")!.tuning.level_db)
     })
     it("play no sound the producer rejected in their library (2026-12-04: shoegaze's Halo Pad stopped the whole style)", () => {
         for (const template of templates.values()) {
