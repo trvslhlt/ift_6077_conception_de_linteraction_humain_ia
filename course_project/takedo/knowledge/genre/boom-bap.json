@@ -1,6 +1,7 @@
 {
   "key": "genre/boom-bap",
   "kind": "genre",
+  "style": "boombap",
   "summary": "Boom bap (90s East Coast hip hop): 85-95 BPM, sampled SP-1200/MPC60 drums with a hard kick and snare on 2 and 4 and MPC-swung hats, a round upright bass on the roots, jazzy 7th chords chopped from a dusty piano or Rhodes, horn phrases; knowledge/style/boombap.json is its template",
   "tags": [
     "boom bap",

@@ -1,6 +1,7 @@
 {
   "key": "genre/funk",
   "kind": "genre",
+  "style": "funk",
   "summary": "Funk: 95-115 BPM, a dry live kit locked on the one with ghost notes, a syncopated bass that leads, one- or two-chord dominant 9th vamps stabbed on clavinet like a rhythm guitar, short horn stabs; knowledge/style/funk.json is its template",
   "tags": [
     "funk",

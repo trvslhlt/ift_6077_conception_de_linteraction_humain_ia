@@ -68,6 +68,7 @@ export type Entry = {
     pattern?: Pattern
     fields?: string[]                               // notes: the catalog paths they speak of ("Delay/delayMusical")
     tempo?: [number, number]                        // genres: the usual range, BPM
+    style?: string                                  // genres: the style template (knowledge/style/<style>.json) that plays it
     targets?: Record<string, string>                // production styles: what the Listening part should find
     group?: string                                  // a family listed as one line in the model's index ("Groove MIDI drums: funk")
     label?: string                                  // a few words for that line, when the key alone says too little ("I V vi IV")

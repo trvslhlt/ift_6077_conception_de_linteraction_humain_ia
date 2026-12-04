@@ -1,6 +1,7 @@
 {
   "key": "genre/reggaeton",
   "kind": "genre",
+  "style": "reggaeton",
   "summary": "Reggaeton: 88-100 BPM dembow (a steady four-on-the-floor kick under a 3-3-2 snare and rim), tight drum-machine sounds with maracas/güira and timbales, a short sub/808 bass on the roots, minor three- or four-chord loops (i-VI-III-VII), a plucked, guitar or marimba hook; knowledge/style/reggaeton.json is its template",
   "tags": [
     "reggaeton",

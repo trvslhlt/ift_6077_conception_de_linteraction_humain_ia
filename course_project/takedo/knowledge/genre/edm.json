@@ -1,6 +1,7 @@
 {
   "key": "genre/edm",
   "kind": "genre",
+  "style": "edm",
   "summary": "Festival EDM (big room, progressive house, electro house): 126-130 BPM four-on-the-floor with big claps and snare-roll builds, a pumping saw bass, wide supersaw chords and a bright supersaw lead hook in the drop, everything sidechained; knowledge/style/edm.json is its template",
   "tags": [
     "edm",

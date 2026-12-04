@@ -1,6 +1,7 @@
 {
   "key": "genre/techno",
   "kind": "genre",
+  "style": "techno",
   "summary": "Techno (Berlin, Detroit, peak-time): 128-138 BPM, a relentless 909 kick with rumble, 16th hats, off-beat open hats and an 8th ride, a rolling or acid 303 bass, almost no harmony (one stab, a Detroit string chord), change by automation; knowledge/style/techno.json is its template",
   "tags": [
     "techno",

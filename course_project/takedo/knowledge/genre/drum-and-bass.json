@@ -1,6 +1,7 @@
 {
   "key": "genre/drum-and-bass",
   "kind": "genre",
+  "style": "dnb",
   "summary": "Drum & bass (liquid first): 170-176 BPM two-step on chopped breaks, a deep sub or growling reese in long half-time notes, minor 7th/9th chords on Rhodes, piano or lush pads, a soft melodic line; knowledge/style/dnb.json is its template",
   "tags": [
     "drum and bass",

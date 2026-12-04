@@ -1,6 +1,7 @@
 {
   "key": "genre/reggae",
   "kind": "genre",
+  "style": "reggae",
   "summary": "Roots reggae: 65-85 BPM one drop (kick and rim together on 3, swung hats), a deep round melodic bass as the loudest part, off-beat skank chords on guitar with an organ bubble, two-chord vamps, echo and spring reverb; knowledge/style/reggae.json is its template",
   "tags": [
     "reggae",

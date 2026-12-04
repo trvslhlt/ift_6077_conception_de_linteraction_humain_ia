@@ -1,6 +1,7 @@
 {
   "key": "genre/trap",
   "kind": "genre",
+  "style": "trap",
   "summary": "Trap: 130-160 BPM felt half-time, TR-808 drums with rolling 16th/32nd/triplet hats and a snare or clap on 3, a long sub 808 bass as the loudest thing, dark minor chords and a sparse bell melody; knowledge/style/trap.json is its template",
   "tags": [
     "trap",

@@ -1,6 +1,7 @@
 {
   "key": "genre/dubstep",
   "kind": "genre",
+  "style": "dubstep",
   "summary": "Dubstep (UK, 140 halftime): kick on 1 and a big snare on 3 at 138-142 BPM, shuffled hats, a heavy sine or square sub with a wobbling mid bass above it, dark minor pads, sparse eerie leads, dub space; knowledge/style/dubstep.json is its template",
   "tags": [
     "dubstep",

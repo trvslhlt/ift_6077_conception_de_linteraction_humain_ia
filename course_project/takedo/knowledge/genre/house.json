@@ -1,6 +1,7 @@
 {
   "key": "genre/house",
   "kind": "genre",
+  "style": "house",
   "summary": "Classic house (Chicago and 90s, not deep house): 120-126 BPM TR-909 four-on-the-floor, claps on 2 and 4, off-beat open hats, a bouncy off-beat synth bass, stabbed piano or organ chords in a 2-4 chord loop; knowledge/style/house.json is its template",
   "tags": [
     "house",

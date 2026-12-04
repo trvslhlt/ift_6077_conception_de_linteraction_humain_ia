@@ -1,6 +1,7 @@
 {
   "key": "genre/jazz",
   "kind": "genre",
+  "style": "jazz",
   "summary": "Jazz (small-combo swing): 100-160 BPM, a swung ride with the hi-hat on 2 and 4, an upright bass walking quarter notes through ii-V-I changes, a piano comping rootless 7th/9th voicings, a vibraphone or horn on the melody; knowledge/style/jazz.json is its template",
   "tags": [
     "jazz",

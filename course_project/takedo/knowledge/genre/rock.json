@@ -1,6 +1,7 @@
 {
   "key": "genre/rock",
   "kind": "genre",
+  "style": "rock",
   "summary": "Rock: 100-140 BPM, a big acoustic kit on a straight backbeat, a picked bass on root 8ths locked to the kick, distorted guitar power chords with the bVII, an overdriven guitar lead; knowledge/style/rock.json is its template",
   "tags": [
     "rock",

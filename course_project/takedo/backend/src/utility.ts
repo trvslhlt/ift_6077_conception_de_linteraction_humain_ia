@@ -8,7 +8,7 @@ import {type Actor, type DrumPiece, type Note, type Plan, type Snapshot, type Ge
 import type {Sample, Sound} from "./samples.ts"
 import {pieceOf} from "./library.ts"
 import {genresIn, genresOf} from "./soundStyles.ts"
-import {ruleLine, rulesFor} from "./restyle.ts"
+import {ruleLine, rulesFor, templateText} from "./restyle.ts"
 import {join as joinPath} from "node:path"
 import {type Action, type Anchor, type Direction, type Piece, type PieceKind, PieceKinds, type Step as BoardStep} from "./board.ts"
 import type {WorkerContext} from "./context.ts"
@@ -453,7 +453,14 @@ export class Utility implements Member {
                         return found.length === 0 ? "Nothing matches; try other words." : knowledge.compact(found).join("\n")
                     }
                     current.context.card({agent: this.agent, name: this.name, doing: "reading the knowledge base…"})
-                    const entries = knowledge.get((input.keys as string[]).slice(0, 12))
+                    // A genre with a style template brings the template as it is now (its parts, space and effects, the
+                    // producer's rules): the template is the one record of what the team plays for that style.
+                    const templates = current.context.templates()
+                    const entries = knowledge.get((input.keys as string[]).slice(0, 12)).map(entry => {
+                        const style = "key" in entry ? entry.style : undefined
+                        const template = style === undefined ? undefined : templates.get(style)
+                        return template === undefined ? entry : {...entry, template: templateText(template, current.context.rules([style!]))}
+                    })
                     const text = JSON.stringify(entries, null, 1)
                     return text.length > MaxRecall ? `${text.slice(0, MaxRecall)}\n… (cut at ${MaxRecall} characters: ask for fewer keys)` : text
                 }), {annotations: {readOnlyHint: true}}),

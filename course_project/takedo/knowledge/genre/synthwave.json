@@ -1,6 +1,7 @@
 {
   "key": "genre/synthwave",
   "kind": "genre",
+  "style": "synthwave",
   "summary": "Synthwave (retrowave, outrun): 80-118 BPM 80s retro, a LinnDrum-style straight beat with a gated-reverb snare on 2 and 4, a resonant synth bass pulsing 8ths on the roots, detuned analog pads on a minor four-chord loop, a bright square or saw lead; knowledge/style/synthwave.json is its template",
   "tags": [
     "synthwave",

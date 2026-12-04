@@ -15,6 +15,7 @@ make knowledge-bench    # which producer messages the entries serve (offline); P
 | Path | What |
 |---|---|
 | `<kind>/<name>.json` | one entry; its key is `<kind>/<name>`. Kinds: `genre`, `production`, `sound`, `chain`, `pattern`, `note` |
+| `style/<style>.json` | the style templates (one per style the team plays: its parts, `space` and `effects`). A genre entry that has one names it in `style`; reading the genre brings the template as it is now, so what the team plays is in one record and the genre keeps the background |
 | `drafts/<kind>/<name>.json` | entries an agent kept with `learn`, not yet reviewed (created on first use) |
 | `scripts/kb.js` | the page-side helpers every entry's scripts run with (new instruments, DX7 voices, writing notes, tempo) |
 | `dx7/*.syx`, `dx7/index.json` | the 38 DX7 cartridges openDAW bundles for Tubular (~1,200 voices), copied from openDAW 652e6ca's `packages/app/studio/public/tubular` |

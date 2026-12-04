@@ -1,6 +1,7 @@
 {
   "key": "genre/pop",
   "kind": "genre",
+  "style": "pop",
   "summary": "Modern mainstream pop: 100-125 BPM, punchy programmed drums with a clap on 2 and 4, a synth bass on the roots, four-chord loops (I-V-vi-IV) on piano or synths, a short bright hook; knowledge/style/pop.json is its template",
   "tags": [
     "pop",

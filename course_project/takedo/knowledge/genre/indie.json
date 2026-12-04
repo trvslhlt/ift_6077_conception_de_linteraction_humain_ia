@@ -1,6 +1,7 @@
 {
   "key": "genre/indie",
   "kind": "genre",
+  "style": "indie",
   "summary": "Indie pop/rock: 100-140 BPM, a roomy acoustic kit played simply, a picked bass on steady root 8ths, jangly clean guitar chords (I-iii-vi-IV), a glockenspiel or guitar hook, a little raw; knowledge/style/indie.json is its template",
   "tags": [
     "indie",

@@ -1,6 +1,7 @@
 {
   "key": "genre/afrobeats",
   "kind": "genre",
+  "style": "afrobeats",
   "summary": "Afrobeats (modern Nigerian/Ghanaian afropop, Wizkid, Burna Boy, Davido, Rema): 100-115 BPM, a syncopated punchy kick, a rim or clap backbeat and swung 16th shakers with congas, a warm round bass bouncing on the roots (or a log drum), 7th/9th chords on Rhodes or a highlife guitar, a marimba or pluck hook; not Fela's afrobeat (genre/afrobeat); knowledge/style/afrobeats.json is its template",
   "tags": [
     "afrobeats",

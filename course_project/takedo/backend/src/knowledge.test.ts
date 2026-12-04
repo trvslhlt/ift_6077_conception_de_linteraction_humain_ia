@@ -74,6 +74,12 @@ describe("loading", () => {
         assert.ok("linked" in lofi && lofi.linked!.some(line => line.key === "chain/tape-dust"))
         assert.deepEqual(missing, {missing: "style/nope"})
     })
+    it("names a style template that exists for each genre that has one", () => {
+        const genres = knowledge.index().filter(line => line.key.startsWith("genre/"))
+        const styled = knowledge.get(genres.map(line => line.key)).flatMap(entry => "key" in entry && entry.style ? [entry] : [])
+        assert.ok(styled.length >= 20, `only ${styled.length} genres name a template`)
+        styled.forEach(entry => assert.ok(existsSync(join(Takedo, "knowledge", "style", `${entry.style}.json`)), `${entry.key}: no style/${entry.style}.json`))
+    })
     it("rejects an entry with a field outside its range", () => {
         const bad = mkdtempSync(join(tmpdir(), "takedo-bad-"))
         try {

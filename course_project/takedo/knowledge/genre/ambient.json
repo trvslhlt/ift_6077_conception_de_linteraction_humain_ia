@@ -1,6 +1,7 @@
 {
   "key": "genre/ambient",
   "kind": "genre",
+  "style": "ambient",
   "summary": "Ambient: 60-80 BPM or no felt pulse, long held chords on slow-attack pads, a low sub drone, sparse bells or piano, a barely-there soft pulse or no drums, long reverb and echo; knowledge/style/ambient.json is its template",
   "tags": [
     "ambient",

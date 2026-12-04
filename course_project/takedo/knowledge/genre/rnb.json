@@ -1,6 +1,7 @@
 {
   "key": "genre/rnb",
   "kind": "genre",
+  "style": "rnb",
   "summary": "Contemporary R&B (trap-soul, alt R&B): 70-95 BPM, soft 808 drums with rims, shakers and swing, a deep sub bass on the roots, lush 7th and 9th chords held on Rhodes or pads, space left for the voice; knowledge/style/rnb.json is its template",
   "tags": [
     "r&b",

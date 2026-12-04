@@ -1,6 +1,7 @@
 {
   "key": "genre/lofi-hip-hop",
   "kind": "genre",
+  "style": "lofi",
   "summary": "Lofi hip hop ('lofi girl' beats): 60-90 BPM, sparse swung drums low-passed and pushed back, a warm round bass on the chord roots (or none), 2-4 jazzy 7th/9th chords on a held Rhodes; knowledge/style/lofi.json is its template",
   "tags": [
     "lofi hip hop",

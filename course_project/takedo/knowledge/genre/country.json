@@ -1,6 +1,7 @@
 {
   "key": "genre/country",
   "kind": "genre",
+  "style": "country",
   "summary": "Modern Nashville country: 75-125 BPM, a live kit on a two-step or straight backbeat, a round bass on roots and fifths, strummed acoustic steel-string guitar, pedal steel and fiddle answering the vocal, I-IV-V with the II7; knowledge/style/country.json is its template",
   "tags": [
     "country",
