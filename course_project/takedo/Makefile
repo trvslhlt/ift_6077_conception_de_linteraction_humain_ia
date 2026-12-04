@@ -10,7 +10,7 @@ TYPES_DIR := .opendaw
 export PORT
 COMPOSE := docker compose --profile test
 
-.PHONY: help builder build up down restart logs status open shell test scenario catalog check knowledge knowledge-bench triage-bench members-bench tweak-bench knowledge-import types usage clean sounds-probe state-probe
+.PHONY: help builder build up down restart logs status open shell test scenario regress catalog check knowledge knowledge-bench triage-bench members-bench tweak-bench knowledge-import types usage clean sounds-probe state-probe
 
 help: ## List targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -71,6 +71,17 @@ scenario: build $(TYPES_DIR)/packages ## Play scenarios/$(SCENARIO).json to Take
 		status=$$?; kill $$watcher; exit $$status
 	cd backend && node src/report.ts "$$(ls -td ../scenarios/runs/*_$(SCENARIO) | head -1)"
 
+# The regression set: scenarios covering what sessions have fixed, run before and after a refactor. Each costs a model
+# session. The summary counts each report's ✅ and ❌; compare it with the previous one (scenarios/runs/regress-*.txt).
+REGRESS ?= lofi-ready melody-lofi compose-delete fast-follow-up staged-name dial-blend tweaks cancel restart
+regress: ## Run the regression set of scenarios (REGRESS="a b") and summarize their reports' checks
+	@out=scenarios/runs/regress-$$(date -u +%Y-%m-%dT%H-%M-%S).txt; for s in $(REGRESS); do \
+		$(MAKE) --no-print-directory scenario SCENARIO=$$s > /dev/null 2>&1; \
+		report="$$(ls -td scenarios/runs/*_$$s | head -1)/report.md"; \
+		printf "%-16s ok %2s  not %2s  %s\n" $$s "$$(grep -c '✅' $$report 2>/dev/null)" "$$(grep -c '❌' $$report 2>/dev/null)" "$$report" | tee -a $$out; \
+		grep '❌' $$report 2>/dev/null | sed 's/^/    /' | tee -a $$out; \
+	done; echo "summary: $$out"
+
 sounds-probe: build $(TYPES_DIR)/packages ## Drive the Sounds tab headless: audition, tune, keep, forget, instruments and drums (the producer's library is put back after)
 	$(COMPOSE) up -d --wait studio backend
 	cp knowledge/sound-library.json knowledge/.sound-library.probe-backup.json
@@ -85,7 +96,7 @@ check: ## Type-check the backend and shared code (needs `npm ci` in backend/ onc
 	cd backend && npx tsc --noEmit
 
 knowledge: ## Check the knowledge base offline: every entry against the catalog, the music helpers, expansion, the knowledge route (needs `npm ci` in backend/ once)
-	cd backend && node --test src/knowledge.test.ts src/router.test.ts src/reply.test.ts src/staging.test.ts src/generate.test.ts src/notebook.test.ts src/takes.test.ts src/ledger.test.ts src/blend.test.ts src/fastpath.test.ts src/compose.test.ts src/variants.test.ts src/soundFit.test.ts src/library.test.ts src/mixProfiles.test.ts src/restyle.test.ts
+	cd backend && node --test src/*.test.ts
 
 # PICKERS=jev and/or claude also asks the models which entry each message needs (costs money; keys from .env).
 knowledge-bench: ## Which producer messages the knowledge base serves (knowledge/bench/; PICKERS="route claude" to run the pickers)
