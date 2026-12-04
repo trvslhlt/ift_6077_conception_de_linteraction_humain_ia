@@ -13,9 +13,8 @@ import type {LogType, SessionLog} from "./sessionLog.ts"
 import type {PartRole} from "./router.ts"
 import {writeOverview} from "./teamLead.ts"
 import {Notebook} from "./notebook.ts"
-import {type Anchor, Board, type Direction, type Piece, pieceLine} from "./board.ts"
+import {type Anchor, Board, type Direction, type Piece} from "./board.ts"
 import {Captain} from "./captain.ts"
-import type {LlmMember} from "./members.ts"
 import {analyse, isBassLine, isDrums} from "./analysis.ts"
 import type {Knowledge} from "./knowledge.ts"
 import {Utility} from "./utility.ts"
@@ -26,6 +25,7 @@ import {effectPanel, plainName} from "./panels.ts"
 import {memberActor, type MemberName, MemberNames, Members, memberOf, TeamList} from "./team.ts"
 import {SoundTab} from "./soundTab.ts"
 import {Styling} from "./styling.ts"
+import {Jobs} from "./jobs.ts"
 import {ControlDeck, Edge, Offered, Starter, trackOfControl} from "./controls.ts"
 import {type PartSpec, type Rule, type Template} from "./restyle.ts"
 
@@ -35,7 +35,6 @@ import {type PartSpec, type Rule, type Template} from "./restyle.ts"
 const ClaimMs = 30000
 // How long a snapshot or a look may take: the page answers in milliseconds, so this is a page that's stuck or gone.
 const PageAnswerMs = 20000
-const ReportWaitMs = 6000                  // how long a job's report waits for its staged edits to land or fail
 const HistoryLines = 12
 // How sure Jev must be of the member a message lands with, and of the control it merits (triage.ts).
 const SureMember = 0.8, SureControl = 0.6
@@ -57,15 +56,10 @@ export class Coordinator {
     readonly #looks = new Map<number, (result: { ok: boolean, value: string }) => void>()
     readonly #soundTab: SoundTab
     readonly #utility: Utility                                     // the workers' template: what they may do (may)
-    readonly #workers = new Set<Utility>()                          // workers on a job now (assign), closed with the session
-    readonly #team: ReadonlyArray<LlmMember>
-    readonly #source: string
     readonly #captain: Captain
-    // Job reports not yet told to the captain, and whether a turn to tell it is queued (several are told together).
-    readonly #reports: Array<{ kind: "job_finished" | "job_failed" | "job_failed_later", text: string, direction?: Direction }> = []
-    #reporting = false
     readonly #knowledge: Knowledge | null
     readonly #styling: Styling
+    readonly #jobs: Jobs
     readonly #history: Array<{ from: string, text: string }> = []   // the chat so far, for messages that refer back
     #nextQuery = 0
     #project: string | null = null
@@ -85,7 +79,6 @@ export class Coordinator {
     #viewOpen = false
     // The session's mode (INTERACTION.md, "Modes"): picked by the producer before the chat opens; null until then.
     #mode: SessionMode | null = null
-    readonly #changedBy = new Set<string>()      // jobs with an edit applied (board.ts, sameAs)
     #overview: "none" | "writing" | "done" = "none"   // for the open project; written once, refreshed on request
     #overviewLines: ReadonlyArray<{ label: string, text: string }> | null = null
     // The producer's own changes in openDAW (value changes, a gesture folded into one), in order, for the agents
@@ -111,13 +104,12 @@ export class Coordinator {
         const utility = new Utility(team, catalog, source, knowledge)
         this.#utility = utility
         this.#soundTab = new SoundTab(knowledge, send, log, () => this.snapshot(), () => this.#notebook)
-        this.#team = team
-        this.#source = source
         this.#captain = new Captain(source)
         this.#deck = new ControlDeck(this, {log, send, captain: this.#captain, takes: () => this.#takes,
             blend: (ref, value) => this.#blend(ref, value), keepLanded: (ref, value) => this.#keepLanded(ref, value)})
         this.#styling = new Styling(this, {log, catalog, knowledge, captain: this.#captain, deck: this.#deck,
             project: () => this.#project, opened: () => this.#opened})
+        this.#jobs = new Jobs(this, {team, catalog, source, knowledge, captain: this.#captain, log})
     }
 
     get gateway(): Gateway {return this.#gateway}
@@ -125,8 +117,7 @@ export class Coordinator {
     // The team's sessions end: another project opened, or the page went away. Workers on a job stop with them.
     close(): void {
         this.#utility.close()
-        this.#workers.forEach(worker => worker.close())
-        this.#workers.clear()
+        this.#jobs.close()
         this.#captain.close()
     }
 
@@ -165,7 +156,7 @@ export class Coordinator {
                     // What belonged to the project before: its waiting mixes, dials' moves, the latest message's judgements.
                     this.#styling.pendingMix.clear()
                     this.#blending.clear()
-                    this.#changedBy.clear()
+                    this.#jobs.changedBy.clear()
                     this.#deck.idleSaid.clear()
                     this.#mixBefore.clear()
                     this.#effectAsked = null
@@ -370,7 +361,7 @@ export class Coordinator {
             this.#requests.set(id, status => {
                 onStatus(status)
                 if (status.state === "applied") {
-                    if (belongs?.job !== undefined) {this.#changedBy.add(belongs.job)}
+                    if (belongs?.job !== undefined) {this.#jobs.changedBy.add(belongs.job)}
                     this.#recordActivity(request, status, belongs)
                     void this.#effectKnob(request, status, belongs)
                     if (request.plan.op === "remove_effect") {this.#deck.dropKnobs(request.plan.ref)}
@@ -682,7 +673,7 @@ export class Coordinator {
         return true
     }
 
-    // ---------- jobs (the captain's workers) ----------
+    // ---------- what a message merits: a tweak's dial, its member and control (triage.ts) ----------
 
     // A dial for a tweak of a part's notes done by code (fastTweak), on the card of the member it landed with, when Jev
     // says the direction merits one (2026-11-26, the producer: members offer controls for tuning their directions; not
@@ -721,41 +712,10 @@ export class Coordinator {
         return {member, control, ...((MemberNames as readonly string[]).includes(member) ? {its_controls: Members[member as MemberName].controls} : {})}
     }
 
-    // Hands a piece of a direction to a fresh worker (the utility in job mode), which runs at once, alongside any
-    // others; its timed steps join the direction's plan from the same anchor. Its report goes to the captain.
-    assign(direction: Direction, anchor: Anchor | null, task: Piece): string {
-        const piece = pieceLine(task)
-        const same = this.board.sameAs(direction.id, task)
-        if (same !== undefined) {
-            return `Not started: ${same.id} ${same.state === "running" ? "is making" : "made"} this change (${same.piece})` +
-                `${same.summary !== undefined ? `; it reported: ${same.summary}` : ""}. Its edits are its own: a second job would add ` +
-                "a second part on top. To change what it made, give a piece on the track it made (its ref from the project), saying what to change."
-        }
-        const job = this.board.job(direction.id, piece, task)
-        const worker = new Utility(this.#team, this.#catalog, this.#source, this.#knowledge, task.member ?? null)
-        this.#workers.add(worker)
-        void (async () => {
-            const snapshot = await this.snapshot()
-            if (snapshot === null) {throw new Error("no project is open")}
-            return worker.job(this, {id: job.id, piece, task, message: direction.text, direction, anchor}, snapshot)
-                .finally(() => this.#workers.delete(worker))
-        })().then(async report => {
-            this.board.jobDone(job.id, "done", report, this.#changedBy.has(job.id) || this.board.staged(direction.id).some(step => step.job === job.id))
-            // Its staged edits go out now; the report waits a little for them, so it carries what was refused (2026-12-03,
-            // session bd682b90: 32 crush jumps refused at once, and the Team Lead, told only the worker's "staged 32 jumps",
-            // said they were in). Ones landing bars later are reported if they fail (jobLate).
-            const sent = await this.#sendJob(worker, direction, anchor, job.id)
-            if (sent !== null) {await Promise.race([sent.settled, new Promise(resolve => setTimeout(resolve, ReportWaitMs))])}
-            const failed = sent?.late.splice(0).map(line => line.replace(/\.+$/, "")) ?? []
-            this.#report({kind: "job_finished", text: `${job.id} (${piece}): ${report}` +
-                (failed.length > 0 ? `\nNOT DONE, after it reported (say so; don't call these done): ${failed.join("; ")}` : ""), direction})
-        }, async error => {
-            this.board.jobDone(job.id, "failed", String(error))
-            await this.#sendJob(worker, direction, anchor, job.id)
-            this.#report({kind: "job_failed", text: `${job.id} (${piece}): stopped with an error: ${String(error)}`, direction})
-        }).catch(error => this.#log.write("board", {event: "job_report_failed", job: job.id, error: String(error)}))
-        return `Started ${job.id}. Its report comes back as job_finished.`
-    }
+    // ---------- jobs (jobs.ts) ----------
+
+    assign(direction: Direction, anchor: Anchor | null, task: Piece): string {return this.#jobs.assign(direction, anchor, task)}
+    jobLate(id: string | null, text: string, direction?: Direction): void {this.#jobs.jobLate(id, text, direction)}
 
     // ---------- styles (styling.ts) ----------
 
@@ -767,40 +727,6 @@ export class Coordinator {
         return this.#styling.restyle(direction, anchor, style, overBars, leaveOut)
     }
     styleMix(direction: Direction, style: string): string {return this.#styling.styleMix(direction, style)}
-
-    // A job's part goes out as soon as it's planned, from the direction's anchor (moved past the playhead by whole loop
-    // passes, so a part planned late keeps its own order and spacing). Parts aren't in lockstep: waiting for the
-    // slowest held a whole plan back 2 minutes in one session (2026-11-23), and the producer chose speed.
-    async #sendJob(worker: Utility, direction: Direction, anchor: Anchor | null, job: string): Promise<{ settled: Promise<unknown>, late: string[] } | null> {
-        if (!this.board.staged(direction.id).some(step => step.job === job)) {return null}
-        return worker.send(this, direction, anchor, job).catch(error => {
-            this.#log.write("board", {event: "send_failed", error: String(error)})
-            return null
-        })
-    }
-
-    // A job's edits (or a direction's sent plan's: id null) that failed after the job reported.
-    jobLate(id: string | null, text: string, direction?: Direction): void {
-        const job = id === null ? undefined : this.board.jobOf(id)
-        this.#report({kind: "job_failed_later", text: `${id ?? "the plan"}: failed after planning: ${text}`,
-            direction: direction ?? (job === undefined ? undefined : this.board.directionOf(job.direction))})
-    }
-
-    // Job reports reach the captain together, in one turn built when its time comes.
-    #report(report: { kind: "job_finished" | "job_failed" | "job_failed_later", text: string, direction?: Direction }): void {
-        const captain = this.#captain
-        this.#reports.push(report)
-        if (this.#reporting) {return}
-        this.#reporting = true
-        captain.later(this, async () => {
-            this.#reporting = false
-            const reports = this.#reports.splice(0)
-            const snapshot = reports.length === 0 ? null : await this.snapshot()
-            if (snapshot === null) {return null}
-            const kind = reports.some(report => report.kind !== "job_finished") ? reports.find(report => report.kind !== "job_finished")!.kind : "job_finished"
-            return {turn: {kind, text: reports.map(report => report.text).join("\n"), direction: reports[0].direction}, snapshot}
-        }).catch(error => this.say("agent:team_lead", `Something went wrong: ${String(error)}`))
-    }
 
     // ---------- the overview ----------
 
