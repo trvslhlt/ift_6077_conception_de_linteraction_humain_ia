@@ -89,6 +89,7 @@
         72
       ],
       "velocity": 0.55,
+      "phrase_bars": 8,
       "level_db": -12
     }
   },

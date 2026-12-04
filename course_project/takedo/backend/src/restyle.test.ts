@@ -195,6 +195,16 @@ describe("style templates", () => {
         assert.ok(last[2] >= 3 && last[1] % 12 === 5, JSON.stringify(last))
         // Small steps: no leap wider than a sixth.
         assert.ok(line.slice(1).every(([, pitch], at) => Math.abs(pitch - line[at][1]) <= 9), JSON.stringify(line.map(([, pitch]) => pitch)))
+        // Eight bars over the four-bar harmony (2026-12-04, the producer: "double the length of the lead melody and vary
+        // the second half a little bit"): the first half held open (bar 4 not on F's root), the second half beginning
+        // with the first half's call and answer, closing on the root.
+        const long = leadLine(harmony, 32, 4, [60, 79], {tonic: "A", mode: "minor"}, 0.6, 16)
+        const notes = (bar: number) => long.filter(([beat]) => beat >= bar * 4 && beat < bar * 4 + 4).map(([beat, pitch, beats]) => [beat - bar * 4, pitch, beats])
+        assert.deepEqual(notes(4), notes(0), "bar 5 is bar 1 again")
+        assert.deepEqual(notes(5), notes(1), "bar 6 is bar 2 again")
+        assert.ok(notes(3).at(-1)![1] % 12 !== 5, `the first half ends open: ${JSON.stringify(notes(3))}`)
+        assert.equal(long.at(-1)![1] % 12, 5, "the second half closes on F's root")
+        assert.ok(long.filter(([beat]) => Number.isInteger(beat)).every(([beat, pitch]) => tones(beat % 16).includes(pitch % 12)), JSON.stringify(long))
     })
     it("fits chords to a melody a bar at a time, from the key's seventh chords", () => {
         const twinkle = [[0, 60, 1], [1, 60, 1], [2, 67, 1], [3, 67, 1], [4, 69, 1], [5, 69, 1], [6, 67, 2], [8, 65, 1], [9, 65, 1], [10, 64, 1], [11, 64, 1],

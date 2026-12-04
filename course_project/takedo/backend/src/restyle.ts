@@ -30,6 +30,7 @@ export type PartSpec = {
     // ("SynprezFM_08/DL RHODES4", knowledge/dx7), loaded before the settings (2026-12-04, the producer's lofi pad); a part
     // already on a Tubular plays some other voice, so it isn't kept.
     synth?: { device: string, name: string, settings: Record<string, number>, voice?: string }
+    phrase_bars?: number                        // lead: its phrase's length in bars (the harmony repeating under it)
     level_db?: number                           // the level it ends at (a keep without one stays where it is)
     range?: [number, number]                    // pitched parts: every note moved by octaves into it (chords as a whole)
     rhythm?: "hold" | "as played"               // hold: each chord rings until the next one (repeats merged)
@@ -206,12 +207,18 @@ export const defaultKey = (template: Template): DetectedKey | null => {
     return key === null ? null : {tonic: key.name.split(" ")[0], mode: key.mode, confidence: 0, runnerUp: ""}
 }
 
+// loopBeats: the phrase's length; the harmony (harmonyBeats long) repeats under it. A phrase of 8 bars or more is a
+// first half and its varied repeat (2026-12-04, the producer: "double the length of the lead melody and vary the second
+// half a little bit"): the first half's last bar holds open (a tone of the chord, not its root), the second half
+// begins with the first half's call and answer again (retuned to the chords under them), then a new call and the close.
 export const leadLine = (harmony: ReadonlyArray<Hit>, loopBeats: number, beatsPerBar: number, [low, high]: [number, number],
-                         key: { tonic: string, mode: "major" | "minor" } | null, velocity = 0.7): Hit[] => {
+                         key: { tonic: string, mode: "major" | "minor" } | null, velocity = 0.7, harmonyBeats = loopBeats): Hit[] => {
     const onsets = [...new Set(harmony.map(([beat]) => beat))].sort((a, b) => a - b)
     if (onsets.length === 0 || low > high) {return []}
+    const within = (beat: number) => harmonyBeats > 0 ? ((beat % harmonyBeats) + harmonyBeats) % harmonyBeats : beat
+    const startOf = (beat: number) => [...onsets].reverse().find(onset => onset <= within(beat) + 1e-6) ?? onsets[onsets.length - 1]
     const chordAt = (beat: number): number[] => {
-        const start = [...onsets].reverse().find(onset => onset <= beat + 1e-6) ?? onsets[onsets.length - 1]
+        const start = startOf(beat)
         return [...new Set(harmony.filter(hit => hit[0] === start).map(([, pitch]) => pitch % 12))]
     }
     const parsed = key === null ? null : parseKey(`${key.tonic} ${key.mode}`)
@@ -229,7 +236,22 @@ export const leadLine = (harmony: ReadonlyArray<Hit>, loopBeats: number, beatsPe
     const hits: Hit[] = []
     let previous = Math.round(low + (high - low) * 0.6)
     let direction = 1
+    const half = bars >= 8 ? Math.floor(bars / 2) : 0
     for (let bar = 0; bar < bars; bar++) {
+        // The second half's start: the first half's call and answer again, each note moved to the nearest tone of the
+        // chord under it now when it isn't one (an off-beat step stays if it's in the key).
+        if (half > 0 && bar >= half && bar < half + 2) {
+            const shift = half * beatsPerBar
+            for (const [beat, pitch, length, hitVelocity] of hits.filter(hit => hit[0] >= (bar - half) * beatsPerBar - 1e-6 && hit[0] < (bar - half + 1) * beatsPerBar - 1e-6)) {
+                const tones = inRange(chordAt(beat + shift))
+                const fits = chordAt(beat + shift).includes(pitch % 12) || (!Number.isInteger((beat % beatsPerBar) / scaleBeats) && scale?.includes(pitch % 12))
+                const moved = fits || tones.length === 0 ? pitch : nearest(tones, pitch)
+                hits.push([beat + shift, moved, length, hitVelocity])
+                previous = moved
+            }
+            continue
+        }
+        const open = half > 0 && bar === half - 1
         const shape = bars === 1 ? Call : bar % 4 === 3 || (bar === bars - 1 && bars % 4 !== 0 && bar % 2 === 1) ? Close : bar % 2 === 1 ? Answer : Call
         for (const [at, length] of shape) {
             const beat = bar * beatsPerBar + at * scaleBeats
@@ -244,9 +266,11 @@ export const leadLine = (harmony: ReadonlyArray<Hit>, loopBeats: number, beatsPe
                 pitch = next ?? nearest(tones, previous)
             } else if (shape === Close && at > 0) {
                 // The close lands on the chord's root when it can.
-                const root = harmony.filter(hit => hit[0] === ([...onsets].reverse().find(onset => onset <= beat + 1e-6) ?? onsets[0]))
+                const root = harmony.filter(hit => hit[0] === startOf(beat))
                     .reduce((lowest, hit) => hit[1] < lowest ? hit[1] : lowest, 127) % 12
-                pitch = nearest(inRange([root]).length > 0 ? inRange([root]) : tones, previous)
+                // The first half's close holds open instead: another tone of the chord.
+                const landing = open ? tones.filter(tone => tone % 12 !== root) : inRange([root])
+                pitch = nearest(landing.length > 0 ? landing : tones, previous)
             } else {
                 pitch = nearest(tones, previous + direction * 2, previous)
             }
@@ -534,9 +558,10 @@ export const restyleMoves = (template: Template, snapshot: Snapshot, knowledge: 
         if (harmony === null) {
             left.push("lead: no harmony to write it from")
         } else {
-            const line = leadLine(harmony.hits, harmony.beats, bpb, lead.range ?? [60, 84], analyse(snapshot).key ?? defaultKey(template), lead.velocity ?? 0.7)
+            const phrase = Math.max(harmony.beats, (lead.phrase_bars ?? 0) * bpb)
+            const line = leadLine(harmony.hits, phrase, bpb, lead.range ?? [60, 84], analyse(snapshot).key ?? defaultKey(template), lead.velocity ?? 0.7, harmony.beats)
             if (line.length > 0) {
-                const problem = made("lead", null, {hits: line, beats: harmony.beats})
+                const problem = made("lead", null, {hits: line, beats: phrase})
                 if (problem !== null) {left.push(`lead: left out, ${problem.replace(/^[^:]*: /, "")}`)}
             }
         }
