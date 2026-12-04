@@ -1,4 +1,4 @@
-import {Chord, Note} from "tonal"
+import {Chord, Interval, Note} from "tonal"
 import type {Hit} from "./generate.ts"
 import {DrumRoles} from "./knowledge.ts"
 
@@ -32,17 +32,24 @@ const PitchClasses = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb"
 const Degrees: Record<string, number> = {I: 0, II: 1, III: 2, IV: 3, V: 4, VI: 5, VII: 6}
 const Modes: Record<string, number[]> = {major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10]}
 
-export const parseKey = (text: string): { tonic: number, mode: "major" | "minor" } | null => {
-    const match = /^\s*([A-Ga-g][#b♯♭]?)\s*(major|minor|maj|min|m)?\s*$/i.exec(text)
+// A key: its tonic's pitch class (C = 0) and mode; name as a producer writes it ("F# minor").
+export type Key = { tonic: number, mode: "major" | "minor", name: string }
+
+// "G major", "F# minor", "Bbm", "A min", "C" (a bare "m" is minor, "M" major).
+export const parseKey = (text: string): Key | null => {
+    const match = /^\s*([A-Ga-g])([#b♯♭]?)\s*(major|minor|maj|min|m)?\s*$/i.exec(text)
     if (match === null) {return null}
-    const chroma = Note.chroma(match[1].replace("♯", "#").replace("♭", "b").replace(/^./, letter => letter.toUpperCase()))
+    const accidental = match[2].replace("♯", "#").replace("♭", "b")
+    const chroma = Note.chroma(`${match[1].toUpperCase()}${accidental}`)
     if (chroma === undefined || Number.isNaN(chroma)) {return null}
-    return {tonic: chroma, mode: /^(minor|min|m)$/i.test(match[2] ?? "") ? "minor" : "major"}
+    const word = match[3] ?? ""
+    const mode = word === "m" || /^min(or)?$/i.test(word) ? "minor" : "major"
+    return {tonic: chroma, mode, name: `${match[1].toUpperCase()}${accidental} ${mode}`}
 }
 
 // A Roman numeral in a key as a chord symbol: its case says major or minor ("iv7" in E minor is Am7, where tonal's own
 // reading gives A7), its suffix the rest. Without an accidental, degrees follow the key's own scale (VI in E minor is C).
-export const numeralChord = (numeral: string, key: { tonic: number, mode: "major" | "minor" }): string | null => {
+export const numeralChord = (numeral: string, key: Pick<Key, "tonic" | "mode">): string | null => {
     const match = /^([b#♭♯]?)(VII|VI|V|IV|III|II|I|vii|vi|v|iv|iii|ii|i)(.*)$/.exec(numeral.trim())
     if (match === null) {return null}
     const [, accidental, roman, rest] = match
@@ -51,9 +58,19 @@ export const numeralChord = (numeral: string, key: { tonic: number, mode: "major
     const degree = (shift === 0 ? Modes[key.mode] : Modes.major)[Degrees[roman.toUpperCase()]]
     const root = PitchClasses[(key.tonic + degree + shift + 12) % 12]
     const minor = roman !== roman.toUpperCase()
-    const suffix = rest.replace("°", "dim").replace("ø", "m7b5")
+    const suffix = rest.replace(/^Δ7?/, "maj7").replace(/^[°o]/, "dim").replace("ø", "m7b5")
     if (!minor || /^(dim|m7b5|sus)/.test(suffix)) {return `${root}${suffix}`}
     return `${root}${suffix === "" ? "m" : suffix.startsWith("maj") ? `mMaj${suffix.slice(3)}` : `m${suffix}`}`
+}
+
+// A Roman numeral in a key ("ii7", "bVII", "Imaj7", "vii°", "V7sus4") as MIDI pitches in close voicing, its root in
+// the octave starting at `octave` (3: C3 = 48). Null when it doesn't parse.
+export const chordPitches = (numeral: string, key: Pick<Key, "tonic" | "mode">, octave = 3): number[] | null => {
+    const symbol = numeralChord(numeral, key)
+    const chord = symbol === null ? null : Chord.get(symbol)
+    if (chord === null || chord.empty || chord.tonic === null) {return null}
+    const root = 12 * (octave + 1) + (Note.chroma(chord.tonic) ?? 0)
+    return chord.intervals.map(interval => root + (Interval.semitones(interval) ?? 0))
 }
 
 type Parsed = { symbol: string, beats: number, classes: number[], root: number, bass: number | null }

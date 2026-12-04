@@ -113,6 +113,14 @@ describe("music", () => {
         assert.deepEqual(chordPitches("IV7", a), [50, 54, 57, 60])        // D7 (Dorian)
         assert.equal(chordPitches("q7", a), null)
     })
+    it("reads a flat or sharp against the major scale, as numerals are written: bIII and bVII in a minor key are its own III and VII", () => {
+        const a = parseKey("A minor")!
+        assert.deepEqual(chordPitches("bIII", a), [48, 52, 55])           // C, not B
+        assert.deepEqual(chordPitches("bVII", a), [55, 59, 62])           // G, not F#
+        assert.deepEqual(chordPitches("vii°", parseKey("C major")!), [59, 62, 65])   // Bdim
+        assert.equal(parseKey("C M")?.mode, "major")
+        assert.equal(parseKey("c minor")?.name, "C minor")
+    })
     it("plays a progression written in the other mode in the key's relative, so it stays in key", () => {
         // 2026-11-22: the lofi vamp (vi7 → IVmaj7) came out Cm7 → Amaj7 in E minor.
         const e = parseKey("E minor")!

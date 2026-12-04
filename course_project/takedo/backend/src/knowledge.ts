@@ -4,7 +4,7 @@ import {DefaultTuning, type DrumPiece, type DrumTuning, type Snapshot, type Soun
 import type {Catalog, CatalogParameter} from "./catalog.ts"
 import type {Samples} from "./samples.ts"
 import {Library} from "./library.ts"
-import {drumHits} from "./compose.ts"
+import {chordPitches, drumHits, type Key, parseKey} from "./compose.ts"
 import {padsOf} from "./analysis.ts"
 
 // The knowledge base (project_plan/KNOWLEDGE.md): what agents would otherwise look up or work out again every session,
@@ -107,55 +107,8 @@ const MaxDepth = 6
 
 // ---------- music: keys, chord numerals, drum roles ----------
 
-const PitchClasses: Record<string, number> = {C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11}
-const Scales = {major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10]}
-export type Key = { tonic: number, mode: "major" | "minor", name: string }
-
-// "G major", "F# minor", "Bbm", "A min", "C".
-export const parseKey = (text: string): Key | null => {
-    const match = /^\s*([A-Ga-g])([#b♯♭]?)\s*(major|minor|maj|min|m)?\s*$/.exec(text)
-    if (match === null) {return null}
-    const tonic = (PitchClasses[match[1].toUpperCase()] + (/[#♯]/.test(match[2]) ? 1 : /[b♭]/.test(match[2]) ? -1 : 0) + 12) % 12
-    const mode = match[3] !== undefined && /^m(in(or)?)?$/i.test(match[3]) && match[3] !== "maj" ? "minor" : "major"
-    return {tonic, mode, name: `${match[1].toUpperCase()}${match[2]} ${mode}`}
-}
-
-const Numerals = ["VII", "VI", "V", "IV", "III", "II", "I"]
-const Degree: Record<string, number> = {I: 0, II: 1, III: 2, IV: 3, V: 4, VI: 5, VII: 6}
-// Chord shapes by suffix, as intervals from the root; "upper"/"lower" is the numeral's case (major or minor triad).
-const Shapes: Array<[RegExp, number[], number[]]> = [
-    [/^(°7|o7|dim7)$/, [0, 3, 6, 9], [0, 3, 6, 9]],
-    [/^(ø7?|m7b5)$/, [0, 3, 6, 10], [0, 3, 6, 10]],
-    [/^(°|o|dim)$/, [0, 3, 6], [0, 3, 6]],
-    [/^(\+|aug)$/, [0, 4, 8], [0, 4, 8]],
-    [/^(maj9|M9)$/, [0, 4, 7, 11, 14], [0, 3, 7, 11, 14]],
-    [/^(maj7|M7|Δ7?)$/, [0, 4, 7, 11], [0, 3, 7, 11]],
-    [/^m7$/, [0, 3, 7, 10], [0, 3, 7, 10]],
-    [/^7sus4$/, [0, 5, 7, 10], [0, 5, 7, 10]],
-    [/^7$/, [0, 4, 7, 10], [0, 3, 7, 10]],
-    [/^m9$/, [0, 3, 7, 10, 14], [0, 3, 7, 10, 14]],
-    [/^9$/, [0, 4, 7, 10, 14], [0, 3, 7, 10, 14]],
-    [/^(6)$/, [0, 4, 7, 9], [0, 3, 7, 9]],
-    [/^sus2$/, [0, 2, 7], [0, 2, 7]],
-    [/^sus4?$/, [0, 5, 7], [0, 5, 7]],
-    [/^add9$/, [0, 4, 7, 14], [0, 3, 7, 14]],
-    [/^m$/, [0, 3, 7], [0, 3, 7]],
-    [/^$/, [0, 4, 7], [0, 3, 7]]
-]
-
-// A Roman numeral in a key ("ii7", "bVII", "Imaj7", "vii°", "V7sus4") to MIDI pitches, root placed in the octave
-// starting at `octave` (3: C3 = 48), close voicing. Degrees follow the key's own scale (natural minor in minor keys);
-// a b or # moves the root. Null when it doesn't parse.
-export const chordPitches = (numeral: string, key: Key, octave = 3): number[] | null => {
-    const match = /^([b#♭♯]?)(VII|VI|V|IV|III|II|I|vii|vi|v|iv|iii|ii|i)(.*)$/.exec(numeral.trim())
-    if (match === null) {return null}
-    const roman = match[2], upper = roman === roman.toUpperCase()
-    const shift = /[b♭]/.test(match[1]) ? -1 : /[#♯]/.test(match[1]) ? 1 : 0
-    const shape = Shapes.find(([pattern]) => pattern.test(match[3]))
-    if (shape === undefined || !Numerals.includes(roman.toUpperCase())) {return null}
-    const root = 12 * (octave + 1) + (key.tonic + Scales[key.mode][Degree[roman.toUpperCase()]] + shift + 24) % 12
-    return (upper ? shape[1] : shape[2]).map(interval => root + interval)
-}
+// Keys and Roman numerals are compose.ts's (one engine for both, 2026-12-04): re-exported for the knowledge base's callers.
+export {chordPitches, type Key, parseKey}
 
 // The mode a progression is written in, from its numerals' case against each mode's diatonic chords (major: I ii iii
 // IV V vi vii°; minor: i ii° III iv v VI VII, V allowed as in harmonic minor); altered numerals (bVII) don't count.

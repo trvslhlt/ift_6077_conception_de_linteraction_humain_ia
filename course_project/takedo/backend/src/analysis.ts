@@ -23,10 +23,11 @@ const correlation = (a: number[], b: number[]): number => {
     return da === 0 || db === 0 ? 0 : num / Math.sqrt(da * db)
 }
 
-export type Key = { tonic: string, mode: "major" | "minor", confidence: number, runnerUp: string }
+// The key a part's notes suggest (findKey); the music helpers' key is compose.ts's Key.
+export type DetectedKey = { tonic: string, mode: "major" | "minor", confidence: number, runnerUp: string }
 
 // Pitch classes weighted by duration, correlated with each of the 24 profiles. confidence: the best correlation.
-export const findKey = (notes: ReadonlyArray<Note>): Key | null => {
+export const findKey = (notes: ReadonlyArray<Note>): DetectedKey | null => {
     if (notes.length < 3) {return null}
     const weights = new Array(12).fill(0)
     notes.forEach(([, pitch, sixteenths]) => weights[pitch % 12] += sixteenths)
@@ -53,7 +54,7 @@ export type PartAnalysis = {
     offGrid: number                                 // notes not on a sixteenth
     hits?: Record<string, string[]>                 // drums: pad name → positions in the region
 }
-export type Analysis = { key: Key | null, parts: Record<string, PartAnalysis> }
+export type Analysis = { key: DetectedKey | null, parts: Record<string, PartAnalysis> }
 
 export const analyse = (snapshot: Snapshot): Analysis => {
     const pitched: Note[] = []

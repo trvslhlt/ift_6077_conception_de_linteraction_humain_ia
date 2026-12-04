@@ -4,7 +4,7 @@
 import {existsSync, readdirSync, readFileSync, writeFileSync} from "node:fs"
 import {join} from "node:path"
 import type {Note, Snapshot, Track} from "../../shared/protocol.ts"
-import {analyse, isDrums, type Key} from "./analysis.ts"
+import {analyse, type DetectedKey, isDrums} from "./analysis.ts"
 import {MaxReplySentences} from "./utility.ts"
 import {type Entry as Activity, ownedBy} from "./ledger.ts"
 
@@ -35,7 +35,7 @@ const logs: Entry[][] = sessionDirs.map(dir => dir === undefined || !existsSync(
 const log: Entry[] = logs.flat()
 
 const Names = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
-const scale = (key: Key): Set<number> => {
+const scale = (key: DetectedKey): Set<number> => {
     const tonic = Names.indexOf(key.tonic)
     // Minor counts its raised 7th too (harmonic minor's leading tone, in the V chord: D# in B7 for E minor), which
     // minor-key progressions borrow as a matter of course; it was flagged as a clash in run after run (2026-11-23).
