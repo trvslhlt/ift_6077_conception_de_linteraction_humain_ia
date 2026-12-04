@@ -1741,7 +1741,10 @@ export class Adapter implements Terminable {
             const control = this.#named(request.plan.ref)
             this.#landedAt.set(control, Math.max(order, this.#landedAt.get(control) ?? 0))
         }
-        if (status.state === "applied" || status.state === "dropped" || status.state === "failed") {this.#order.delete(request.id)}
+        if (status.state === "applied" || status.state === "dropped" || status.state === "failed") {
+            this.#order.delete(request.id)
+            this.#cancelled.delete(request.id)   // a cancel that came too late for it is done with too
+        }
         this.#connection.send({type: "status", status: full})
         const label = this.#labels.get(request.id) ?? this.#label(request)
         if (status.state === "applied" || status.state === "dropped" || status.state === "failed") {
