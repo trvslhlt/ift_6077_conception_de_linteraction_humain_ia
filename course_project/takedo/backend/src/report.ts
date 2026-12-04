@@ -252,7 +252,10 @@ if (before === undefined || after === undefined) {
                     })
                 }
             })
-            const silent = Array.from({length: to - from}, (_, index) => from + index).filter(bar => !heard.has(bar))
+            // A part staged in (2026-12-03: "starting at bar 4") is silent before it enters, as asked: only a gap after
+            // its first heard bar counts.
+            const enters = Math.min(...heard)
+            const silent = Array.from({length: to - from}, (_, index) => from + index).filter(bar => bar > enters && !heard.has(bar))
             return silent.length > 0 && silent.length < to - from ? [`${track.name} (silent in ${silent.length} of the loop's ${to - from} bars, from bar ${silent[0]})`] : []
         })
         check(gaps.length === 0, `${gaps.length} new parts silent for part of each pass of the loop${gaps.length > 0 ? `: ${gaps.join(", ")}` : ""}`)
