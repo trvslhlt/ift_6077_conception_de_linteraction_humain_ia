@@ -1,6 +1,6 @@
 {
   "style": "lofi",
-  "about": "lofi hip hop (lofi girl): sparse, swung TR-808 drums low-passed and pushed back, a warm, round, sustained Cubed bass with the squelch taken out (the early lofi sessions' bass; the song's own bass kept and set so when it's a Cubed), low-passed, never boomy, a Rhodes playing 2-4 jazzy seventh and ninth chords, an FM Rhodes (DX7) held under them with a slow tremolo, an optional soft vibraphone line; 70-90 BPM, warm, nothing bright; a light tape drive on the master (half wet)",
+  "about": "lofi hip hop (lofi girl): sparse, swung TR-808 drums low-passed and pushed back, a warm, round, sustained Cubed bass with the squelch taken out (the early lofi sessions' bass; the song's own bass kept and set so when it's a Cubed), low-passed, never boomy, a Rhodes (Chorused Tine EP) rippling quietly up 2-4 jazzy seventh and ninth chords, an FM Rhodes (DX7) holding them with a slow tremolo, an optional soft vibraphone line; 70-90 BPM, warm, nothing bright; a light tape drive on the master (half wet)",
   "tempo": [
     70,
     90
@@ -69,14 +69,14 @@
       "heard": true
     },
     "chords": {
-      "sound": "openDAW/Rhodes",
+      "sound": "GeneralUser GS/Chorused Tine EP",
       "range": [
         50,
         74
       ],
       "rhythm": "hold",
       "velocity": 0.45,
-      "level_db": -14,
+      "level_db": -25.7,
       "add": {
         "major": "vi7:8 IVmaj7:8",
         "minor": "i9:8 VImaj7:8"
@@ -209,6 +209,25 @@
       }
     ],
     "chords": [
+      {
+        "device": "Arpeggio",
+        "says": "the Rhodes rippling up its chords",
+        "settings": {
+          "modeIndex": "Up",
+          "numOctaves": "1",
+          "rateIndex": "1/6"
+        }
+      },
+      {
+        "device": "Revamp",
+        "says": "its body brought up (the producer set +24 dB by hand; agents' EQ boosts stop at +12, page/Guard.ts)",
+        "settings": {
+          "lowShelf/enabled": 1,
+          "lowShelf/frequency": 83,
+          "lowShelf/gain": 12,
+          "highPass/q": 0.1
+        }
+      },
       {
         "device": "Delay",
         "says": "tape wobble",

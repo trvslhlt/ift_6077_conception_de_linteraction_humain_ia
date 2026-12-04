@@ -118,10 +118,16 @@ export const effectSteps = (style: string, effects: StyleEffects, snapshot: Snap
                             own: ReadonlySet<string> = new Set(), roleBy: (track: Track) => Role = roleOf): Step[] => {
     const when = {at: "next" as const, unit: "bar" as const}
     const steps: Step[] = []
-    const chain = (ref: string, name: string, devices: ReadonlyArray<Device>, wanted: ReadonlyArray<StyleEffect>, cutsOwn: boolean) => {
+    const chain = (ref: string, name: string, audio: ReadonlyArray<Device>, wanted: ReadonlyArray<StyleEffect>, cutsOwn: boolean,
+                   midi: ReadonlyArray<Device> = []) => {
         for (const effect of wanted) {
             const device = catalog.device(effect.device)
             if (device === null) {continue}
+            // A MIDI effect (an Arpeggio: 2026-12-04, the producer's lofi keys) goes on the part's notes, before its
+            // instrument; the master has none.
+            const isMidi = device.kind === "midi effect"
+            if (isMidi && ref === "master") {continue}
+            const devices = isMidi ? midi : audio
             const settings = Object.entries(effect.settings).flatMap(([path, value]) => {
                 if (cutsOwn && /^(highPass|lowPass)\//.test(path)) {return []}
                 const parameter = device.parameters.find(candidate => candidate.path === path)
@@ -132,6 +138,12 @@ export const effectSteps = (style: string, effects: StyleEffects, snapshot: Snap
             })
             const there = devices.find(candidate => candidate.key === effect.device)
             const says = `${name}: ${effect.says} (${device.name}, ${style})`
+            if (there === undefined && isMidi) {
+                steps.push({plan: {op: "script", description: says,
+                    code: `const box = api.insertEffect(ref(${JSON.stringify(ref)}).box.midiEffects, lib.core.EffectFactories.MidiNamed[${JSON.stringify(device.factory)}])\n` +
+                        settings.map(({param, value}) => `box[${JSON.stringify(param)}].setValue(${value})`).join("\n")}, when, says})
+                continue
+            }
             if (there === undefined) {
                 steps.push({plan: {op: "add_effect", track: ref, device: effect.device, factory: device.factory,
                     settings: settings.map(({param, value}) => ({param, value}))}, when, says})
@@ -146,7 +158,7 @@ export const effectSteps = (style: string, effects: StyleEffects, snapshot: Snap
         }
     }
     for (const track of snapshot.tracks.filter(track => track.kind !== "bus" && !track.mix.mute)) {
-        chain(track.ref, track.name, track.effects, effects[roleBy(track)] ?? [], own.has(track.name))
+        chain(track.ref, track.name, track.effects, effects[roleBy(track)] ?? [], own.has(track.name), track.midiEffects)
     }
     chain("master", "the master", snapshot.master.effects, effects.master ?? [], false)
     return steps

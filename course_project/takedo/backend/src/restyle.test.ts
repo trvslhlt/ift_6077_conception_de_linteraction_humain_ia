@@ -117,11 +117,11 @@ describe("style templates", () => {
         assert.equal(byRole.bass.code, null)
         assert.deepEqual(byRole.bass.tone, {low_cut: 30, high_cut: 600})
         assert.equal(byRole.chords.old, null)
-        assert.match(byRole.chords.says, /openDAW\/Rhodes/)
+        assert.match(byRole.chords.says, /Chorused Tine EP/)
         // The chords held (each at least a bar) and soft.
         const notesOf = (code: string) => (JSON.parse(code.split("\n")[0].replace(/^const args = /, "").replace(/;$/, "")).notes.notes) as Array<[number, number, number, number]>
         assert.ok(notesOf(byRole.chords.code!).every(([, pitch, beats, velocity]) => pitch >= 50 && pitch <= 74 && beats >= 3.9 && velocity === 0.45))
-        assert.deepEqual(made.moves.map(move => move.name).sort(), ["Cubed", "Lofi 808", "Lofi Kalimba", "Lofi Pad", "Rhodes", "Vibraphone"])
+        assert.deepEqual(made.moves.map(move => move.name).sort(), ["Chorused Tine EP", "Cubed", "Lofi 808", "Lofi Kalimba", "Lofi Pad", "Vibraphone"])
         // The song had no lead: the style's, a line over the Rhodes chords (each note on the beat one of the chord's tones).
         const chordNotes = notesOf(byRole.chords.code!)
         const lead = notesOf(byRole.lead.code!)
@@ -238,7 +238,7 @@ describe("style templates", () => {
             instrument: "Soundfont", device: {key: "Soundfont", name, enabled: true}, mix: {volume: -8, pan: 0, mute: false, solo: false},
             regions: [{...structuredClone(base.tracks[1].regions[0]), notes}]})
         after.tracks.push(like("t3", "Lofi 808", [["1.1.1", 60, 1, 100], ["1.2.1", 61, 1, 90]]),
-            like("t5", "Rhodes", [["1.1.1", 52, 16, 60], ["1.1.1", 55, 16, 60], ["1.1.1", 59, 16, 60]]),
+            like("t5", "Chorused Tine EP", [["1.1.1", 52, 16, 60], ["1.1.1", 55, 16, 60], ["1.1.1", 59, 16, 60]]),
             like("t6", "Lofi Pad", [["1.1.1", 64, 16, 60]]), like("t7", "Lofi Kalimba", [["1.1.1", 76, 1, 60]]),
             like("t8", "Vibraphone", [["1.1.1", 71, 1, 60], ["1.2.1", 74, 1, 60]]))
         const made = restyleMoves(templates.get("lofi")!, after, knowledge, catalog, true)
@@ -316,7 +316,8 @@ describe("a style's effects", () => {
             for (const [role, chain] of Object.entries(template.effects)) {
                 for (const effect of chain ?? []) {
                     const device = catalog.device(effect.device)
-                    assert.ok(device !== null && device.kind === "audio effect", `${template.style} ${role}: no audio effect ${effect.device}`)
+                    assert.ok(device !== null && (device.kind === "audio effect" || (device.kind === "midi effect" && role !== "master")),
+                        `${template.style} ${role}: no audio effect ${effect.device} (or a MIDI effect on a part)`)
                     for (const [path, value] of Object.entries(effect.settings)) {
                         const parameter: CatalogParameter | undefined = device!.parameters.find(candidate => candidate.path === path)
                         assert.ok(parameter !== undefined, `${template.style} ${role} ${effect.device}: no parameter ${path}`)
@@ -360,6 +361,9 @@ describe("a style's effects", () => {
         const settings = lofi.flatMap(step => step.plan.op === "add_effect" ? step.plan.settings : [])
         assert.ok(settings.some(setting => setting.param === "highShelf/gain" && setting.value === -3), "the warm top's cut")
         assert.ok(settings.some(setting => setting.param === "threshold" && setting.value === -14), "the glue's threshold")
+        // A MIDI effect on the part's notes (the producer's lofi keys, 2026-12-04): an Arpeggio at 1/6, by script.
+        const arp = effectSteps("lofi", templates.get("lofi")!.effects, now, catalog).find(step => step.plan.op === "script" && step.plan.code.includes("Arpeggio"))
+        assert.ok(arp?.plan.op === "script" && arp.plan.code.includes(`ref("t2").box.midiEffects`) && arp.plan.code.includes(`box["rateIndex"].setValue(5)`), arp?.plan.op === "script" ? arp.plan.code : "no arpeggio")
     })
     it("treat the parts the style made as the template's roles, not as their notes read (a low chord wall isn't a bass)", () => {
         const shoegaze = templates.get("shoegaze")!
