@@ -360,7 +360,8 @@ if (before === undefined || after === undefined) {
     for (const {set} of run.messages) {
         if (set === undefined) {continue}
         const [track, , param] = set.ref.split(".")
-        const now = track === "master" ? after.master.volume : (after.tracks.find(candidate => candidate.ref === track)?.mix as Record<string, number> | undefined)?.[param]
+        const value = track === "master" ? after.master.volume : (after.tracks.find(candidate => candidate.ref === track)?.mix as Record<string, number | boolean> | undefined)?.[param]
+        const now = typeof value === "boolean" ? Number(value) : value   // a mute is a switch: true is 1
         const agentAfter = requests.filter(entry => entry.plan.ref === set.ref && entry.t > (log.find(other => other.type === "change" && other.actor === "user"
             && other.changes.some((change: { ref: string }) => change.ref === set.ref))?.t ?? Infinity))
         check(typeof now === "number" && Math.abs(now - set.value) <= Math.max(1, Math.abs(set.value) * 0.05),
