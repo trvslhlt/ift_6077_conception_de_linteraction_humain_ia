@@ -33,6 +33,10 @@ const logs: Entry[][] = sessionDirs.map(dir => dir === undefined || !existsSync(
         try {return [JSON.parse(line)]} catch {unreadable.push(line.slice(0, 80)); return []}
     }))
 const log: Entry[] = logs.flat()
+// Tracks the producer muted themselves, by hand or with a switch bound to the mute (the page sets it as their hand).
+const mutedByProducer = new Set(log.filter(entry => entry.type === "change" && entry.actor === "user")
+    .flatMap(entry => ((entry as unknown as { changes?: Array<{ ref: string, to: number }> }).changes ?? [])
+        .filter(change => /^t\d+\.mix\.mute$/.test(change.ref) && change.to >= 0.5).map(change => change.ref.replace(/\.mix\.mute$/, ""))))
 
 const Names = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 const scale = (key: DetectedKey): Set<number> => {
@@ -178,12 +182,16 @@ if (before === undefined || after === undefined) {
         const now = after.tracks.find(candidate => candidate.ref === track.ref)
         if (now === undefined) {if (after.playback.mode === "compose") {out.push(`- ${track.name}: deleted (compose)`)} else {check(false, `${track.name}: removed`)}; continue}
         const [was, is] = [notesOf(track), notesOf(now)]
+        // The producer's own mute (by hand, or their switch on it) is their choice, not a part lost.
+        if (now.mix.mute && !track.mix.mute && mutedByProducer.has(track.ref)) {out.push(`- ${track.name}: muted by the producer`); continue}
         if (now.mix.mute && !track.mix.mute) {
             // Parked for a new part of its kind (a style's kit for the old drums, a new bass for the old): replaced, as
             // a style change does in perform. Muted with nothing in its place is a part lost.
             const low = (notes: ReturnType<typeof notesOf>) => notes.length > 0 && Math.max(...notes.map(([, pitch]) => pitch)) < 60
+            // A kit on a soundfont (General MIDI drums, "Shoegaze Room Kit") has no pads to read: its name says it (roleOf).
+            const drums = (candidate: Track) => isDrums(candidate) || /\bkit\b|drum/i.test(candidate.name)
             const successor = after.tracks.find(other => !before.tracks.some(old => old.ref === other.ref) && !other.mix.mute
-                && notesOf(other).length > 0 && isDrums(other) === isDrums(track) && (isDrums(track) || low(notesOf(other)) === low(was)))
+                && notesOf(other).length > 0 && drums(other) === drums(track) && (drums(track) || low(notesOf(other)) === low(was)))
             check(successor !== undefined, `${track.name}: muted${successor !== undefined ? `, replaced by ${successor.name}` : ", nothing in its place"}`)
             continue
         }

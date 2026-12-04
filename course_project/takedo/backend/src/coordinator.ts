@@ -363,6 +363,19 @@ export class Coordinator {
                 if (status.state === "applied") {
                     if (belongs?.job !== undefined) {this.#jobs.changedBy.add(belongs.job)}
                     this.#recordActivity(request, status, belongs)
+                    // A fade out that parks: the page mutes the track as a request of its own once it lands ("<id>/park",
+                    // Adapter #parkAfter). That mute is this direction's too, so a dial or a recall that brings the part
+                    // back owns it (2026-12-04, scenario controls: a lofi dial back at 0.2 ramped the TR-808 to -6 dB but
+                    // never unmuted it, its park credited to no one, and the song had no drums).
+                    if (plan.op === "ramp" && plan.park === true) {
+                        const park = `${id}/park`
+                        this.#requests.set(park, parked => {
+                            if (parked.state === "applied") {
+                                this.#recordActivity({...request, id: park, plan: {op: "set", ref: plan.ref.replace(/\.mix\.volume$/, ".mix.mute"), to: 1}}, parked, belongs)
+                            }
+                        })
+                        setTimeout(() => this.#requests.delete(park), 120_000)
+                    }
                     void this.#effectKnob(request, status, belongs)
                     if (request.plan.op === "remove_effect") {this.#deck.dropKnobs(request.plan.ref)}
                 }
