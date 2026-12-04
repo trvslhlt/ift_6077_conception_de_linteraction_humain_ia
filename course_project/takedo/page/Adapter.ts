@@ -843,8 +843,7 @@ export class Adapter implements Terminable {
             const silent = numeric(amount.valueMapping.y(0))
             if (this.#onTimeline()) {
                 // In its lane: down over a beat, then back to its setting at the same point, as it's switched off there.
-                const lead = LeadMs * engine.bpm.getValue() * PPQN.Quarter / 60000
-                const at = Math.ceil((engine.position.getValue() + lead) / PPQN.SemiQuaver) * PPQN.SemiQuaver
+                const at = this.#nextWritable()
                 const end = at + EffectFadeBeats * PPQN.Quarter
                 this.#writeLane(request, amount, at, end - at, kept, silent, true, kept)
                 while (this.#onTimeline() && engine.position.getValue() < end) {await this.#clock.tick()}
@@ -1245,9 +1244,8 @@ export class Adapter implements Terminable {
         if (held()) {return this.#status(request, {state: "dropped", reason: "held"})}
         if (!(await this.#land(request))) {return}
         if (held()) {return this.#status(request, {state: "dropped", reason: "held"})}
-        const {engine, timelineBox, editing, boxGraph, boxAdapters} = this.#project
-        const lead = LeadMs * engine.bpm.getValue() * PPQN.Quarter / 60000
-        const at = Math.ceil((engine.position.getValue() + lead) / PPQN.SemiQuaver) * PPQN.SemiQuaver
+        const {timelineBox, editing} = this.#project
+        const at = this.#nextWritable()
         const {loopArea} = timelineBox
         const looped = loopArea.enabled.getValue()
         const [start, end] = looped ? [loopArea.from.getValue(), loopArea.to.getValue()]
@@ -1293,29 +1291,8 @@ export class Adapter implements Terminable {
         const beats = Number((period / PPQN.Quarter).toFixed(2))
         const label = `${ModulationLabel} ${low.toFixed(2)}–${high.toFixed(2)}, every ${beats} beats, ${triangle ? "triangle" : "sine"}`
         const written = this.#tagged(request, () => editing.modify(() => {
-            const owner = parameter.optTracks().unwrap()
-            const track = owner.controls(parameter.field).unwrapOrElse(() =>
-                boxAdapters.adapterFor(owner.create(TrackType.Value, parameter.field), TrackBoxAdapter))
-            RegionClipResolver.fromRange(track, start, end)()
-            const collection = ValueEventCollectionBox.create(boxGraph, UUID.generate())
-            ValueRegionBox.create(boxGraph, UUID.generate(), box => {
-                box.position.setValue(start)
-                box.duration.setValue(end - start)
-                box.loopDuration.setValue(period)
-                box.hue.setValue(ColorCodes.forTrackType(TrackType.Value))
-                box.label.setValue(label)
-                box.events.refer(collection.owners)
-                box.regions.refer(track.box.regions)
-            })
-            times.forEach(t => {
-                const event = ValueEventBox.create(boxGraph, UUID.generate(), box => {
-                    box.events.refer(collection.events)
-                    box.position.setValue(t)
-                    box.index.setValue(0)
-                    box.value.setValue(unit(value(phaseAt(t === period ? 0 : t))))
-                })
-                InterpolationFieldAdapter.write(event.interpolation, Interpolation.Linear)
-            })
+            const point = this.#laneRegion(parameter, start, end - start, period, label)
+            times.forEach(t => point(t, unit(value(phaseAt(t === period ? 0 : t))), 0, true))
             return true
         }).unwrapOrNull()) === true
         if (!written) {return this.#status(request, {state: "failed", reason: "opendaw_error", detail: "the automation lane couldn't be written"})}
@@ -1357,7 +1334,7 @@ export class Adapter implements Terminable {
         if (!(await this.#land(request))) {return}
         if (held()) {return this.#status(request, {state: "dropped", reason: "held"})}
         // Perform with the loop off: the bars played, the one playing included, are the producer's take.
-        const {engine, editing, boxGraph, boxAdapters} = this.#project
+        const {engine, editing} = this.#project
         const next = (Math.floor(engine.position.getValue() / bar) + 1) * bar
         if (this.#onTimeline() && start < next) {
             return this.#status(request, {state: "failed", reason: "not_allowed", detail: `the loop is off and bars before ` +
@@ -1368,33 +1345,14 @@ export class Adapter implements Terminable {
         const unit = (value: number): number => numeric(parameter.valueMapping.x((switched ? value !== 0 : value) as never))
         const label = `${AutomationLabel}, bars ${plan.from}–${plan.to - 1}, ${plan.points.length} points`
         const written = this.#tagged(request, () => editing.modify(() => {
-            const owner = parameter.optTracks().unwrap()
-            const track = owner.controls(parameter.field).unwrapOrElse(() =>
-                boxAdapters.adapterFor(owner.create(TrackType.Value, parameter.field), TrackBoxAdapter))
-            RegionClipResolver.fromRange(track, start, start + span)()
-            const collection = ValueEventCollectionBox.create(boxGraph, UUID.generate())
-            ValueRegionBox.create(boxGraph, UUID.generate(), box => {
-                box.position.setValue(start)
-                box.duration.setValue(span)
-                box.loopDuration.setValue(span)
-                box.hue.setValue(ColorCodes.forTrackType(TrackType.Value))
-                box.label.setValue(label)
-                box.events.refer(collection.owners)
-                box.regions.refer(track.box.regions)
-            })
+            const write = this.#laneRegion(parameter, start, span, span, label)
             // Two points at one position (a step) take indexes 0 and 1; openDAW keeps at most two there.
             const indexes = new Map<number, number>()
             points.forEach(point => {
                 const index = indexes.get(point.at) ?? 0
                 if (index > 1) {return}
                 indexes.set(point.at, index + 1)
-                const event = ValueEventBox.create(boxGraph, UUID.generate(), box => {
-                    box.events.refer(collection.events)
-                    box.position.setValue(point.at)
-                    box.index.setValue(index)
-                    box.value.setValue(unit(point.value))
-                })
-                InterpolationFieldAdapter.write(event.interpolation, point.glide ? Interpolation.Linear : Interpolation.None)
+                write(point.at, unit(point.value), index, point.glide)
             })
             return true
         }).unwrapOrNull()) === true
@@ -1414,8 +1372,7 @@ export class Adapter implements Terminable {
         const {parameter} = param
         const {engine} = this.#project
         const key = parameter.address.toString()
-        const lead = LeadMs * engine.bpm.getValue() * PPQN.Quarter / 60000
-        const at = Math.ceil((engine.position.getValue() + lead) / PPQN.SemiQuaver) * PPQN.SemiQuaver
+        const at = this.#nextWritable()
         const duration = beats > 0 ? beats * PPQN.Quarter : PPQN.SemiQuaver
         const from = numeric(this.valueAt(parameter, at))
         if (parameter.optTracks().isEmpty()) {return this.#status(request, {state: "failed", reason: "not_allowed", detail: `${param.label} can't have an automation lane`})}
@@ -1440,40 +1397,50 @@ export class Adapter implements Terminable {
         this.#status(request, {state: "applied", detail: lane, result: {ref: param.ref, label: param.label, from, to}})
     }
 
+    // Inside an edit: a new value region on a parameter's lane (the lane made if it has none) from `at` for `duration`,
+    // its content looping every `loop`, cutting what the lane had there (RegionClipResolver, as a recorded take would).
+    // Returns how to put a point in it: its position from the region's start, its value in the field's unit.
+    #laneRegion(parameter: AutomatableParameterFieldAdapter, at: ppqn, duration: ppqn, loop: ppqn, label: string)
+        : (position: ppqn, value: number, index: number, linear: boolean) => void {
+        const {boxGraph, boxAdapters} = this.#project
+        const owner = parameter.optTracks().unwrap()
+        const track = owner.controls(parameter.field).unwrapOrElse(() =>
+            boxAdapters.adapterFor(owner.create(TrackType.Value, parameter.field), TrackBoxAdapter))
+        RegionClipResolver.fromRange(track, at, at + duration)()
+        const collection = ValueEventCollectionBox.create(boxGraph, UUID.generate())
+        ValueRegionBox.create(boxGraph, UUID.generate(), box => {
+            box.position.setValue(at)
+            box.duration.setValue(duration)
+            box.loopDuration.setValue(loop)
+            box.hue.setValue(ColorCodes.forTrackType(TrackType.Value))
+            box.label.setValue(label)
+            box.events.refer(collection.owners)
+            box.regions.refer(track.box.regions)
+        })
+        return (position, value, index, linear) => {
+            const event = ValueEventBox.create(boxGraph, UUID.generate(), box => {
+                box.events.refer(collection.events)
+                box.position.setValue(position)
+                box.index.setValue(index)
+                box.value.setValue(value)
+            })
+            InterpolationFieldAdapter.write(event.interpolation, linear ? Interpolation.Linear : Interpolation.None)
+        }
+    }
+
     // One value region on a parameter's lane (made if it has none), from `at` for `duration`: from → to, linear or a step.
     // back: a step to this value at the end (a parked effect's amount, set back once it's switched off).
     // request null: the producer's hand (#handDone), not tagged as anyone's edit.
     #writeLane(request: Apply | null, parameter: AutomatableParameterFieldAdapter, at: ppqn, duration: ppqn, from: number, to: number,
                linear: boolean, back?: number): boolean {
-        const {editing, boxGraph, boxAdapters} = this.#project
+        const {editing} = this.#project
         const unit = (value: number): number => parameter.valueMapping.x((isSwitch(parameter) ? value !== 0 : value) as never)
-        const tracks = parameter.optTracks()
-        if (tracks.isEmpty()) {return false}
+        if (parameter.optTracks().isEmpty()) {return false}
         const tagged = <R>(edit: () => R): R => request === null ? edit() : this.#tagged(request, edit)
         return tagged(() => editing.modify(() => {
-            const owner = tracks.unwrap()
-            const track = owner.controls(parameter.field).unwrapOrElse(() =>
-                boxAdapters.adapterFor(owner.create(TrackType.Value, parameter.field), TrackBoxAdapter))
-            RegionClipResolver.fromRange(track, at, at + duration)()
-            const collection = ValueEventCollectionBox.create(boxGraph, UUID.generate())
-            ValueRegionBox.create(boxGraph, UUID.generate(), box => {
-                box.position.setValue(at)
-                box.duration.setValue(duration)
-                box.loopDuration.setValue(duration)
-                box.hue.setValue(ColorCodes.forTrackType(TrackType.Value))
-                box.label.setValue(request === null ? "Producer" : request.from === "agent:team_lead" ? "Team Lead" : "TakeDo")
-                box.events.refer(collection.owners)
-                box.regions.refer(track.box.regions)
-            })
-            const point = (position: ppqn, value: number, index: number, linear: boolean): void => {
-                const event = ValueEventBox.create(boxGraph, UUID.generate(), box => {
-                    box.events.refer(collection.events)
-                    box.position.setValue(position)
-                    box.index.setValue(index)
-                    box.value.setValue(unit(value))
-                })
-                InterpolationFieldAdapter.write(event.interpolation, linear ? Interpolation.Linear : Interpolation.None)
-            }
+            const write = this.#laneRegion(parameter, at, duration, duration,
+                request === null ? "Producer" : request.from === "agent:team_lead" ? "Team Lead" : "TakeDo")
+            const point = (position: ppqn, value: number, index: number, linear: boolean): void => write(position, unit(value), index, linear)
             if (linear) {
                 // A level's power curve as a point a beat (lane segments are straight), at most 64.
                 const steps = isDecibel(parameter) && Math.abs(to - from) > 1
@@ -1498,8 +1465,7 @@ export class Adapter implements Terminable {
         const {engine} = this.#project
         if (!engine.isPlaying.getValue()) {return}
         if (this.#onTimeline()) {
-            const lead = LeadMs * engine.bpm.getValue() * PPQN.Quarter / 60000
-            const at = Math.ceil((engine.position.getValue() + lead) / PPQN.SemiQuaver) * PPQN.SemiQuaver
+            const at = this.#nextWritable()
             this.#writeLane(request, parameter, at, beats * PPQN.Quarter, from, to, true)
             return
         }
@@ -1718,6 +1684,13 @@ export class Adapter implements Terminable {
             await this.#clock.tick()
         }
         return true
+    }
+
+    // The first sixteenth at least LeadMs ahead of the playhead: the earliest a lane point can be written and still play.
+    #nextWritable(): ppqn {
+        const {engine} = this.#project
+        const lead = PPQN.secondsToPulses(LeadMs / 1000, engine.bpm.getValue())
+        return Math.ceil((engine.position.getValue() + lead) / PPQN.SemiQuaver) * PPQN.SemiQuaver
     }
 
     // The next beat or bar at least LeadMs ahead of the playhead, or a given bar; asap is now (nothing waits for it).
