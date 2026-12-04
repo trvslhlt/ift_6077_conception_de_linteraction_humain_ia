@@ -1,4 +1,4 @@
-import {existsSync, readdirSync, readFileSync, writeFileSync} from "node:fs"
+import {existsSync, readdirSync, readFileSync, renameSync, writeFileSync} from "node:fs"
 import {join} from "node:path"
 import type {Snapshot, Track} from "../../shared/protocol.ts"
 import {analyse} from "./analysis.ts"
@@ -56,11 +56,17 @@ export const loadRules = (path: string): Rule[] =>
     existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")) as { rules: Rule[] }).rules : []
 export const rulesFor = (path: string, styles: ReadonlyArray<string>): Rule[] =>
     loadRules(path).filter(rule => rule.style === null || styles.includes(rule.style))
+// A knowledge file written whole and then moved into place, so a crash or a reader never sees half of it.
+const writeJson = (path: string, value: unknown): void => {
+    const temporary = `${path}.${process.pid}.tmp`
+    writeFileSync(temporary, `${JSON.stringify(value, null, 2)}\n`)
+    renameSync(temporary, path)
+}
 // replacing: rules this one refines (learned earlier in the same session), removed.
 export const addRule = (path: string, rule: Rule, replacing: ReadonlyArray<Rule> = []): void => {
-    const same = (a: Rule, b: Rule) => a.style === b.style && a.role === b.role && a.text === b.text
+    const same = (a: Rule, b: Rule) => a.style === b.style && a.role === b.role && a.layer === b.layer && a.text === b.text
     const rules = loadRules(path).filter(other => !same(other, rule) && !replacing.some(old => same(old, other)))
-    writeFileSync(path, `${JSON.stringify({rules: [...rules, rule]}, null, 2)}\n`)
+    writeJson(path, {rules: [...rules, rule]})
 }
 export const ruleLine = (rule: Rule): string =>
     `${rule.text} (${rule.style ?? "every style"}${rule.role !== null ? `, ${rule.role}` : ""}${rule.layer !== undefined ? `, the ${rule.layer} layer` : ""}; the producer, ${rule.date}: "${rule.said}")`
@@ -75,7 +81,7 @@ export const learnLayer = (dir: string, style: string, name: string, change: Par
     const layer = (template.layers ?? []).find(candidate => candidate.name.toLowerCase() === name.toLowerCase())
     if (layer === undefined) {return `the ${style} template has no layer ${name}; its layers are ${(template.layers ?? []).map(candidate => candidate.name).join(", ")}`}
     Object.assign(layer, change, change.level_db !== undefined || change.tone !== undefined ? {heard: true} : {})
-    writeFileSync(path, `${JSON.stringify(template, null, 2)}\n`)
+    writeJson(path, template)
     return null
 }
 
@@ -89,7 +95,7 @@ export const learnPart = (dir: string, style: string, role: TemplateRole, change
         ...(change.level_db !== undefined || change.tone !== undefined ? {heard: true} : {})}
     const part = template.parts[role]!
     if (part.sound === undefined && part.kit === undefined && part.keep !== true && part.synth === undefined) {return `a new ${role} part needs its sound`}
-    writeFileSync(path, `${JSON.stringify(template, null, 2)}\n`)
+    writeJson(path, template)
     return null
 }
 
