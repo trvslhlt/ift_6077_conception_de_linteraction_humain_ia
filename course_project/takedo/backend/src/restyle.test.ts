@@ -64,6 +64,29 @@ describe("style templates", () => {
         assert.equal(made.moves.length, 3)
         assert.deepEqual(made.moves.map(move => move.name).sort(), ["Cubed", "Lofi 808", "Rhodes"])
     })
+    it("gives a melody alone the style's whole set at once: the kit, a bass on the chords' roots, the chords, all fading in", () => {
+        // 2026-12-04, the producer: "it took way too long for changes to come in... lofi should have a set of instruments
+        // and sounds etc. ready to go" (a melody alone: the template made only the Rhodes, workers the rest).
+        const lead = structuredClone(base)
+        lead.tracks = [lead.tracks[1]]
+        lead.tracks[0] = {...lead.tracks[0], name: "Lead", instrument: "Soundfont", device: {key: "Soundfont", name: "Flute", enabled: true}}
+        lead.tracks[0].regions[0].notes = lead.tracks[0].regions[0].notes!.map(([pos, pitch, length, velocity]) => [pos, pitch + 36, length, velocity])
+        const made = restyleMoves(templates.get("lofi")!, lead, knowledge, catalog, true)
+        if (typeof made === "string") {assert.fail(made)}
+        const byRole = Object.fromEntries(made.moves.map(move => [move.role, move]))
+        assert.deepEqual(Object.keys(byRole).sort(), ["bass", "chords", "drums", "lead"])
+        assert.ok(made.moves.every(move => !move.handover && /"(volume_db|start_db)":-60/.test(move.code!)), "every part fades in")
+        assert.equal(byRole.drums.old, null)
+        assert.match(byRole.drums.says, /Lofi 808: a new kit track/)
+        assert.equal(byRole.bass.name, "Lofi Bass")
+        const notesOf = (code: string) => (JSON.parse(code.split("\n")[0].replace(/^const args = /, "").replace(/;$/, "")).notes.notes) as Array<[number, number, number, number]>
+        assert.deepEqual(notesOf(byRole.bass.code!).map(([beat, pitch]) => [beat, pitch]), [[0, 40], [8, 36]], "E under i9, C under VImaj7")
+        const alone = structuredClone(base)
+        alone.tracks = [alone.tracks[1]]
+        const kept = restyleMoves(templates.get("lofi")!, alone, knowledge, catalog, true)
+        if (typeof kept === "string") {assert.fail(kept)}
+        assert.deepEqual(kept.moves.map(move => move.role).sort(), ["bass", "chords", "drums"], "a song with its bass and no drums gets the kit")
+    })
     it("gives lofi the early sessions' bass: a Cubed kept and set so, any other bass a new Cubed playing its notes", () => {
         const kept = restyleMoves(templates.get("lofi")!, base, knowledge, catalog, true)
         if (typeof kept === "string") {assert.fail(kept)}

@@ -3,7 +3,7 @@ import {join} from "node:path"
 import type {Snapshot, Track} from "../../shared/protocol.ts"
 import {analyse} from "./analysis.ts"
 import type {Catalog} from "./catalog.ts"
-import {chordHits} from "./compose.ts"
+import {chordHits, parseProgression} from "./compose.ts"
 import {type Hit, hitOf} from "./generate.ts"
 import {expandPattern, type Knowledge} from "./knowledge.ts"
 import {roleOf} from "./mixProfiles.ts"
@@ -157,6 +157,35 @@ export const held = (hits: ReadonlyArray<Hit>, loopBeats: number): Hit[] => {
     })
 }
 
+// A bass line under a harmony: each bar its lowest note (sounding at the bar's start, else first played in it), moved
+// by octaves to the bottom of the range, held until it changes.
+export const roots = (hits: ReadonlyArray<Hit>, loopBeats: number, beatsPerBar: number, [low]: [number, number]): Hit[] => {
+    const bars = Math.max(1, Math.ceil(loopBeats / beatsPerBar))
+    const lowest = (bar: number): number | null => {
+        const start = bar * beatsPerBar
+        const sounding = hits.filter(([beat, , beats]) => beat <= start && beat + beats > start)
+        const inBar = hits.filter(([beat]) => beat >= start && beat < start + beatsPerBar)
+        const pitches = (sounding.length > 0 ? sounding : inBar).map(([, pitch]) => pitch)
+        return pitches.length === 0 ? null : Math.min(...pitches)
+    }
+    const line: Hit[] = []
+    let last: number | null = null
+    for (let bar = 0; bar < bars; bar++) {
+        const pitch: number | null = lowest(bar) ?? last
+        if (pitch === null) {continue}
+        const placed = low + (((pitch - low) % 12) + 12) % 12
+        const end = Math.min(loopBeats, (bar + 1) * beatsPerBar)
+        const previous = line.at(-1)
+        if (previous !== undefined && previous[1] === placed && previous[0] + previous[2] + 0.05 >= bar * beatsPerBar) {
+            previous[2] = Number((end - previous[0] - 0.05).toFixed(4))
+        } else {
+            line.push([bar * beatsPerBar, placed, Number((end - bar * beatsPerBar - 0.05).toFixed(4)), 0.7])
+        }
+        last = pitch
+    }
+    return line
+}
+
 // A part's notes as it plays now: the hits of its playing region and the region's loop length in beats.
 const partNotes = (track: Track, snapshot: Snapshot): { hits: Hit[], beats: number } | null => {
     const bpb = snapshot.timeline.signature[0]
@@ -186,8 +215,9 @@ export const restyleMoves = (template: Template, snapshot: Snapshot, knowledge: 
         const taken = snapshot.tracks.filter(other => named(other, base)).length + moves.filter(move => move.name.startsWith(base)).length
         const name = taken === 0 ? base : `${base} ${taken + 1}`
         const level = levelOf(knowledge, spec)
-        // Every part fades in over the bars given, the drums too (2026-11-26, the producer: the lofi drums jumped in).
-        const handover = !fading || old === null
+        // Every part fades in over the bars given, the drums too (2026-11-26, the producer: the lofi drums jumped in), a
+        // part the song lacked as well.
+        const handover = !fading
         const tone = spec.tone !== undefined ? {tone: spec.tone} : {}
         const plan = spec.synth !== undefined
             ? knowledge.synth({device: spec.synth.device, settings: spec.synth.settings, name, start_db: handover ? level : -60, ...tone,
@@ -201,13 +231,30 @@ export const restyleMoves = (template: Template, snapshot: Snapshot, knowledge: 
         moves.push({role, old, name, code: plan.code, says: plan.says, level_db: level, handover})
         return null
     }
+    // The template's kit on its groove, in place of the song's drums or (old null) where it has none.
+    const drums = (old: Track | null): string | null => {
+        const spec = template.parts.drums!
+        if (spec.kit !== undefined) {
+            const entry = knowledge.get([spec.groove!])[0]
+            const view = entry !== undefined && "pattern" in entry ? entry.pattern : undefined
+            const pattern = view === undefined ? undefined : expandPattern(view)
+            if (pattern === undefined || typeof pattern === "string" || pattern.type !== "drums") {return `drums: ${spec.groove} isn't a drum pattern`}
+            return made("drums", old, {hits: pattern.hits.map(([beat, drum, velocity]): [number, string, number, number] => [beat, drum, 0.25, velocity]), beats: pattern.beats})
+        }
+        const kit = {...(old ?? {}), ref: "new", name: spec.sound, device: {key: "Soundfont", name: spec.sound, enabled: true}} as Track
+        const groove = knowledge.patternHits(spec.groove!, kit, {}, bpb)
+        if (typeof groove === "string") {return `drums: ${groove}`}
+        return made("drums", old, {hits: groove.hits, beats: groove.beats})
+    }
     const playingParts = snapshot.tracks.filter(track => track.kind === "notes" && !track.mix.mute)
     const covered = new Set<TemplateRole>()
+    let harmony: { hits: Hit[], beats: number } | null = null
     for (const track of playingParts) {
         const role = roleFor(track, template)
         const spec = role === null ? undefined : template.parts[role]
         if (role === null || spec === undefined) {left.push(`${track.ref} ${track.name}: ${role ?? roleOf(track)} isn't in the ${template.style} template`); continue}
         covered.add(role)
+        if (role === "chords" && harmony === null) {harmony = partNotes(track, snapshot)}
         // The song's own part kept (or already on the template's synth): its tone, level and settings glide there, once.
         const onSynth = spec.synth !== undefined && track.device?.key === spec.synth.device
         if (spec.keep === true || onSynth) {
@@ -229,19 +276,7 @@ export const restyleMoves = (template: Template, snapshot: Snapshot, knowledge: 
         }
         if (role === "drums") {
             if (spec.groove === undefined) {left.push(`${track.ref} ${track.name}: the template has no groove`); continue}
-            let problem: string | null
-            if (spec.kit !== undefined) {
-                const entry = knowledge.get([spec.groove])[0]
-                const view = "pattern" in entry ? entry.pattern : undefined
-                const pattern = view === undefined ? undefined : expandPattern(view)
-                if (pattern === undefined || typeof pattern === "string" || pattern.type !== "drums") {return `drums: ${spec.groove} isn't a drum pattern`}
-                problem = made(role, track, {hits: pattern.hits.map(([beat, drum, velocity]): [number, string, number, number] => [beat, drum, 0.25, velocity]), beats: pattern.beats})
-            } else {
-                const kit = {...track, ref: "new", name: spec.sound, device: {key: "Soundfont", name: spec.sound, enabled: true}} as Track
-                const groove = knowledge.patternHits(spec.groove, kit, {}, bpb)
-                if (typeof groove === "string") {return `drums: ${groove}`}
-                problem = made(role, track, {hits: groove.hits, beats: groove.beats})
-            }
+            const problem = drums(track)
             if (problem !== null) {return problem}
             continue
         }
@@ -263,7 +298,32 @@ export const restyleMoves = (template: Template, snapshot: Snapshot, knowledge: 
             const written = chordHits({progression: chords.add[key.mode], key: `${key.tonic} ${key.mode}`, voicing: "open", register: "mid",
                 rhythm: chords.rhythm === "hold" ? "hold" : "x.......x.......", velocity: chords.velocity}, bpb)
             if (typeof written === "string") {return `chords: ${written}`}
+            // The bass under it from its roots (a voiced chord's lowest note isn't its root: voice leading inverts it).
+            const parsed = parseProgression({progression: chords.add[key.mode], key: `${key.tonic} ${key.mode}`, voicing: "close", register: "low", rhythm: "hold"})
+            let beat = 0
+            harmony = typeof parsed === "string" ? written : {beats: written.beats, hits: parsed.map((chord): Hit => {
+                const hit: Hit = [beat, 36 + (chord.bass ?? chord.root) % 12, chord.beats, 0.7]
+                beat += chord.beats
+                return hit
+            })}
             const problem = made("chords", null, {hits: chords.range === undefined ? written.hits : intoRange(written.hits, chords.range), beats: written.beats})
+            if (problem !== null) {return problem}
+        }
+    }
+    // The parts the style is made of that the song lacks, written by code with the rest (2026-12-04, the producer, on a
+    // melody alone made lofi: "it took way too long for changes to come in... lofi should have a set of instruments and
+    // sounds etc. ready to go"; the template made only the Rhodes, and workers wrote the drums and bass, the beat whole
+    // only after 2.5 minutes). Drums: the template's kit on its groove; bass: the harmony's lowest note each bar, held.
+    if (!covered.has("drums") && template.parts.drums?.groove !== undefined) {
+        const problem = drums(null)
+        if (problem !== null) {return problem}
+    }
+    const bass = template.parts.bass
+    if (!covered.has("bass") && bass !== undefined && bass.keep !== true) {
+        if (harmony === null) {
+            left.push("bass: no harmony to write it from")
+        } else {
+            const problem = made("bass", null, {hits: roots(harmony.hits, harmony.beats, bpb, bass.range ?? [33, 57]), beats: harmony.beats})
             if (problem !== null) {return problem}
         }
     }

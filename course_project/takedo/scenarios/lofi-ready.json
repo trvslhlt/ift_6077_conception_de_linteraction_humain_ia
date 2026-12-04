@@ -1,0 +1,10 @@
+{
+  "//": "The style's whole set at once (2026-12-04, session 176ef114, perform: a melody alone made \"a layered, lush lofi beat\"; the template made only the Rhodes, workers the drums and bass, the beat whole after 2.5 minutes; the producer: \"lofi should have a set of instruments and sounds etc. ready to go\"). Here the drums are parked first, so the song has no drums playing: the template's 808 kit should come in by code with the Rhodes, all within a bar or two of the message.",
+  "project": "01_good_base.odb",
+  "mode": "perform",
+  "messages": [
+    {"set": "t1.mix.mute", "value": 1},
+    {"text": "evolve this into a layered, lush lofi beat"},
+    {"wait_ms": 30000}
+  ]
+}
