@@ -1,5 +1,5 @@
-import {existsSync} from "node:fs"
-import {createSdkMcpServer, getSessionInfo, query, type Query, tool} from "@anthropic-ai/claude-agent-sdk"
+import {createSdkMcpServer, getSessionInfo, query, tool} from "@anthropic-ai/claude-agent-sdk"
+import {Inbox, readResult, type Session, workingDir} from "./agentSession.ts"
 import type {CallToolResult} from "@modelcontextprotocol/sdk/types.js"
 import {z} from "zod"
 import type {Actor, Control, Genre, Plan, Snapshot} from "../../shared/protocol.ts"
@@ -7,7 +7,7 @@ import {type Anchor, type Direction, type Job, type Piece, type PieceKind, Piece
 import type {TeamLeadContext} from "./context.ts"
 import {performStep, projectFor} from "./members.ts"
 import {type AgentState, Kinds, type Kind} from "./notebook.ts"
-import {asChatLine, Inbox, replyProblem} from "./utility.ts"
+import {asChatLine, replyProblem} from "./utility.ts"
 import {Styles} from "./mixProfiles.ts"
 import {modeBrief} from "./knowledge.ts"
 import {genresIn} from "./soundStyles.ts"
@@ -71,7 +71,6 @@ Rules:
 - reply_as: the turn is about a member's control, and your reply shows in the chat as that member's line. Write it as them, in the first person ("my card", "I'm widening the sweep"), never naming them in the third person.
 - Keep turns short: decide, assign, reply. Your own bookkeeping (a cancel with nothing to cancel, a correction to what you said) isn't news for the producer.`
 
-type Session = { inbox: Inbox, query: Query }
 // What a turn is about: the producer's message (or a control move: the producer's too), or the team's own news.
 // controls: the dials a control_moved turn is about (their moves are directions of theirs, in the ledger).
 // voice: the member whose control moved; what's said about the move is said as them.
@@ -257,29 +256,14 @@ export class Captain {
     }
 
     // Reads the session until this turn ends; logged like a model call (the cost is the session's running total).
-    async #turn(context: TeamLeadContext, session: Session, pending: AgentState["pending"]): Promise<string> {
-        const {model} = context.gateway.agent("captain")
-        while (true) {
-            const next = await session.query.next()
-            if (next.done === true) {throw new Error("the captain's session ended")}
-            const message = next.value
+    #turn(context: TeamLeadContext, session: Session, pending: AgentState["pending"]): Promise<string> {
+        return readResult(session, context, "captain", this.agent, message => {
             if (this.#sessionId === null && "session_id" in message && typeof message.session_id === "string") {
                 this.#sessionId = message.session_id
                 context.notebook?.setAgentState({session: message.session_id, pending})
                 context.event("agent_session", {session: message.session_id, resumed: false, agent: this.agent})
             }
-            if (message.type !== "result") {continue}
-            const {usage} = message
-            context.modelLog()({job: "captain", provider: "anthropic", model, ms: message.duration_ms, session: message.session_id,
-                inputTokens: usage.input_tokens, outputTokens: usage.output_tokens,
-                cacheRead: usage.cache_read_input_tokens, cacheWrite: usage.cache_creation_input_tokens,
-                turns: message.num_turns, costUsd: message.total_cost_usd, agent: this.agent,
-                ...(message.subtype === "success" && !message.is_error ? {} : {error: message.subtype === "success"
-                    ? message.result : `${message.subtype}: ${message.errors.join("; ")}`})})
-            if (message.subtype !== "success") {throw new Error(`${message.subtype}: ${message.errors.join("; ")}`)}
-            if (message.is_error) {throw new Error(message.result)}
-            return message.result
-        }
+        })
     }
 
     // The fast path for one mix control (decided 2026-11-24): the Team Lead's own edit, sent at once, so a small request
@@ -349,7 +333,7 @@ export class Captain {
         return found === true ? state : null
     }
 
-    #cwd(): string {return existsSync(this.#source) ? this.#source : process.cwd()}
+    #cwd(): string {return workingDir(this.#source)}
 
     #open(context: TeamLeadContext, resume?: string): Session {
         const {model, effort} = context.gateway.agent("captain")

@@ -1,6 +1,6 @@
 import {memberActor, memberBrief, type MemberName, Members} from "./team.ts"
-import {existsSync} from "node:fs"
-import {createSdkMcpServer, query, type Query, type SDKUserMessage, tool} from "@anthropic-ai/claude-agent-sdk"
+import {createSdkMcpServer, query, tool} from "@anthropic-ai/claude-agent-sdk"
+import {Inbox, readResult, type Session, workingDir} from "./agentSession.ts"
 import type Anthropic from "@anthropic-ai/sdk"
 import type {CallToolResult} from "@modelcontextprotocol/sdk/types.js"
 import {z} from "zod"
@@ -83,7 +83,6 @@ export const replyProblem = (text: string): string | null => {
 export const asChatLine = (text: string): string => sentencesIn(text.split("\n")
     .filter(line => !/^\s*([-*•]|#)/.test(line)).join(" ").replace(/\*\*|`/g, "").trim())
     .slice(0, MaxReplySentences).join(" ")
-type Session = { inbox: Inbox, query: Query }
 
 // The knowledge base's part of the prompt, left out when there's none (an A/B run with KNOWLEDGE_DIR on an empty folder).
 const KnowledgeTools = `- knowledge, apply_knowledge: the team's knowledge base, shared across projects. \`knowledge\` in your first message lists the entries that best match your piece ("key: summary"); knowledge with search finds others. Kinds: genre (what's played: tempo, groove, harmony, parts), production (how it's treated: sound, effects, mix), sound (an instrument set up, openDAW's ~1,200 DX7 voices for Tubular among them), chain (effects with settings), pattern (drum grooves by role, chord progressions as numerals), note (openDAW facts: step tables, units, fields). Check it before reading source or writing a sound, chain or pattern from scratch: read several entries in one call; apply_knowledge runs an entry's edits, timed from the bar you give. An entry is a starting point, not a rule; drafts and entries checked only "written" or "imported" haven't been heard.
@@ -206,36 +205,6 @@ ${NoAdapterYetLine}
 - Lengthen a region and loop its content: r.box.loopDuration.setValue(r.loopDuration); r.box.duration.setValue(16 * bar).`,
 }
 
-// The producer's messages, fed to the session as they come (streaming input), so it stays open between them.
-export class Inbox implements AsyncIterable<SDKUserMessage> {
-    readonly #waiting: SDKUserMessage[] = []
-    #wake: (() => void) | null = null
-    #closed = false
-
-    push(text: string): void {
-        this.#waiting.push({type: "user", message: {role: "user", content: text}, parent_tool_use_id: null})
-        this.#wake?.()
-    }
-
-    close(): void {
-        this.#closed = true
-        this.#wake?.()
-    }
-
-    async* [Symbol.asyncIterator](): AsyncIterator<SDKUserMessage> {
-        while (true) {
-            const next = this.#waiting.shift()
-            if (next !== undefined) {
-                yield next
-                continue
-            }
-            if (this.#closed) {return}
-            await new Promise<void>(resolve => {this.#wake = resolve})
-            this.#wake = null
-        }
-    }
-}
-
 const reply = (text: string): CallToolResult => ({content: [{type: "text", text}]})
 
 // A member's tool with its lists of the project's refs (tracks, parameters, effects on it) opened to any ref.
@@ -338,31 +307,16 @@ export class Utility implements Member {
 
     // Reads the session until this message's turn ends; its last text is what the producer reads. Each turn is
     // logged like a model call (tokens are the main loop's; the cost is the session's running total).
-    async #reply(context: WorkerContext, session: Session): Promise<string> {
-        const {model} = context.gateway.agent("utility")
-        while (true) {
-            const next = await session.query.next()
-            if (next.done === true) {throw new Error("the agent's session ended")}
-            const message = next.value
+    #reply(context: WorkerContext, session: Session): Promise<string> {
+        return readResult(session, context, "utility", this.agent, message => {
             if (message.type === "assistant" && message.parent_tool_use_id === null
                 && message.message.content.some(block => block.type === "tool_use" && SourceTools.includes(block.name))) {
                 context.card({agent: this.agent, name: this.name, doing: "reading openDAW's source…"})
             }
-            if (message.type !== "result") {continue}
-            const {usage} = message
-            context.modelLog()({job: "utility", provider: "anthropic", model, ms: message.duration_ms, session: message.session_id,
-                inputTokens: usage.input_tokens, outputTokens: usage.output_tokens,
-                cacheRead: usage.cache_read_input_tokens, cacheWrite: usage.cache_creation_input_tokens,
-                turns: message.num_turns, costUsd: message.total_cost_usd, agent: this.agent,
-                ...(message.subtype === "success" && !message.is_error ? {} : {error: message.subtype === "success"
-                    ? message.result : `${message.subtype}: ${message.errors.join("; ")}`})})
-            if (message.subtype !== "success") {throw new Error(`${message.subtype}: ${message.errors.join("; ")}`)}
-            if (message.is_error) {throw new Error(message.result)}
-            return message.result
-        }
+        })
     }
 
-    #cwd(): string {return existsSync(this.#source) ? this.#source : process.cwd()}
+    #cwd(): string {return workingDir(this.#source)}
 
     // A session with our tools: the members' (from the snapshot, opened to any ref) and the utility's own.
     #open(context: WorkerContext, snapshot: Snapshot, kind: PieceKind): Session {
