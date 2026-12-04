@@ -33,6 +33,20 @@ describe("a template review", () => {
         assert.match(text, /## master[\s\S]*level -1\.0 dB → -4\.0 dB/)
         assert.match(text, /\*\*producer\*\*: the guitars are too loud/)
     })
+    it("follows each track by its uid when a deleted track shifts the refs, a return by its name", () => {
+        // 2026-12-04: the team's t2 was deleted, so the producer's t2 is another track; the reverb return moved from t3 to t2.
+        const old = track("t2", "Old Keys", "Bells", {uid: "a"}), pad = track("t3", "Lofi Pad", "Bowed Glass", {uid: "b"})
+        const bus = (ref: string, volume: number): Track => ({...track(ref, "Reverb", "", {uid: "c"}), kind: "bus", regions: [], mix: {volume, pan: 0, mute: false, solo: false}})
+        const team = snapshot([track("t1", "Lofi 808", "Room Kit", {uid: "k"}), old, pad, bus("t4", 0)])
+        const mine = snapshot([track("t1", "Lofi 808", "Room Kit", {uid: "k"}), {...pad, ref: "t2", mix: {...pad.mix, volume: -14}}, bus("t3", -11)])
+        const text = review([
+            {t: 1, type: "review_snapshot", by: "team", style: "lofi", snapshot: team},
+            {t: 3, type: "review_snapshot", by: "producer", style: "lofi", snapshot: mine}], templates)
+        assert.match(text, /Old Keys\*\* \(t2[^)]*\)\n  - deleted/)
+        assert.match(text, /Lofi Pad\*\* \(t3[^)]*\)\n  - level -12\.0 dB → -14\.0 dB/)
+        assert.match(text, /Reverb return: level 0\.0 dB → -11\.0 dB/)
+        assert.doesNotMatch(text, /renamed/)
+    })
     it("says what's missing rather than guessing", () => {
         assert.match(review([], templates), /No producer's version/)
         assert.match(review([{t: 3, type: "review_snapshot", by: "producer", style: "shoegaze", snapshot: snapshot([])}], templates), /No team's version/)

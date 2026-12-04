@@ -40,7 +40,8 @@ export type Region = {
     notes?: Note[]                                  // "full" only; once, not per repeat
 }
 export type Track = {
-    ref: string, name: string, kind: "notes" | "audio" | "bus"
+    // ref: its place now (t1, t2, … shift when a track before it goes); uid: its box's, the same for its whole life
+    ref: string, uid?: string, name: string, kind: "notes" | "audio" | "bus"
     instrument: string | null                       // the instrument device's key, kept for the fast path
     device: (Device & { content?: Content }) | null
     midiEffects: Device[], effects: Device[]

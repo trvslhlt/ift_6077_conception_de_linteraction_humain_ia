@@ -1,5 +1,5 @@
 import {readdirSync, readFileSync, writeFileSync, existsSync} from "node:fs"
-import {join} from "node:path"
+import {basename, join} from "node:path"
 import type {Device, Snapshot, Track} from "../../shared/protocol.ts"
 import {loadTemplates, partName, type Template, templateRoles} from "./restyle.ts"
 
@@ -83,6 +83,17 @@ const templateSays = (template: Template, role: string): string => {
         fx.length > 0 ? `effects ${fx.map(effect => `${effect.device} (${effect.says})`).join(", ")}` : ""].filter(Boolean).join("; ")
 }
 
+// A track's counterpart in the other version: by its uid (the same box all its life); in versions kept before uids, by
+// its name when only one track has it, else its ref when it's still the same kind of track by name or instrument (a ref is a place: a track deleted before it
+// shifts it, 2026-12-04: the reverb return read as the producer's arpeggio).
+const counterpart = (track: Track, others: ReadonlyArray<Track>): Track | undefined => {
+    if (track.uid !== undefined && others.some(other => other.uid !== undefined)) {return others.find(other => other.uid === track.uid)}
+    const named = others.filter(other => other.kind === track.kind && other.name === track.name)
+    if (named.length === 1) {return named[0]}
+    const there = others.find(other => other.ref === track.ref)
+    return there !== undefined && there.kind === track.kind && (there.name === track.name || there.instrument === track.instrument) ? there : undefined
+}
+
 export const review = (logged: ReadonlyArray<Logged>, templates: ReadonlyMap<string, Template>): string => {
     const kept = logged.filter(line => line.type === "review_snapshot") as unknown as Kept[]
     const mine = [...kept].reverse().find(line => line.by === "producer")
@@ -101,7 +112,7 @@ export const review = (logged: ReadonlyArray<Logged>, templates: ReadonlyMap<str
     const parts = before.tracks.filter(track => track.kind !== "bus")
     const ofRole = new Map<string, string[]>()
     for (const track of parts) {
-        const now = after.tracks.find(candidate => candidate.ref === track.ref)
+        const now = counterpart(track, after.tracks)
         const name = role(track), made = Object.values(template.parts).some(spec => spec !== undefined && partName(spec, style) === track.name)
             || (template.layers ?? []).some(layer => layer.name === track.name)
         const lines = now === undefined ? ["deleted"] : trackChanges(track, now)
@@ -116,7 +127,7 @@ export const review = (logged: ReadonlyArray<Logged>, templates: ReadonlyMap<str
             : `added by ${String(line.agent).replace("agent:", "")}${typeof line.says === "string" ? `: "${line.says.slice(0, 80)}"` : ""}`
         return (touched?.tracks ?? []).filter(track => track.change === "added").map(track => [track.ref, by] as const)
     }))
-    for (const track of after.tracks.filter(track => track.kind !== "bus" && !before.tracks.some(candidate => candidate.ref === track.ref))) {
+    for (const track of after.tracks.filter(track => track.kind !== "bus" && counterpart(track, before.tracks) === undefined)) {
         const name = role(track)
         ofRole.set(name, [...ofRole.get(name) ?? [], `- **${track.name}** (${track.ref}): ${madeBy.get(track.ref) ?? "added by the producer"}; ${sound(track)}, ${db(track.mix.volume)}, ${notesOf(track).length} notes` +
             `${track.effects.length > 0 ? `, effects ${track.effects.map(effectLabel).join(", ")}` : ""}`])
@@ -126,7 +137,7 @@ export const review = (logged: ReadonlyArray<Logged>, templates: ReadonlyMap<str
         out.push(`## ${name}`, ...(says !== "" ? [`_The template: ${says}._`] : []), ...lines, "")
     }
     const buses = before.tracks.filter(track => track.kind === "bus").flatMap(bus => {
-        const now = after.tracks.find(candidate => candidate.ref === bus.ref)
+        const now = counterpart(bus, after.tracks)
         return now === undefined ? [`- ${bus.name} return removed`] : trackChanges(bus, now).map(line => `- ${bus.name} return: ${line}`)
     })
     if (buses.length > 0) {out.push("## returns (the space)", `_The template: ${template.space.summary}; reverb decay ${template.space.reverb.decay}, delay ${template.space.delay.time} at ${template.space.delay.feedback}._`, ...buses, "")}
@@ -157,8 +168,16 @@ if (process.argv[1] === import.meta.filename) {
         console.log("No session with a producer's version. With the page open on the song, run `make template-review`.")
         process.exit(1)
     }
-    const logged = readFileSync(join(folder, "log.jsonl"), "utf8").split("\n").filter(line => line.trim() !== "")
+    const read = (session: string): Logged[] => readFileSync(join(session, "log.jsonl"), "utf8").split("\n").filter(line => line.trim() !== "")
         .flatMap(line => {try {return [JSON.parse(line) as Logged]} catch {return []}})
+    let logged = read(folder)
+    // The page reconnected since the song was made (2026-12-04, session 5ac956f3: the producer's version kept in a
+    // session with no team's version): the session before is read first, its team's version and chat with it.
+    if (!logged.some(line => line.type === "review_snapshot" && (line as unknown as Kept).by === "team")) {
+        const folders = readdirSync(dir).filter(name => /^\d{4}-\d\d-\d\dT/.test(name)).sort()
+        const before = folders[folders.indexOf(basename(folder)) - 1]
+        if (before !== undefined && existsSync(join(dir, before, "log.jsonl"))) {logged = [...read(join(dir, before)), ...logged]}
+    }
     const text = review(logged, loadTemplates(join(import.meta.dirname, "..", "..", "knowledge", "style")))
     const out = join(folder, "template-review.md")
     writeFileSync(out, text + "\n")

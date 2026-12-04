@@ -451,7 +451,7 @@ export class Adapter implements Terminable {
                 .filter(region => region.type !== "value-region")
             regionAdapters.forEach(region => end = Math.max(end, region.complete))
             return {
-                ref, name: unit.label, kind: unit.isBus ? "bus" : unit.isInstrument ? "notes" : "audio",
+                ref, uid: UUID.toString(unit.box.address.uuid), name: unit.label, kind: unit.isBus ? "bus" : unit.isInstrument ? "notes" : "audio",
                 instrument: unit.inputAdapter.mapOr(input => deviceKey(input.box), null),
                 device: unit.inputAdapter.mapOr(input => ({...describe(input), ...content(input)}), null),
                 midiEffects: this.#midiEffects(unit).map(effect => ({...describe(effect.adapter), ref: effect.ref,
