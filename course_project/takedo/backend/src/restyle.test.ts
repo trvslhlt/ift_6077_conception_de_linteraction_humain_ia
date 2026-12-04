@@ -336,6 +336,11 @@ describe("a style's effects", () => {
         assert.ok(!effectSteps("house", house.effects, now, catalog, new Set(["Keys"])).some(step => step.plan.op === "ramp" && step.plan.ref === "t2.fx1.highPass/frequency"), "a part's own cut stays")
         const master = cleared.filter(step => step.plan.op === "add_effect" && step.plan.track === "master").map(step => step.plan.op === "add_effect" ? step.plan.device : "")
         assert.deepEqual(master, ["Revamp", "Compressor", "Maximizer"])
+        // A negative setting (a cut, a threshold) is kept: the lofi master's top went +6 dB (Revamp's default) without it.
+        const lofi = effectSteps("lofi", templates.get("lofi")!.effects, now, catalog).filter(step => step.plan.op === "add_effect" && step.plan.track === "master")
+        const settings = lofi.flatMap(step => step.plan.op === "add_effect" ? step.plan.settings : [])
+        assert.ok(settings.some(setting => setting.param === "highShelf/gain" && setting.value === -3), "the warm top's cut")
+        assert.ok(settings.some(setting => setting.param === "threshold" && setting.value === -14), "the glue's threshold")
     })
     it("treat the parts the style made as the template's roles, not as their notes read (a low chord wall isn't a bass)", () => {
         const shoegaze = templates.get("shoegaze")!

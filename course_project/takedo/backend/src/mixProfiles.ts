@@ -126,8 +126,9 @@ export const effectSteps = (style: string, effects: StyleEffects, snapshot: Snap
                 if (cutsOwn && /^(highPass|lowPass)\//.test(path)) {return []}
                 const parameter = device.parameters.find(candidate => candidate.path === path)
                 if (parameter === undefined) {return []}
+                // A named value the device doesn't have is left out; a negative number (a cut, a wet level) is kept.
                 const number = typeof value === "number" ? value : (parameter.values ?? []).indexOf(value)
-                return number < 0 ? [] : [{param: path, value: number, stepped: parameter.stepped}]
+                return typeof value === "string" && number < 0 ? [] : [{param: path, value: number, stepped: parameter.stepped}]
             })
             const there = devices.find(candidate => candidate.key === effect.device)
             const says = `${name}: ${effect.says} (${device.name}, ${style})`
