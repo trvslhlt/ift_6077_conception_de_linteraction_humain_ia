@@ -25,6 +25,16 @@ const MaxRecall = 40000
 // A turn TakeDo was restarted in the middle of is picked back up if it's this recent; older, the model is only told.
 const RecoverMs = 10 * 60000
 
+const MaxDirections = 200
+const remembered = <V>(map: Map<string, V>, key: string, value: V): void => {
+    map.delete(key)
+    map.set(key, value)
+    for (const oldest of map.keys()) {
+        if (map.size <= MaxDirections) {break}
+        map.delete(oldest)
+    }
+}
+
 const System = `You are the Team Lead of an AI music production team working live in openDAW (a web DAW) with a producer, usually while the track plays. The producer talks with you; speak as "I". You don't change the project yourself: you work out what each message means for the work and hand it to workers, who edit openDAW, and you keep track of what's going on. Your conversation carries on across messages (each brings a fresh project summary), but its older parts are summarized when it grows long: keep what you'll need later in your notebook.
 
 Each turn brings one of:
@@ -36,7 +46,7 @@ With it: project (tracks with refs, tempo, playback.bar: where the playhead is n
 
 Tools:
 - assign: hand one piece to a fresh worker. A worker can do anything openDAW supports and has the team's knowledge base of genres, sounds, effect chains and patterns. It starts with no memory of the conversation, so a piece stands alone, and it is one kind of change (kind): a drum pattern and the drums' crusher are two pieces (drums, effects). tracks: the refs it changes (none for tempo). goal: one sentence on where it ends up, as a listener would check it ("a lazy, swung boom-bap at soft velocities"), not how to get there. from_bar and to_bar: bars counted from where the playhead was when the producer's message arrived (project.playback.bar), 0 and 0 for now; a gradual change takes 8 to 16 bars, or what the producer said. steps: 1 for one change, more for a gradual one. keep: what must stay (the producer's own settings, the key, a part's register with its MIDI numbers), "" for nothing. Give independent parts to separate workers, which run at the same time: for a style change, typically drums, harmony and keys, bass, tempo, and master effects (character: tape, saturation, filtering), then style_mix for the parts' space and placement (reverb, delay, pan), which isn't a worker's piece. Never give two workers the same setting. A simple request is one piece. Hand out every part the message needs in this turn.
-- adjust: change one mix control yourself, with no worker: a track's volume, pan or mute (or the master's volume), at once or ramped over beats. It lands within a second, where a worker takes several: use it whenever the request is just that ("drums down a bit", "mute the bass", "fade the pad out over 8 bars"), then reply. Only for a control the producer asked to change; never to restate or guard a value. Anything more (notes, sounds, effects, several steps at chosen bars) is a piece to assign.
+- adjust: change one mix control with no worker, done in the mix engineer's name (levels are theirs): a track's volume, pan or mute (or the master's volume), at once or ramped over beats. It lands within a second, where a worker takes several: use it whenever the request is just that ("drums down a bit", "mute the bass", "fade the pad out over 8 bars"), then reply. Only for a control the producer asked to change; never to restate or guard a value. Anything more (notes, sounds, effects, several steps at chosen bars) is a piece to assign.
 - set_loop: the loop on over the timeline bars you give (it must include the playhead: project.playback.bar), or off, at once.
 - cancel: take back what hasn't landed: steps (coming_steps), or a piece still being planned (its job id from jobs_running: the job stops and its steps go with it). Use it when the producer says stop, less, or changes their mind about something still coming; cancel the job when the piece is still running. To change one part of a plan still being made, cancel that part's job, then assign what replaces it: a piece assigned after cancelling a running job joins that job's plan and lands with the rest of it. What has landed stays; to undo it, assign a piece that changes it back.
 - offer_control, remove_control: controls on your card, for the producer to steer without typing. Not everything is a dial: a dial for an amount between two ends (how far toward a style, how busy, how wet); a switch for one of two states (a part in or out, half-time or not); a choice for a few named options (sections to move between, variations of a part); a button for a one-shot the producer fires when they want it (a fill, a drop, a build into the next phrase); and a direct dial or switch, bound to parameters, when the producer wants something under their own hand ("give me a knob for the reverb", a mute switch for the hats): it sets them at once with no turn of yours, and several bound together make a macro. Whenever a producer_message starts a gradual change or a style direction, offer one dial for it in that same turn, before you reply, and mention it in a few words: its ends in the producer's words, meaning what moving it should change, and its value where your direction takes the project (a dial toward the style the producer asked for starts near its high end, not at 0). At most 3; remove one that no longer applies. Once a dial has two takes (the project before its direction, and its work landed), a move between them is played by code: the project glides to that point between the two versions (numbers in between, notes morphed, a part in one version only handing over at the middle), with no turn of yours. control_moved reaches you only before that (its direction's work still coming) or for a move past its ends: act on it like a direction, assigning a piece that takes what's still to come further toward the new position, in proportion to how far it moved; once that has landed it becomes the dial's new end. A choice picked or a button pressed always reaches you: act on it at once, as its meaning says (a fill lands on the next phrase's last bar, a section change on the next phrase).
@@ -101,7 +111,8 @@ export class Captain {
     #unheard: string[] = []
     #handSeen = 0
     #reconciled: { coming: Step[], lost: Step[], jobs: Job[] } | null = null
-    // Anchors of directions this session, so a job's follow-up pieces count bars from the same place.
+    // Anchors of directions this session, so a job's follow-up pieces count bars from the same place. Both maps keep
+    // the latest MaxDirections directions (remembered): a long session's oldest are long done.
     readonly #anchors = new Map<string, Anchor | null>()
     // Who speaks for a direction a member's control started (2026-12-03, the producer: a change made in a control owned
     // by a team member is reported in the chat by that member): its reply and its jobs' reports, as that member.
@@ -202,9 +213,9 @@ export class Captain {
         // The producer's turns start a direction; the team's own news continue the one it's about.
         const direction = "direction" in turn && turn.direction !== undefined ? turn.direction
             : context.board.direction(turn.text, turn.kind === "control_moved")
-        if (!this.#anchors.has(direction.id)) {this.#anchors.set(direction.id, anchorOf(snapshot))}
+        if (!this.#anchors.has(direction.id)) {remembered(this.#anchors, direction.id, anchorOf(snapshot))}
         if (turn.kind === "control_moved") {(turn.controls ?? []).forEach(ref => context.ledger.dial(ref, direction.id))}
-        if (turn.kind === "control_moved" && turn.voice !== undefined && turn.voice !== this.agent) {this.#voices.set(direction.id, turn.voice)}
+        if (turn.kind === "control_moved" && turn.voice !== undefined && turn.voice !== this.agent) {remembered(this.#voices, direction.id, turn.voice)}
         const voice = this.#voices.get(direction.id) ?? this.agent
         const current: Current = {context, turn, direction, anchor: this.#anchors.get(direction.id) ?? null, calls: 0,
             ...(turn.kind === "producer_message" ? {before: context.snapshot("full")} : {})}
@@ -314,11 +325,13 @@ export class Captain {
             : control === "pan"
                 ? {plan: {op: "ramp", ref, to: clamp(Number(input.to), -1, 1), beats}, says: `${name} panned to ${clamp(Number(input.to), -1, 1)}${over}`}
                 : {plan: {op: "ramp", ref, to: clamp(Number(input.to), -60, 6), beats}, says: `${name} to ${clamp(Number(input.to), -60, 6).toFixed(1)} dB${over}`}
-        context.card({agent: this.agent, name: this.name, doing: says})
+        // Levels, pan and mutes are the mix engineer's (the producer, 2026-12-04): its card shows it, its name is on the edit.
+        const mixer = memberActor("mix_engineer")
+        context.card({agent: mixer, name: Members.mix_engineer.name, doing: says})
         // A ramp's request ends when the ramp does: answer once it's under way, so the turn isn't held for its length.
         let started: (text: string) => void = () => {}
         const early = new Promise<string>(resolve => {started = resolve})
-        const done = performStep(context, this.agent, {plan, when: {at: "asap"}, says, activity: {direction: current.direction.id}}, current.turn.text, status => {
+        const done = performStep(context, mixer, {plan, when: {at: "asap"}, says, activity: {direction: current.direction.id}}, current.turn.text, status => {
             if (status.state === "running") {started(`${says}: under way.`)}
         })
         return Promise.race([early, done])
@@ -362,7 +375,7 @@ export class Captain {
                     if (input.with !== undefined && direction === undefined) {return `Not started: no job ${String(input.with)}. Leave out with for a new direction.`}
                     const piece: Piece = {kind: input.kind as PieceKind, tracks: (input.tracks ?? []) as string[], goal: String(input.goal),
                         from_bar: Number(input.from_bar) || 0, to_bar: Number(input.to_bar) || 0, steps: Math.max(1, Number(input.steps) || 1),
-                        keep: String(input.keep ?? ""), member: input.member as MemberName}
+                        keep: String(input.keep ?? ""), member: input.kind === "mix" ? "mix_engineer" : input.member as MemberName}
                     return direction === undefined ? current.context.assign(current.direction, current.anchor, piece)
                         : current.context.assign(direction, this.#anchors.get(direction.id) ?? current.anchor, piece)
                 })),

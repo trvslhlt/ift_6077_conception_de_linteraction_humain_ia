@@ -945,11 +945,12 @@ export class Coordinator {
             : full === null ? null : fastTweak(judged, message, full, (call, args) => this.#knowledge?.script(call, args) ?? null)
         this.#log.write("triage", {message, ...judged, fast: fast !== null})
         if (fast === null) {return false}
-        // Done as the member it lands with when Jev is sure who (a swing is the performer's, a level the mix engineer's);
-        // an effect always by its member (#effectMember).
+        // A mixer move (a level, pan or mute) is always the mix engineer's (the producer, 2026-12-04); a tone the sound
+        // designer's; an effect its member's (#effectMember); a tweak the member Jev is sure it lands with (a swing: the performer).
         const member = this.landsWith(message)?.member
         const agent: Actor = toned !== null ? memberActor("sound_designer")
-            : mixed === null && single !== null ? memberActor(this.#effectMember(message, judged.effect))
+            : mixed !== null ? memberActor("mix_engineer")
+            : single !== null ? memberActor(this.#effectMember(message, judged.effect))
             : member !== undefined && (MemberNames as readonly string[]).includes(member) ? memberActor(member as MemberName) : "agent:team_lead"
         this.say(agent, fast.says)
         // The Team Lead's session never saw this exchange (its conversation is only its own turns), so a follow-up
