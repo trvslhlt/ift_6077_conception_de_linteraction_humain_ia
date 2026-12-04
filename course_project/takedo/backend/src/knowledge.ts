@@ -642,8 +642,14 @@ export const loadKnowledge = (dir: string, catalog: Catalog, warn: (text: string
         if (isRecord(input.notes) && Array.isArray(input.notes.notes)) {
             const given = input.notes, loopBars = typeof given.loop_bars === "number" && given.loop_bars > 0 ? given.loop_bars : 1
             const span = defaultSpan(snapshot, null, loopBars)
-            return {from_bar: fromBar(given.from_bar, span),
-                bars: typeof given.bars === "number" && given.bars > 0 ? given.bars : span.bars, loop_bars: loopBars, name, notes: given.notes}
+            const from = fromBar(given.from_bar, span)
+            let bars = typeof given.bars === "number" && given.bars > 0 ? given.bars : span.bars
+            // A part from the loop's start that stops short of its end (2026-12-04, scenario members: a 4-bar lead in an
+            // 8-bar loop, silent half of every pass) repeats to the end; one placed to come in later is left as given.
+            const loop = snapshot.playback.loop
+            const [loopFrom, loopTo] = [Number(loop.from.split(".")[0]), Number(loop.to.split(".")[0])]
+            if (loop.on && !jamming(snapshot) && from !== null && from <= loopFrom && from + bars < loopTo) {bars = loopTo - from}
+            return {from_bar: from, bars, loop_bars: loopBars, name, notes: given.notes}
         }
         return wantsNotes(input, owner) ? notesOf(input.notes, null, owner, snapshot) : null
     }

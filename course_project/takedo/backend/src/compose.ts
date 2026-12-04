@@ -294,3 +294,21 @@ export const melodyHits = (spec: MelodySpec, beatsPerBar = 4): { hits: Hit[], be
     if (hits.length === 0) {return `"${spec.pattern}" has no notes`}
     return {hits, beats: bars * beatsPerBar}
 }
+
+// A line's notes moved into a key (2026-12-04, scenario members: a composer's lead in E minor with C# and A# in it):
+// each pitch outside the key's scale to the nearest one in it (a tie goes down, toward the resolution). Notes may be
+// [beat, pitch, beats, velocity] or the same with a string position; only the pitch changes. moved: how many did.
+export const intoKey = <T extends [unknown, number, ...unknown[]]>(notes: ReadonlyArray<T>, key: string): { notes: T[], moved: number } => {
+    const parsed = parseKey(key)
+    if (parsed === null) {return {notes: [...notes], moved: 0}}
+    const scale = Modes[parsed.mode].map(step => (parsed.tonic + step) % 12)
+    let moved = 0
+    const out = notes.map(note => {
+        const pitch = note[1]
+        if (typeof pitch !== "number" || scale.includes(((pitch % 12) + 12) % 12)) {return note}
+        moved++
+        const down = scale.includes(((pitch - 1) % 12 + 12) % 12)
+        return [note[0], down ? pitch - 1 : pitch + 1, ...note.slice(2)] as unknown as T
+    })
+    return {notes: out, moved}
+}

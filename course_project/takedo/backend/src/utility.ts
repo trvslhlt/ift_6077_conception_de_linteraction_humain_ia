@@ -17,7 +17,7 @@ import {drumMap, type Knowledge, modeBrief, shortlist} from "./knowledge.ts"
 import {rolesOf, type Tweak, Tweaks, vary} from "./variants.ts"
 import {analyse} from "./analysis.ts"
 import {hitOf, morphNotes, targetHitOf, tile} from "./generate.ts"
-import {chordHits, type ChordSpec, drumHits, melodyHits, type MelodySpec, type MiniSpec, rangeOf} from "./compose.ts"
+import {chordHits, type ChordSpec, drumHits, intoKey, melodyHits, type MelodySpec, type MiniSpec, rangeOf} from "./compose.ts"
 import {Kinds, type Kind} from "./notebook.ts"
 import {Limits, type LlmMember, type Member, performStep, projectFor, type Task} from "./members.ts"
 
@@ -543,8 +543,9 @@ export class Utility implements Member {
         const make = (kind: "kit" | "sampler" | "soundfont") => async (current: Current, given: Record<string, unknown>): Promise<string> => {
             const snapshot = await current.context.snapshot()
             if (snapshot === null) {return "Not done: no project is open."}
-            const input = this.#withComposed(current.context, given, snapshot.timeline.signature[0])
-            if (typeof input === "string") {return `Not done: ${input}.`}
+            const composed = this.#withComposed(current.context, given, snapshot.timeline.signature[0])
+            if (typeof composed === "string") {return `Not done: ${composed}.`}
+            const {input, moved} = this.#inKey(current, kind, composed)
             // A kit of samples the producer hasn't kept while they have drums of their own for the style: theirs are shown
             // first, once a piece (a worker copied a knowledge kit's samples into make_kit).
             if (kind === "kit" && current.ownDrumsShown !== true) {
@@ -566,7 +567,8 @@ export class Utility implements Member {
             current.made?.push(name)
             // Staged, it has no ref until it lands (2026-12-03, session 10f89262: a worker aimed its new kit's fades at a guessed
             // t5, which by then was another worker's new bass).
-            return /^Staged/.test(result) ? `${result}\nIt has no ref until it lands: for its volume, pan, mute or send, give its name ${JSON.stringify(name)} as the track, never a guessed tN.` : result
+            const fitted = moved > 0 ? `\n${moved} note${moved > 1 ? "s" : ""} outside the project's key moved to the nearest note in it.` : ""
+            return /^Staged/.test(result) ? `${result}${fitted}\nIt has no ref until it lands: for its volume, pan, mute or send, give its name ${JSON.stringify(name)} as the track, never a guessed tN.` : result
         }
         return [
             tool("samples", "Find drum and percussion samples in TakeDo's collections (~2,800 one-shots from 70 classic drum machines: TR-808, TR-909, LinnDrum, MPC60, SP-12, DMX, ...) by machine, role and words; all empty lists the machines. Whole kits played as one instrument (GeneralUser GS's General MIDI kits: standard, room, jazz, brush, acoustic and more, and the producer's kept kits) are in sounds with role drums: look there too before saying a kind of kit doesn't exist.", {
@@ -716,6 +718,23 @@ export class Utility implements Member {
     }
 
     // The project's key as the facts recorded it ("E minor"), or "".
+    // A pitched part's notes written outright, moved into the project's key (the notebook's facts) unless the piece asks
+    // for notes outside it (blues, jazz, chromatic). Drums (a kit's hits) aren't pitches.
+    #inKey(current: Current, kind: "kit" | "sampler" | "soundfont", input: Record<string, unknown>): { input: Record<string, unknown>, moved: number } {
+        const notes = input.notes
+        if (kind === "kit" || !Array.isArray(notes) || notes.length === 0) {return {input, moved: 0}}
+        const asked = `${current.task.piece ?? ""} ${current.task.message}`
+        if (/chromatic|blues|jazz|bebop|outside the key|out of key|atonal|dissonan/i.test(asked)) {return {input, moved: 0}}
+        let key: string | null = null
+        try {
+            const facts = JSON.parse(current.context.notebook?.get("facts")?.value ?? "null") as { key?: { tonic: string, mode: string } | null } | null
+            key = facts?.key ? `${facts.key.tonic} ${facts.key.mode}` : null
+        } catch {key = null}
+        if (key === null || !notes.every(note => Array.isArray(note) && typeof note[1] === "number")) {return {input, moved: 0}}
+        const fitted = intoKey(notes as Array<[unknown, number]>, key)
+        return {input: {...input, notes: fitted.notes}, moved: fitted.moved}
+    }
+
     #factsKey(context: WorkerContext): string {return context.notebook?.key() ?? ""}
 
     // A tool's chords or melody written into its notes (and loop), its drums into its hits (and beats), by code.

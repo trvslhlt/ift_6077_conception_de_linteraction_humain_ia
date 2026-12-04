@@ -5,6 +5,7 @@ import {join} from "node:path"
 import {after, describe, it} from "node:test"
 import {DefaultDrumTuning, type Snapshot, type Track} from "../../shared/protocol.ts"
 import {loadCatalog} from "./catalog.ts"
+import {intoKey} from "./compose.ts"
 import {chordPitches, drumMap, loadKnowledge, parseKey, progressionKey, progressionMode, readCartridge, shortlist} from "./knowledge.ts"
 import {loadSamples} from "./samples.ts"
 
@@ -95,6 +96,26 @@ describe("loading", () => {
 })
 
 describe("music", () => {
+    it("moves a line's notes outside the key to the nearest in it, and says how many", () => {
+        // E minor: C# and A# are outside; C# (73) goes down to C (72), A# (70) down to A (69); F# and the rest stay.
+        const line: Array<[number, number, number, number]> = [[0, 76, 1, 0.8], [1, 73, 1, 0.8], [2, 70, 1, 0.8], [3, 66, 1, 0.8]]
+        const fitted = intoKey(line, "E minor")
+        assert.deepEqual(fitted.notes.map(([, pitch]) => pitch), [76, 72, 69, 66])
+        assert.equal(fitted.moved, 2)
+        assert.equal(intoKey(line, "not a key").moved, 0)
+    })
+    it("fills the loop with a part from its start that stops short (a 4-bar lead in an 8-bar loop repeats)", () => {
+        const looped: Snapshot = {...snapshot, playback: {...snapshot.playback, loop: {on: true, from: "1.1.1", to: "9.1.1"}}}
+        const args = (code: string) => JSON.parse(code.split("\n")[0].replace(/^const args = /, "").replace(/;$/, "")) as { notes: { bars: number, from_bar: number } }
+        const notes = {from_bar: 1, bars: 4, loop_bars: 4, notes: [[0, 64, 1, 0.8], [4, 67, 1, 0.8]]}
+        const full = withSamples.soundfont({sound: "GeneralUser GS/Vibraphone", name: "Lead", notes}, looped)
+        if (typeof full === "string") {assert.fail(full)}
+        assert.equal(args(full.code).notes.bars, 8)
+        // One placed to come in later is left as given.
+        const later = withSamples.soundfont({sound: "GeneralUser GS/Vibraphone", name: "Lead", notes: {...notes, from_bar: 5}}, looped)
+        if (typeof later === "string") {assert.fail(later)}
+        assert.equal(args(later.code).notes.bars, 4)
+    })
     it("parses keys", () => {
         assert.deepEqual(parseKey("G major"), {tonic: 7, mode: "major", name: "G major"})
         assert.equal(parseKey("F# minor")?.tonic, 6)
