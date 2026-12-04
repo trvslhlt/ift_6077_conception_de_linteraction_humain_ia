@@ -1746,6 +1746,7 @@ export class Adapter implements Terminable {
             this.#cancelled.delete(request.id)   // a cancel that came too late for it is done with too
         }
         this.#connection.send({type: "status", status: full})
+        if (status.state === "applied") {this.#parkAfter(request, status)}
         const label = this.#labels.get(request.id) ?? this.#label(request)
         if (status.state === "applied" || status.state === "dropped" || status.state === "failed") {
             this.#labels.delete(request.id)
@@ -1753,6 +1754,18 @@ export class Adapter implements Terminable {
             this.#labels.set(request.id, label)
         }
         this.#activity.forEach(listener => listener({request, label, status: full}))
+    }
+
+    // A fade out that parks its track (RampPlan.park): once the ramp has landed at its value, and no later change of the
+    // level took over, the page mutes the track as a request of its own (id "<ramp>/park"; the backend ignores statuses
+    // of requests it didn't send). Here, not in the backend, so a backend restart mid-fade can't leave it unparked.
+    #parkAfter(request: Apply, status: Omit<Status, "request" | "t" | "pos">): void {
+        const {plan} = request
+        if (plan.op !== "ramp" || plan.park !== true || !/\.mix\.volume$/.test(plan.ref)) {return}
+        const reached = status.result?.to !== undefined && Math.abs(status.result.to - plan.to) <= 0.5
+        if (!reached || /handed over|takes over/.test(status.detail ?? "")) {return}
+        const ref = plan.ref.replace(/\.mix\.volume$/, ".mix.mute")
+        queueMicrotask(() => this.apply({...request, id: `${request.id}/park`, plan: {op: "set", ref, to: 1}, when: {at: "asap"}}))
     }
 
     // ---------- observing changes ----------

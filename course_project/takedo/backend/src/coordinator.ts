@@ -1216,8 +1216,11 @@ export class Coordinator {
         }
         if (track !== undefined) {
             const up = step({op: "ramp", ref: `${track.ref}.mix.volume`, to: move.level_db, beats}, `${move.name} fading in`)
-            const down = move.old === null ? Promise.resolve("") : step({op: "ramp", ref: `${move.old.ref}.mix.volume`, to: -60, beats}, `${move.old.name} fading out`)
+            // The page parks the old part itself once its fade has landed (park), so a restart mid-fade can't lose it.
+            const down = move.old === null ? Promise.resolve("") : step({op: "ramp", ref: `${move.old.ref}.mix.volume`, to: -60, beats, park: true},
+                `${move.old.name} fading out, then parked`)
             results.push(...await Promise.all([up, down]))
+            return results.filter(result => result !== "").join("; ")
         }
         if (move.old !== null) {results.push(await step({op: "set", ref: `${move.old.ref}.mix.mute`, to: 1}, `${move.old.name} parked`))}
         return results.filter(result => result !== "").join("; ")

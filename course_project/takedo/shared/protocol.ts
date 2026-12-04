@@ -75,7 +75,9 @@ export type Snapshot = {
 // so steps scheduled seconds apart keep their order and spacing.
 export type When = { at: "asap" } | { at: "next", unit: "beat" | "bar" }
     | { at: "bar", bar: number, from?: { position: number, played: number } }
-export type RampPlan = { op: "ramp", ref: string, to: number, beats: number }
+// park: on a track's mix.volume, the page mutes (parks) the track once the ramp has landed at its value, itself, so a
+// backend restart in the middle of a fade can't leave the old part unparked at -60 dB (2026-12-04, restart scenario).
+export type RampPlan = { op: "ramp", ref: string, to: number, beats: number, park?: boolean }
 export type SetPlan = { op: "set", ref: string, to: number }
 // A parameter swinging between low and high over and over, a cycle every `beats` (2026-12-03, the producer: "add
 // modulation to the crush, similar to what I was doing" got three ramps that played once, then sat still): one looping

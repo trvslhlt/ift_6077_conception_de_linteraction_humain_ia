@@ -586,6 +586,14 @@ try {
     const lead = await track("Lead")
     check("a scripted track, faded in by a fixed operation", lead !== undefined && faded.state === "applied" && lead.mix.volume > -1,
         `${lead === undefined ? `no Lead track (${made.state}: ${made.detail ?? ""})` : `Lead at ${lead.mix.volume.toFixed(1)} dB`}`)
+    // A fade out that parks (a style change's old part): the page mutes the track itself once the fade lands, so a
+    // backend gone mid-fade can't leave it unparked at the bottom.
+    const fadedOut = leadRef === null ? {state: "no track"} : await apply({op: "ramp", ref: `${leadRef}.mix.volume`, to: -60, beats: 2, park: true})
+    await page.waitForFunction(() => window.takedo.adapter.snapshot().tracks.find(track => track.name === "Lead")?.mix.mute === true,
+        undefined, {timeout: 5000}).catch(() => {})
+    const leadParked = await track("Lead")
+    check("a fade out that parks: the page mutes the track once it lands", fadedOut.state === "applied" && leadParked?.mix.mute === true,
+        `${fadedOut.state}; Lead ${leadParked === undefined ? "gone" : `at ${leadParked.mix.volume.toFixed(1)} dB, ${leadParked.mix.mute ? "muted" : "not muted"}`}`)
 
     // A sidechain by the knowledge base's page helper, sent as the backend sends chain/sidechain-duck: the keys keyed from
     // the drums. Checked by where the compressor's side-chain input points, read back from the project.
