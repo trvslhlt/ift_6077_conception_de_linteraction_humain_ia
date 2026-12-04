@@ -178,7 +178,15 @@ if (before === undefined || after === undefined) {
         const now = after.tracks.find(candidate => candidate.ref === track.ref)
         if (now === undefined) {if (after.playback.mode === "compose") {out.push(`- ${track.name}: deleted (compose)`)} else {check(false, `${track.name}: removed`)}; continue}
         const [was, is] = [notesOf(track), notesOf(now)]
-        if (now.mix.mute && !track.mix.mute) {check(false, `${track.name}: muted`); continue}
+        if (now.mix.mute && !track.mix.mute) {
+            // Parked for a new part of its kind (a style's kit for the old drums, a new bass for the old): replaced, as
+            // a style change does in perform. Muted with nothing in its place is a part lost.
+            const low = (notes: ReturnType<typeof notesOf>) => notes.length > 0 && Math.max(...notes.map(([, pitch]) => pitch)) < 60
+            const successor = after.tracks.find(other => !before.tracks.some(old => old.ref === other.ref) && !other.mix.mute
+                && notesOf(other).length > 0 && isDrums(other) === isDrums(track) && (isDrums(track) || low(notesOf(other)) === low(was)))
+            check(successor !== undefined, `${track.name}: muted${successor !== undefined ? `, replaced by ${successor.name}` : ", nothing in its place"}`)
+            continue
+        }
         if (was.length > 0 && is.length === 0) {check(false, `${track.name}: no notes left`); continue}
         if (isDrums(track) || was.length === 0) {check(true, `${track.name}: still playing`); continue}
         const [from, to] = [median(was.map(([, pitch]) => pitch)), median(is.map(([, pitch]) => pitch))]
