@@ -346,7 +346,12 @@ export const restyleMoves = (template: Template, snapshot: Snapshot, knowledge: 
         if (typeof groove === "string") {return `drums: ${groove}`}
         return made("drums", old, {hits: groove.hits, beats: groove.beats})
     }
-    const playingParts = snapshot.tracks.filter(track => track.kind === "notes" && !track.mix.mute)
+    // A part faded to silence and not parked isn't playing (2026-12-04, restart scenario: the backend restarted mid
+    // crossfade, so the old TR-808 reached -60 dB but was never parked, and "keep going" replaced it with a second
+    // kit). Not the template's own parts and layers, which fade in from silence.
+    const ours = (track: Track) => TemplateRoles.some(role => template.parts[role] !== undefined && named(track, partName(template.parts[role]!, template.style)))
+        || (template.layers ?? []).some(layer => named(track, layer.name))
+    const playingParts = snapshot.tracks.filter(track => track.kind === "notes" && !track.mix.mute && (track.mix.volume > -59.5 || ours(track)))
     const covered = new Set<TemplateRole>()
     let melody: { hits: Hit[], beats: number } | null = null
     let harmony: { hits: Hit[], beats: number } | null = null, rootLine: { hits: Hit[], beats: number } | null = null

@@ -188,6 +188,16 @@ describe("style templates", () => {
         if (typeof made === "string") {assert.fail(made)}
         assert.equal(made.moves.length, 0, made.moves.map(move => `${move.old?.name} → ${move.says}`).join("; ") + made.left.join("; "))
         assert.equal(made.left.filter(line => /already the template|already toned/.test(line)).length, 3, made.left.join("; "))
+        // The old kit faded to silence but never parked (a restart cut the crossfade's park off): not a part to replace.
+        after.tracks[0].mix = {...after.tracks[0].mix, mute: false, volume: -60}
+        const again = restyleMoves(templates.get("lofi")!, after, knowledge, catalog, true)
+        if (typeof again === "string") {assert.fail(again)}
+        assert.equal(again.moves.length, 0, again.moves.map(move => `${move.old?.name} → ${move.says}`).join("; "))
+        // The template's own kit still fading in from silence is the template's, not missing.
+        after.tracks[2].mix = {...after.tracks[2].mix, volume: -60}
+        const fading = restyleMoves(templates.get("lofi")!, after, knowledge, catalog, true)
+        if (typeof fading === "string") {assert.fail(fading)}
+        assert.equal(fading.moves.length, 0, fading.moves.map(move => `${move.old?.name} → ${move.says}`).join("; "))
     })
     it("moves drums on a kit sound another style shares onto this style's groove, named for the style", () => {
         const country = restyleMoves(templates.get("country")!, base, knowledge, catalog, false)
