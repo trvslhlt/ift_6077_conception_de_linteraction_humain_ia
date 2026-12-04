@@ -29,13 +29,15 @@ import type {Connection} from "./Connection"
 // answers snapshot queries, applies plans and reports changes. No planning and no claims: those are the backend's.
 // One Adapter per open project.
 //
-// Scope so far: snapshots read tracks, devices (effects with their parameters), regions and notes. Edits: set or ramp
-// a track's or the master's mix controls and any audio effect parameter; add or remove an audio effect. Playing with
-// the loop off (a jam, recorded or not), a set or ramp is written into the parameter's automation lane where it lands
-// (#automate), so the song, and an export of it, keeps each change in its place. Otherwise (loop on, or stopped) it's
-// the mixer's setting: a ramp is applied the way a knob drag is (unmarked writes each clock tick, then one mark), one
-// undo step, and a parameter that has a lane is refused, since writing it would switch the lane off until stop. Value
-// changes are reported; added and removed effects aren't yet.
+// Plans (protocol.ts): set and ramp a parameter (a mix control, an effect's, an instrument's), modulate it, automate it
+// (points drawn into its lane), add, remove and send to effects, and scripts (any edit, as one undoable step). Each waits
+// for its landing (#land: a bar of playing, the next bar or beat, at once; at once in compose), then is written:
+// - perform, playing with the loop off: into the parameter's automation lane where it lands (#automate), so the song
+//   and its export keep each change in its place; bars already played are the producer's take;
+// - perform otherwise: the mixer's setting, a ramp applied the way a knob drag is (one undo step); a parameter with a
+//   lane is refused, since writing it would switch the lane off until stop;
+// - compose: the setting for the whole song, clearing its lane; a part or effect taken out is deleted, not parked.
+// Value changes are reported (change events, with who made them).
 
 const StallSeconds = 3            // a playhead stuck this long while playing: the engine has stalled
 const EngineSettleMs = 3000      // an engine start this soon after the adapter is the project opening, not a restart
@@ -932,8 +934,6 @@ export class Adapter implements Terminable {
                     `${field}: ${from} → ${to} (outside its range or its safe ceiling)`), ...(limited === null ? [] : [limited])]} : {})}})
     }
 
-    // Inside the script's edit: every field it wrote, brought into openDAW's declared range (Guard.ts), named as a
-    // person reads it (the box and the field's path).
     // An effect's amount, to fade it in and out with no jump: its wet (reverbs, delay) or mix (compressor, crusher,
     // waveshaper...); null for one without (an EQ, a gate), which switches in and out as it is.
     #amountOf(box: Box): AutomatableParameterFieldAdapter | null {
@@ -963,6 +963,8 @@ export class Adapter implements Terminable {
         return "added a Maximizer at the end of the master (a safety limiter: none was switched on)"
     }
 
+    // Inside the script's edit: every field it wrote, brought into openDAW's declared range (Guard.ts), named as a
+    // person reads it (the box and the field's path).
     #guard(): Correction[] {
         const touched = this.#touched
         if (touched === null) {return []}
@@ -978,10 +980,7 @@ export class Adapter implements Terminable {
         return corrections
     }
 
-    // The project's tempo and every tempo event, against openDAW's TempoRange (in BPM). A tempo event's value is a plain
-    // value-event field with no declared range, so the field guard can't catch it: a script that wrote normalized values
-    // ((bpm - 60) / 180) set the tempo to 0.33 BPM and the playhead all but stopped for 6 minutes (2026-11-23). Thrown
-    // inside the edit, so openDAW rolls the whole script back.
+    // The loop as it is now.
     #loopNow(): { enabled: boolean, from: ppqn, to: ppqn } {
         const {loopArea} = this.#project.timelineBox
         return {enabled: loopArea.enabled.getValue(), from: loopArea.from.getValue(), to: loopArea.to.getValue()}
@@ -1169,6 +1168,10 @@ export class Adapter implements Terminable {
             collection.box instanceof ValueEventCollectionBox && collection.box.events.pointerHub.incoming().length > 0, false)
     }
 
+    // The project's tempo and every tempo event, against openDAW's TempoRange (in BPM). A tempo event's value is a plain
+    // value-event field with no declared range, so the field guard can't catch it: a script that wrote normalized values
+    // ((bpm - 60) / 180) set the tempo to 0.33 BPM and the playhead all but stopped for 6 minutes (2026-11-23). Thrown
+    // inside the edit, so openDAW rolls the whole script back.
     #tempoProblem(): string | null {
         const {timelineBox} = this.#project
         const bad = (bpm: number): boolean => !Number.isFinite(bpm) || bpm < TempoRange.min || bpm > TempoRange.max
@@ -1553,9 +1556,6 @@ export class Adapter implements Terminable {
         return true
     }
 
-    // A parameter set as the producer would (not tagged as an agent's): tests, and a direct control on a card (the
-    // producer's own hand, so it's recorded and the Team Lead sees it as theirs). False if there's no such ref. A
-    // gesture's writes go unmarked (mark false) between gestureMark() calls, so a drag is one undo step, as a knob's is.
     // A parameter's value across the loop (or the 4 bars from the playhead, loop off), `points` evenly spaced, as the
     // engine plays it: for scenarios to see a modulation move (test/scenario.mjs, a watch step). null: no such parameter.
     sweep(ref: string, points: number = 64): number[] | null {
@@ -1567,6 +1567,9 @@ export class Adapter implements Terminable {
         return Array.from({length: points}, (_, k) => numeric(this.valueAt(param.parameter, from + (to - from) * k / points)))
     }
 
+    // A parameter set as the producer would (not tagged as an agent's): tests, and a direct control on a card (the
+    // producer's own hand, so it's recorded and the Team Lead sees it as theirs). False if there's no such ref. A
+    // gesture's writes go unmarked (mark false) between gestureMark() calls, so a drag is one undo step, as a knob's is.
     setAsProducer(ref: string, value: number, mark: boolean = true): boolean {
         // An effect switched on or off by hand ("t3.fx1.enabled": a bypass toggle on a member's card, 2026-11-26).
         const effect = this.#enabledOf(ref)
@@ -1633,7 +1636,6 @@ export class Adapter implements Terminable {
     // plan, and the backend that comes back is told which are still coming, so it doesn't plan them again).
     waiting(): string[] {return [...this.#labels.keys()]}
 
-    // Reports scheduled and waits for the landing; false (after reporting failed) if it can't land.
     // A ref by a track's name that isn't there yet: the part the same plan stages for this bar, made as the bar comes
     // (2026-12-03, session 10f89262: a new pad's fade by name was refused on arrival, before its track was made). Waits
     // for it until two bars past its landing.
@@ -1656,6 +1658,7 @@ export class Adapter implements Terminable {
         return null
     }
 
+    // Reports scheduled and waits for the landing; false (after reporting failed) if it can't land.
     async #land(request: Apply): Promise<boolean> {
         const {engine} = this.#project
         // Taken back by an agent before it landed (BackendToPage "cancel"): dropped, and said so.

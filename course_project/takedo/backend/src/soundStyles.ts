@@ -115,7 +115,7 @@ export const guessDrum = (sample: Sample): Guess => {
 
 // The styles a knowledge entry's tags name ("lo-fi", "boom bap", "80s").
 const Synonyms: Record<string, Genre> = {lofihiphop: "lofi", boombap: "boombap", hiphop: "boombap", drumandbass: "dnb", drill: "trap",
-    "80s": "synthwave", synthpop: "synthwave", deephouse: "house", ambient: "ambient", afrobeat: "afrobeats", afropop: "afrobeats",
+    "80s": "synthwave", synthpop: "synthwave", deephouse: "house", ambient: "ambient", afropop: "afrobeats",
     randb: "rnb", rb: "rnb", dub: "reggae", electronic: "edm", bigroom: "edm", indierock: "indie", funky: "funk"}
 export const genresOf = (tags: string[]): Genre[] => [...new Set(tags.flatMap(tag => {
     const plain = tag.toLowerCase().replace(/[^a-z0-9]/g, "")

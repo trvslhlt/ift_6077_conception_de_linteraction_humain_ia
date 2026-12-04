@@ -3,30 +3,19 @@ import type Anthropic from "@anthropic-ai/sdk"
 import {type Actor, type Decided, type Device, type ParamState, type Plan, type Snapshot, type Status, target, type When} from "../../shared/protocol.ts"
 import type {Catalog} from "./catalog.ts"
 import type {Coordinator} from "./coordinator.ts"
-import type {Hints} from "./router.ts"
 
-// Team members (FEATURES.md, "The team"). Each turns a task (the producer's message, maybe the Team Lead's piece of it,
-// maybe Jev's hints) into steps: plans with a landing, carried out through the bus with claims, in parallel. The mix
-// engineer's common case runs on Jev's hints alone (code turns them into a ramp); everything else goes through one
-// Claude call whose strict tool calls are the plan (as in poc/llm_bench). Each member gets only its own tools, and
-// the coordinator refuses plans outside its area (`may`). Members are the fast lane, not the limit: whatever a member's
-// tools don't cover it hands off, and the Team Lead's hands (the utility) do it with code (STRATEGY.md, "Keep the open
-// path").
+// The fixed operations (FEATURES.md, "The team"): each class holds one area's tools (the mix engineer's levels and sends,
+// the arranger's mutes, the effect designer's devices), and turns a tool call into a step: a plan with a landing, carried
+// out through the Coordinator with claims (performStep). They make no model calls of their own: a worker (utility.ts)
+// borrows their tools, and code (the fast path, restyle, the style mix) calls performStep directly. Whatever they don't
+// cover, a worker does with a script (STRATEGY.md, "Keep the open path").
 
 // What the team won't do, decided for now; everything else openDAW supports is fair game, tempo, transport and
 // settings included (nothing is the producer's by default, decided 2026-11-07).
 export const Limits = "use only openDAW's built-in devices that the catalog allows (nothing installed or loaded from outside: no plugins, no scriptable or neural devices, no external MIDI)."
 
-
-// history: the chat before this message, oldest first, for a message that refers back ("do the rest").
-export type Task = { message: string, piece: string | null, hints: Hints | null,
-    history?: ReadonlyArray<{ from: string, text: string }>,
-    // Knowledge entries Jev judged likely for the message but wasn't sure enough to apply (router.ts, pickKnowledge)
-    candidates?: ReadonlyArray<{ key: string, summary: string }>,
-    // The producer addressed this member (@member): it answers in the chat itself (Coordinator.report).
-    direct?: boolean,
-    // The message is the producer's move of a control (Coordinator.#control), not something they typed.
-    control?: boolean }
+// What a worker works on: the producer's message (or the direction's), and the Team Lead's piece of it (null: the whole).
+export type Task = { message: string, piece: string | null }
 export type Member = {
     readonly agent: Actor, readonly role: string, readonly name: string
     readonly area: string                           // what the role covers
@@ -102,7 +91,7 @@ const describe = (step: Step, status: Status, landsAt: string): string => {
     return `${step.says}: not done (${status.detail ?? status.reason ?? status.state})`
 }
 
-// ---------- the language-model half ----------
+// ---------- the operations' tools ----------
 
 const tool = (name: string, description: string, properties: Record<string, unknown>): Anthropic.Tool => ({
     name, description, strict: true,

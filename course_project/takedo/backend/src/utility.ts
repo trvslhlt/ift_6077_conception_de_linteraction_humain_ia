@@ -433,8 +433,6 @@ export class Utility implements Member {
         }})}
     }
 
-    // The knowledge entries that best match a piece (its kind, goal and the producer's words), not the whole index
-    // (~20k characters, a third of a worker's context, read once by seven workers in one run).
     // The producer's own sounds for the style a piece is going for (2026-11-26: workers went to knowledge kits and
     // copied their samples though the producer had kept kits for the style): kept ones good for the style, by role, with
     // their words, in the piece's first message rather than behind a search it may not make.
@@ -467,6 +465,8 @@ export class Utility implements Member {
             rules: rules.map(ruleLine)}}
     }
 
+    // The knowledge entries that best match a piece (its kind, goal and the producer's words), not the whole index
+    // (~20k characters, a third of a worker's context, read once by seven workers in one run).
     #knowledgeFor(piece: Piece, message: string): Record<string, unknown> {
         if (this.#knowledge === null) {return {}}
         const found = shortlist(this.#knowledge.index(), `${piece.kind} ${PieceKinds[piece.kind]} ${piece.goal} ${message}`, 12)
@@ -743,9 +743,6 @@ export class Utility implements Member {
             .filter(line => line !== "").join("\n")
     }
 
-    // A part's notes changed in stages by code (generate.ts): the model names the target and the pacing, not the notes of
-    // every stage. Each stage is a script rewriting the region in place (kb.replaceNotes), staged on its bar like the
-    // worker's own.
     // The project's key as the facts recorded it ("E minor"), or "".
     #factsKey(context: Coordinator): string {
         const facts = context.notebook?.get("facts") ?? null
@@ -753,7 +750,6 @@ export class Utility implements Member {
         return recorded !== null && !recorded.startsWith("unknown") ? recorded : ""
     }
 
-    // A make_* tool's chords, written into its notes (and its loop, the progression's length) by code.
     // A tool's chords or melody written into its notes (and loop), its drums into its hits (and beats), by code.
     #withComposed(context: Coordinator, input: Record<string, unknown>, beatsPerBar: number): Record<string, unknown> | string {
         const chords = input.chords as ChordSpec | undefined
@@ -803,6 +799,9 @@ export class Utility implements Member {
         return this.#run(current, made.says, made.code, Number(input.at_bar) || 0)
     }
 
+    // A part's notes changed in stages by code (generate.ts): the model names the target and the pacing, not the notes of
+    // every stage. Each stage is a script rewriting the region in place (kb.replaceNotes), staged on its bar like the
+    // worker's own.
     async #evolve(current: Current, input: Record<string, unknown>): Promise<string> {
         const {context} = current
         const knowledge = this.#knowledge!
@@ -1111,18 +1110,15 @@ export class Utility implements Member {
         }, composing)
     }
 
-    // Says the summary at once and frees the utility for the next message; the card follows the edits still landing,
-    // and anything that fails after is said too, and told to the model with the next message.
-    // A worker's piece (mode "job"): a fresh session, the captain's direction and anchor, so its timed steps join the
-    // plan's other pieces on one timeline. Resolves with its report to the captain; its timed steps stay staged on the
-    // board until the direction's last job is done, then go out together (send), so pieces planned at different
-    // speeds still land in their bars' order.
+    // A worker's piece: a fresh session, the captain's direction and anchor, so its timed steps join the plan's other
+    // pieces on one timeline. Resolves with its report to the captain; its staged steps go out when it's done
+    // (Coordinator.assign, send), each piece's as soon as it's planned (2026-11-23).
     async job(context: Coordinator, job: { id: string, piece: string, task: Piece, message: string, direction: Direction, anchor: Anchor | null },
               snapshot: Snapshot): Promise<string> {
         context.card({agent: this.agent, name: this.name, doing: `${job.id}: ${job.piece}`})
         const session = this.#session = this.#open(context, snapshot, job.task.kind)
         const work: Work = {done: [], pending: [], late: []}
-        const current: Current = {context, task: {message: job.message, piece: job.piece, hints: null}, work, calls: 0,
+        const current: Current = {context, task: {message: job.message, piece: job.piece}, work, calls: 0,
             direction: job.direction, anchor: job.anchor, job: job.id, refs: new Set(snapshot.tracks.map(track => track.ref)), made: []}
         this.#current = current
         this.#handSeen = 0
@@ -1167,7 +1163,7 @@ export class Utility implements Member {
     // them takes them out, so they aren't reported again).
     async send(context: Coordinator, direction: Direction, anchor: Anchor | null, job?: string): Promise<{ settled: Promise<unknown>, late: string[] }> {
         const work: Work = {done: [], pending: [], late: []}
-        await this.#commit({context, task: {message: direction.text, piece: null, hints: null}, work, calls: 0, direction, anchor,
+        await this.#commit({context, task: {message: direction.text, piece: null}, work, calls: 0, direction, anchor,
             ...(job !== undefined ? {job} : {})})
         const settled = Promise.all(work.pending).then(() => {
             context.card({agent: this.agent, name: this.name, doing: "idle"})

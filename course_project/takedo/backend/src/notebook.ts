@@ -10,7 +10,7 @@ import {join} from "node:path"
 export const Kinds = ["note", "plan", "clip", "sound", "script", "state"] as const
 export type Kind = typeof Kinds[number]
 export type Entry = { key: string, kind: Kind, summary: string, value: string, t: number }
-// The utility's agent session for this project (decided 2026-11-22, STRATEGY.md): the SDK keeps the conversation on
+// The Team Lead's agent session for this project (decided 2026-11-22, STRATEGY.md): the SDK keeps the conversation on
 // disk; this says which one, and the producer's message it was in the middle of, so a restarted backend resumes both.
 // Kept beside the notebook, not in it: the model sees the notebook's entries.
 export type AgentState = { session: string, pending: { message: string, t: number } | null }

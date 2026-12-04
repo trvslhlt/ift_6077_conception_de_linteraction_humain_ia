@@ -5,7 +5,7 @@ import {
 } from "../../shared/protocol.ts"
 import type {Catalog} from "./catalog.ts"
 import type {Gateway, ModelLog} from "./gateway.ts"
-import {createTeam, type Member, performStep, type Step as MemberStep, type Task} from "./members.ts"
+import {createTeam, performStep, type Step as MemberStep} from "./members.ts"
 import {type Recall, RecallBars, recallOf, type Scope, scopeOf, Takes} from "./takes.ts"
 import {blendOf} from "./blend.ts"
 import {type Activity, Ledger, touchedBy} from "./ledger.ts"
@@ -41,11 +41,7 @@ const ReportWaitMs = 6000                  // how long a job's report waits for 
 const HistoryLines = 12
 // A dial move this close past one of its two ends still counts as between them (blend.ts).
 const Edge = 0.02
-// Who's in play. "utility" (the default; the name is older than what it now runs): the captain takes every message
-// and hands pieces to workers, the utility in a fresh session per piece, running in parallel (ARCHITECTURE.md, "The
-// team's structure", 2026-11-22); "team": the older full team (Jev routing, the one-off Team Lead split, specialists
-// handing leftovers to one long-lived utility session), kept until it's retired (step 3).
-// Controls a member may have on its card at once (INTERACTION.md: one intent control each; a few while it's tried out).
+// How sure Jev must be of the member a message lands with, and of the control it merits (triage.ts).
 const SureMember = 0.8, SureControl = 0.6
 const Starter = "c:start_"   // a starter control's ref (#starterControls)
 // The part a control works on: the one track all its bindings are on (not its own mute: that's how it comes back), or
@@ -101,14 +97,14 @@ export class Coordinator {
     readonly #queries = new Map<number, (snapshot: Snapshot | null) => void>()
     readonly #requests = new Map<string, (status: Status) => void>()
     readonly #looks = new Map<number, (result: { ok: boolean, value: string }) => void>()
-    readonly #members: ReadonlyArray<Member>
+    readonly #utility: Utility                                     // the workers' template: what they may do (may)
     readonly #workers = new Set<Utility>()                          // workers on a job now (assign), closed with the session
     readonly #team: ReadonlyArray<LlmMember>
     readonly #source: string
     readonly #captain: Captain
-    // Job reports not yet told to the captain, and whether a turn to tell it is queued (several are told together).
     // Style mix profiles waiting for their direction's parts to land: direction id → style (mixProfiles.ts).
     readonly #pendingMix = new Map<string, string>()
+    // Job reports not yet told to the captain, and whether a turn to tell it is queued (several are told together).
     readonly #reports: Array<{ kind: "job_finished" | "job_failed" | "job_failed_later", text: string, direction?: Direction }> = []
     #reporting = false
     readonly #knowledge: Knowledge | null
@@ -120,8 +116,8 @@ export class Coordinator {
     readonly #notebooks: string
     #takes: Takes = new Takes(null)        // the open project's takes (takes.ts)
     #effectAsked: string | null = null                // the producer's latest message Jev judged one effect (#effectKnob)
-    #landsWith: { message: string, judged: Triage } | null = null
-    #addressed: { message: string, member: MemberName } | null = null  // the member the producer's latest message @named   // Jev's member and control for the latest message (landsWith)
+    #landsWith: { message: string, judged: Triage } | null = null    // Jev's member and control for the latest message (landsWith)
+    #addressed: { message: string, member: MemberName } | null = null  // the member the producer's latest message @named
     readonly #mixBefore = new Map<string, number>()    // each mix control's value before its latest change, latest last ("back")
     readonly #recentChanges: Array<{ t: number, pos: string, actor: string, label: string, from: unknown, to: unknown }> = []
     readonly #blending = new Map<string, Set<string>>()   // per dial: the requests its last move sent (#blend)
@@ -130,7 +126,6 @@ export class Coordinator {
     #startKept = false                      // whether this session has kept the project's starting state
     #viewOpen = false
     // The session's mode (INTERACTION.md, "Modes"): picked by the producer before the chat opens; null until then.
-    // Recorded for now; what each mode changes comes next (BACKLOG.md, "Compose or Perform").
     #mode: SessionMode | null = null
     readonly #changedBy = new Set<string>()      // jobs with an edit applied (board.ts, sameAs)
     #overview: "none" | "writing" | "done" = "none"   // for the open project; written once, refreshed on request
@@ -158,9 +153,7 @@ export class Coordinator {
         const team = createTeam(catalog)
         this.#knowledge = knowledge
         const utility = new Utility(team, catalog, source, knowledge)
-        // The utility as the agent workers act as: it holds what they may do (may) and borrows the members' fixed
-        // operations; the members themselves aren't agents any more (the ROSTER=team path, retired 2026-11-23).
-        this.#members = [utility]
+        this.#utility = utility
         this.#team = team
         this.#source = source
         this.#captain = new Captain(source)
@@ -170,7 +163,7 @@ export class Coordinator {
 
     // The team's sessions end: another project opened, or the page went away. Workers on a job stop with them.
     close(): void {
-        this.#members.forEach(member => {if (member instanceof Utility) {member.close()}})
+        this.#utility.close()
         this.#workers.forEach(worker => worker.close())
         this.#workers.clear()
         this.#captain.close()
@@ -402,7 +395,7 @@ export class Coordinator {
         const belongs: Activity | undefined = activity ?? (staged === null ? undefined
             : {direction: staged.direction, ...(staged.job !== undefined ? {job: staged.job} : {}), step: staged.id})
         // A worker runs as the member its piece landed with (team.ts): as free as the utility.
-        const allowed = agent === this.#captain.agent ? this.#captain.may(plan) : memberOf(agent) !== null || this.#members.find(member => member.agent === agent)?.may(plan) === true
+        const allowed = agent === this.#captain.agent ? this.#captain.may(plan) : memberOf(agent) !== null || (agent === this.#utility.agent && this.#utility.may(plan))
         if (!allowed) {
             const status: Status = {request: id, t: Date.now(), pos: "", state: "failed", reason: "not_allowed",
                 detail: `${plan.op} on ${target(plan)} is outside ${agent}'s area`}
@@ -494,16 +487,6 @@ export class Coordinator {
         this.#send({type: "chat", line})
     }
 
-    // A member's word for the producer (INTERACTION.md, "Who speaks in the chat"). The producer talks with the Team
-    // Lead: a member speaks for itself only when the producer addressed it (@member). Otherwise a problem is passed on
-    // by the Team Lead, and so is the result of a message Jev routed to this member alone (it's the only answer the
-    // producer gets); a piece of a direction the Team Lead split stays in the member's card and the activity.
-    report(agent: Actor, task: Task, text: string, problem: boolean): void {
-        if (task.direct === true) {return this.say(agent, text)}
-        if (problem || task.piece === null) {return this.say("agent:team_lead", text)}
-        this.#log.write("unsaid", {agent, text})
-    }
-
     card(card: MemberCard): void {
         this.#log.write("card", card)
         this.#send({type: "card", card})
@@ -572,7 +555,7 @@ export class Coordinator {
     }
     #lastBeat: object | null = null                  // the page's last heartbeat (page/Meter.ts)
     readonly #muted = new Map<string, string>()     // track ref → its name, for the parts muted now (#change)
-    readonly #idleSaid = new Set<string>()          // controls whose owner has said they're idle
+    readonly #idleSaid = new Set<string>()          // tracks out (parked) whose controls' owner has said so
 
     // A member puts a control on its card, or changes one it has (same ref: the producer's position is kept).
     offerControl(owner: Actor, offered: Omit<Control, "owner">): string {
@@ -996,7 +979,7 @@ export class Coordinator {
     // A dial for a tweak of a part's notes done by code (fastTweak), on the card of the member it landed with, when Jev
     // says the direction merits one (2026-11-26, the producer: members offer controls for tuning their directions; not
     // every direction gets one). Its 0 is the project before the tweak, kept as a take; it sits where the tweak lands, so
-    // its first move keeps that as the other take and moves between them glide by code, no model turn (#controlMoved).
+    // its first move keeps that as the other take and moves between them glide by code, no model turn (#control).
     async #tweakDial(agent: Actor, judged: Triage, message: string, before: Snapshot, direction: string): Promise<void> {
         const word = TweakDials[judged.tweak]
         const track = before.tracks.find(candidate => candidate.ref === judged.part)
