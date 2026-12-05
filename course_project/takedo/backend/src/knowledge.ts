@@ -693,7 +693,10 @@ export const loadKnowledge = (dir: string, catalog: Catalog, warn: (text: string
             return `the producer rejected ${sound.id} in their sound library${kept.note ? ` (${kept.note})` : ""}; pick another with sounds (their kept ones come first)`
         }
         const tuning = given ?? (kept?.verdict === "kept" ? kept.tuning : null)
-        const notes = written === null || tuning === null || tuning.octave === 0 ? written
+        // Never a kit's: its notes are drums, not pitches (2026-12-05: the Room Kit, kept an octave down, played the dub
+        // groove's kick, rim and hats as other drums an octave below them, nothing like the pattern).
+        const kit = /\bkit$/i.test(sound.preset) || (kept?.roles ?? []).includes("drums")
+        const notes = written === null || tuning === null || tuning.octave === 0 || kit ? written
             : {...written, notes: (written.notes as Array<[number, number, number, number]>).map(([beat, pitch, length, velocity]) =>
                 [beat, Math.max(0, Math.min(127, pitch + 12 * tuning.octave)), length, velocity])}
         // start_db: a level to come in at, before a fade up (restyle.ts's crossfades).

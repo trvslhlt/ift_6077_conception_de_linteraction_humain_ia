@@ -182,6 +182,13 @@ describe("style templates", () => {
         assert.equal(fresh.bars, 8)
         assert.ok(fresh.moves.every(move => /"from_bar":1,"bars":8\b/.test(move.code ?? "")), fresh.moves.map(move => `${move.role}: ${/"bars":\d+/.exec(move.code ?? "")?.[0]}`).join(", "))
         assert.equal(kept.bars, null, "a song with parts: they go where its parts are")
+        // A General MIDI kit kept an octave down in the producer's library (the Room Kit) still plays its drums: a
+        // kit's notes are never moved (2026-12-05: reggae's one drop came out an octave low, on other drums).
+        const reggae = restyleMoves(templates.get("reggae")!, empty, knowledge, catalog, false)
+        if (typeof reggae === "string") {assert.fail(reggae)}
+        const kitCode = reggae.moves.find(move => move.role === "drums")?.code ?? ""
+        const pitches = [...kitCode.matchAll(/\[\d+(?:\.\d+)?,(\d+),[\d.]+,[\d.]+\]/g)].map(match => Number(match[1]))
+        assert.ok(pitches.length > 0 && pitches.includes(36) && pitches.every(pitch => pitch >= 35), JSON.stringify(pitches))
         // Its kit track still there with no notes (scenario lofi-empty): replaced first, on the same span.
         const kitLeft = structuredClone(base)
         kitLeft.tracks = base.tracks.map(track => ({...track, regions: []}))
