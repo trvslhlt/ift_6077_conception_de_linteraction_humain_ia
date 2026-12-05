@@ -104,7 +104,7 @@ describe("music", () => {
         assert.equal(fitted.moved, 2)
         assert.equal(intoKey(line, "not a key").moved, 0)
     })
-    it("fills the loop with a part from its start that stops short (a 4-bar lead in an 8-bar loop repeats)", () => {
+    it("fills the loop with a part that stops short of its end (a 4-bar lead in an 8-bar loop repeats)", () => {
         const looped: Snapshot = {...snapshot, playback: {...snapshot.playback, loop: {on: true, from: "1.1.1", to: "9.1.1"}}}
         const args = (code: string) => JSON.parse(code.split("\n")[0].replace(/^const args = /, "").replace(/;$/, "")) as { notes: { bars: number, from_bar: number } }
         const notes = {from_bar: 1, bars: 4, loop_bars: 4, notes: [[0, 64, 1, 0.8], [4, 67, 1, 0.8]]}
@@ -115,6 +115,10 @@ describe("music", () => {
         const later = withSamples.soundfont({sound: "GeneralUser GS/Vibraphone", name: "Lead", notes: {...notes, from_bar: 5}}, looped)
         if (typeof later === "string") {assert.fail(later)}
         assert.equal(args(later.code).notes.bars, 4)
+        // One coming in later that stops short keeps its start and runs to the loop's end (staged-name: bars 4–7 of 1–8).
+        const short = withSamples.soundfont({sound: "GeneralUser GS/Vibraphone", name: "Lead", notes: {...notes, from_bar: 4}}, looped)
+        if (typeof short === "string") {assert.fail(short)}
+        assert.deepEqual([args(short.code).notes.from_bar, args(short.code).notes.bars], [4, 5])
     })
     it("parses keys", () => {
         assert.deepEqual(parseKey("G major"), {tonic: 7, mode: "major", name: "G major"})
