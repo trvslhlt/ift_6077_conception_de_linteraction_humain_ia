@@ -1,0 +1,36 @@
+{
+  "//": "A choice left to the team (2026-12-05, session 726bad37, ambient: 'choose a key and scale with a more ambivalent feeling' moved the song to D Dorian, and 'i think we will need an instrument with a slower attack' got one sound, with no way to hear the alternatives; the producer: 'when i ask for a choice to be made, a control with a few of the agent's top choices should be presented'). Each gets a choice of three or four candidates, the pick first; picking another redoes the piece with it. Then the sound's choice is moved to its second option: the chords' sound is swapped.",
+  "project": "01_good_base.odb",
+  "mode": "compose",
+  "messages": [
+    {
+      "text": "choose a key and scale with a more ambivalent feeling"
+    },
+    {
+      "wait_ms": 60000
+    },
+    {
+      "control": "",
+      "widget": "choice",
+      "value": 1
+    },
+    {
+      "wait_ms": 50000
+    },
+    {
+      "text": "i think the chords need an instrument with a slower attack"
+    },
+    {
+      "wait_ms": 60000
+    },
+    {
+      "control": "",
+      "widget": "choice",
+      "last": true,
+      "value": 1
+    },
+    {
+      "wait_ms": 60000
+    }
+  ]
+}
