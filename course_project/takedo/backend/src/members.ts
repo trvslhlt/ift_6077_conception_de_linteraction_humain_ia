@@ -115,7 +115,7 @@ export const projectFor = (snapshot: Snapshot, withParams: boolean) => ({
     tracks: snapshot.tracks.map(track => ({
         ref: track.ref, name: track.name, instrument: track.instrument, ...(track.device?.sound !== undefined ? {sound: track.device.sound} : {}), bars: track.bars,
         volume_db: Number(track.mix.volume.toFixed(1)), pan: Number(track.mix.pan.toFixed(2)), muted: track.mix.mute,
-        ...(track.kind === "bus" ? {return_bus: true} : {}), ...(track.sends !== undefined && track.sends.length > 0 ? {sends: track.sends} : {}),
+        ...(track.kind === "bus" ? {return_bus: true} : {}), ...(track.sends !== undefined && track.sends.length > 0 ? {sends: track.sends.map(send => ({...send, ref: `${track.ref}.send.${send.bus}.gain`}))} : {}),
         effects: track.effects.map(effect => ({ref: effect.ref, device: effect.key, name: effect.name,
             ...(withParams ? {params: effect.params?.map(param => ({ref: param.ref, name: param.name, value: param.value,
                     shows: param.display, range: [param.min, param.max], ...(param.stepped ? {stepped: true} : {})}))} : {})}))
@@ -310,7 +310,7 @@ export class EffectDesigner extends LlmMember {
                 shape: {type: "string", enum: ["triangle", "sine"], description: "triangle: straight up and down; sine: easing at the ends"},
                 at_bar: AtBar}))
         }
-        tools.push(tool("automate", "Draw a parameter's automation (an effect's, the instrument's, or a track's or the master's volume, pan or mute: an intro without drums, a fade-out, a part dropping out for a few bars; refs like t1.mix.volume (dB), t1.mix.mute (1 muted), t2.fx1.crush) over bars of the song, point by point, written at once and kept: movement with a shape of your own (irregular, rhythmic, random-sounding, hand-like), where modulate is a regular wave and set_param one change. Bars are the song's timeline bars (bar 1 is the song's first), not bars of playing; with the loop on, draw over the loop's bars and it plays every pass. It replaces any automation on those bars, a modulation included. Each point: a value in the parameter's units at a beat counted from from_bar's downbeat (0; 4 is the next bar's in 4/4; fractions for off-beats), then held until the next point (glide false: a step) or gliding to it (glide true). Vary the spacing and the values for no obvious repeat.", {
+        tools.push(tool("automate", "Draw a parameter's automation (an effect's, the instrument's, or a track's or the master's volume, pan or mute: an intro without drums, a fade-out, a part dropping out for a few bars; refs like t1.mix.volume (dB), t1.mix.mute (1 muted), t2.fx1.crush, a send's level t3.send.Delay.gain (dB) for echo throws and swells) over bars of the song, point by point, written at once and kept: movement with a shape of your own (irregular, rhythmic, random-sounding, hand-like), where modulate is a regular wave and set_param one change. Bars are the song's timeline bars (bar 1 is the song's first), not bars of playing; with the loop on, draw over the loop's bars and it plays every pass. It replaces any automation on those bars, a modulation included. Each point: a value in the parameter's units at a beat counted from from_bar's downbeat (0; 4 is the next bar's in 4/4; fractions for off-beats), then held until the next point (glide false: a step) or gliding to it (glide true). Vary the spacing and the values for no obvious repeat.", {
                 param: {type: "string", enum: automatableOf(snapshot).map(({param}) => param.ref)},
                 from_bar: {type: "integer", description: "The song's bar the span starts on (1 is the first)"},
                 to_bar: {type: "integer", description: "The bar after the span's last (from_bar 1, to_bar 33: bars 1 to 32)"},
@@ -416,7 +416,15 @@ const automatableOf = (snapshot: Snapshot): Array<{ effect: Device, param: Param
             ({effect, param: {ref: `${ref}.mix.${key}`, name: label, value, display: String(value), min, max, stepped}})
         return [entry("volume", "Volume (dB)", mix.volume, MinDb, MaxDb, false),
             ...(ref === "master" ? [] : [entry("pan", "Pan", mix.pan, -1, 1, false), entry("mute", "Mute (1 muted, 0 not)", mix.mute ? 1 : 0, 0, 1, true)])]
-    })
+    }),
+    // A track's sends to the shared reverb and delay, by their bus's name (the page's t2.send.Reverb.gain): a dub mix's
+    // echo throws and swells (2026-12-05, session d4535772: "the send levels stay flat", automate offering none of them).
+    ...snapshot.tracks.flatMap(track => (track.sends ?? []).flatMap(send => {
+        const effect: Device = {key: "send", name: `${track.name} › Send to ${send.bus}`, enabled: true}
+        return [{effect, param: {ref: `${track.ref}.send.${send.bus}.gain`, name: "Send level (dB, -60 none)", value: send.gain,
+                display: String(send.gain), min: MinDb, max: 0, stepped: false}},
+            {effect, param: {ref: `${track.ref}.send.${send.bus}.pan`, name: "Send pan", value: send.pan, display: String(send.pan), min: -1, max: 1, stepped: false}}]
+    }))
 ]
 
 export const createTeam = (catalog: Catalog): LlmMember[] => [new MixEngineer(), new Arranger(), new EffectDesigner(catalog)]

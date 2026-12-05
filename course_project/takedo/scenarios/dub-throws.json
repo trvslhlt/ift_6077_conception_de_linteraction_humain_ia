@@ -1,0 +1,11 @@
+{
+  "//": "Dub echo throws and swells (2026-12-05, session d4535772: 'add a lot of spacialization effects and automation to make the mix dynamic, like lee scratch perry' got pan sweeps, but the echo and reverb sends stayed flat: automate offered no send, and the mix engineer 'couldn't find the send refs'). A dub song, then the sends automated: the report's automation counts show send lanes.",
+  "project": "01_good_base.odb",
+  "mode": "compose",
+  "messages": [
+    {"text": "make a dub song"},
+    {"wait_ms": 40000},
+    {"text": "make the echo on the skank and the melodica swell up and drop out across the loop, like lee scratch perry"},
+    {"wait_ms": 60000}
+  ]
+}

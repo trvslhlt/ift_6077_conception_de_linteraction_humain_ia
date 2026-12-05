@@ -2040,8 +2040,13 @@ export class Adapter implements Terminable {
             // Sends by their return bus's name (t2.send.Reverb.gain): a send a plan makes has that ref before it's made.
             const sends = unit.auxSends.adapters().flatMap(send => {
                 const bus = this.#sendBus(send)
-                return bus === "" ? [] : ([["gain", send.sendGain], ["pan", send.sendPan]] as const).map(([name, parameter]) =>
-                    ({ref: `${ref}.send.${bus}.${name}`, label: `${label} › Send to ${bus} › ${parameter.name}`, parameter: parameter as AutomatableParameterFieldAdapter}))
+                return bus === "" ? [] : ([["gain", send.sendGain], ["pan", send.sendPan]] as const).map(([name, parameter]) => {
+                    // A send isn't a device, so openDAW finds no lanes for its parameters until an editor registers
+                    // them; its own track's are where openDAW's UI puts them (2026-12-05, session d4535772: a dub mix's
+                    // echo swells refused, "can't have an automation lane"). Registering is a map entry: idempotent.
+                    if (parameter.optTracks().isEmpty()) {parameter.registerTracks(unit.tracks)}
+                    return {ref: `${ref}.send.${bus}.${name}`, label: `${label} › Send to ${bus} › ${parameter.name}`, parameter: parameter as AutomatableParameterFieldAdapter}
+                })
             })
             return [...mix, ...effects, ...midi, ...instrument, ...sends]
         })
