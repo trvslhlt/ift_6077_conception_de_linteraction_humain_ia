@@ -1,0 +1,10 @@
+{"//": "A harsh attack, named in a reply (2026-12-05, session 0ba491e9: 'one instrument has a hars attack. reduce that'; the Team Lead asked which; 'celeste i think' went to the fast path, judged one part played softer, and only the celeste's velocities went down). The answer should reach the Team Lead with its question, and the celeste's attack be softened by what a Soundfont allows (softer, its highs cut, a fast compressor, or a softer sound), not only its velocities.",
+ "project": "01_good_base.odb", "mode": "compose", "messages": [
+  {"text": "add a celeste playing a simple arpeggio over the bass"},
+  {"wait_ms": 45000},
+  {"text": "one instrument has a harsh attack. reduce that"},
+  {"wait_ms": 20000},
+  {"text": "celeste i think"},
+  {"wait_ms": 45000}
+ ]
+}

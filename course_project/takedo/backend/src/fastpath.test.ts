@@ -1,7 +1,7 @@
 import {strict as assert} from "node:assert"
 import {describe, it} from "node:test"
 import type {Snapshot, Track} from "../../shared/protocol.ts"
-import {fastEffect, fastMix, fastTone, fastTweak} from "./fastpath.ts"
+import {answersQuestion, fastEffect, fastMix, fastTone, fastTweak} from "./fastpath.ts"
 import type {Triage} from "./triage.ts"
 
 // The mix fast path offline: Jev's answers given, so these check what code does with them. Run from backend/:
@@ -160,5 +160,17 @@ describe("the compressor on a part's strip", () => {
         assert.deepEqual(plans("less", comp(-18, 3)), [{op: "ramp", ref: "t1.fx2.threshold", to: -12, beats: 2}, {op: "ramp", ref: "t1.fx2.ratio", to: 2, beats: 2}])
         assert.equal(plans("less", comp(0, 1)), null)
         assert.equal(fastEffect(effect("add"), "compress the drums", comp(0, 1))?.panel, "t1.fx2")
+    })
+})
+
+describe("an answer to the Team Lead's question", () => {
+    it("goes to the Team Lead, not the fast path", () => {
+        const asked = [{from: "user", text: "one instrument has a hars attack. reduce that"},
+            {from: "team_lead", text: "Which one is it, the bass, the harp, the glass or the celeste? I'll soften that one's attack."}]
+        assert.ok(answersQuestion(asked), "the question needn't be the last sentence")
+        const last = [asked[0], {from: "team_lead", text: "Which one is it: the bass, the harp, the glass or the celeste?"}, {from: "conductor", text: "A switch on my card."}]
+        assert.ok(answersQuestion(last))
+        assert.ok(!answersQuestion([...last, {from: "user", text: "celeste"}]), "answered already")
+        assert.ok(!answersQuestion([{from: "team_lead", text: "Done: the bass is down 4 dB."}]))
     })
 })

@@ -20,7 +20,7 @@ import type {Knowledge} from "./knowledge.ts"
 import {Utility} from "./utility.ts"
 import {type Line, type Triage, triage, triageState} from "./triage.ts"
 import {Tweaks} from "./variants.ts"
-import {fastEffect, fastMix, fastTone, SurePath, fastTweak} from "./fastpath.ts"
+import {answersQuestion, fastEffect, fastMix, fastTone, SurePath, fastTweak} from "./fastpath.ts"
 import {effectPanel, plainName} from "./panels.ts"
 import {memberActor, type MemberName, MemberNames, Members, memberOf, TeamList} from "./team.ts"
 import {SoundTab} from "./soundTab.ts"
@@ -655,7 +655,7 @@ export class Coordinator {
     // reply from the Team Lead's name; the exchange is noticed to the Team Lead, so its next turn sees it.
     // Anything else, or Jev unavailable, goes to the Team Lead as before.
     async #fastPath(message: string, snapshot: Snapshot, history: Line[]): Promise<boolean> {
-        if (!this.#gateway.available("fast_path")) {return false}
+        if (!this.#gateway.available("fast_path") || answersQuestion(history)) {return false}
         const full = await this.snapshot("full")
         const judged = await triage(this.#gateway, this.modelLog(), triageState(full ?? snapshot), message, history).catch(error => {
             this.#log.write("error", {where: "triage", error: String(error)})

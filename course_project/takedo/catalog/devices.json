@@ -76,7 +76,7 @@
       "genres": ["any", "orchestral sketches", "game music", "retro MIDI"],
       "evokes": ["General MIDI sound modules"],
       "words": ["realistic", "acoustic", "orchestral", "piano", "General MIDI"],
-      "limits": "Needs a soundfont file and preset; describe it by the preset name. No soundfonts in the study's sample library yet."
+      "limits": "Needs a soundfont file and preset; describe it by the preset name. No envelope or filter of its own: its attack can't be slowed. A harsh attack is softened by playing it softer (lower velocities, which also pick its softer samples), cutting its highs (an EQ's high shelf), a compressor with a fast attack on its transients, or moving the part to a softer sound."
     },
     "Tape": {
       "kind": "instrument",

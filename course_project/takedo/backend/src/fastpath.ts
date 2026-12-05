@@ -228,6 +228,14 @@ export const fastTone = (judged: Triage, message: string, snapshot: Snapshot): F
 
 const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1)
 
+// A message answering the Team Lead's question since the producer last spoke goes to the Team Lead: the question holds
+// what it means (2026-12-05: "celeste i think", answering "which one has the harsh attack?", was judged one part
+// played softer, and only its velocities went down).
+export const answersQuestion = (history: ReadonlyArray<{ from: string, text: string }>): boolean => {
+    const since = history.slice(history.findLastIndex(line => line.from === "user") + 1)
+    return since.some(line => line.from === "team_lead" && /\?/.test(line.text))
+}
+
 // The musical fast path (2026-11-25, the music-library plan, step 4): a message Jev judges to be one tweak of one part's
 // notes (variants.ts: busier, sparser, more swing, an octave down...) is made by code from the part's notes, with no model
 // writing notes. At 0.8 for the tweak and the part (`make tweak-bench`: 38 of 40 taken, the one wrong a request for a
