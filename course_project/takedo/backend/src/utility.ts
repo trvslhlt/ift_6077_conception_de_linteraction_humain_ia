@@ -186,6 +186,7 @@ ${NoAdapterYetLine}`,
     sound: `${Restyle}
 ${ProducersSoundsLine}
 ${NewSoundLine}
+- A piece about a sound's attack or swell (slow, soft, blooming) or with a dial over it: each note's attack, the instrument's own envelope. Soundfont presets, Neon and Tubular have no attack setting; Vaporisateur has (attack, release, in seconds): play the part on a Vaporisateur set as a pad (two soft oscillators, triangle or saw, the second detuned a few cents, cutoff low, sustain high, attack as asked, release long) unless the piece names the sound. Never a fade of the track's volume for it: that dips the whole part to silence on every pass of the loop.
 - An instrument's settings: ref("t2").inputAdapter.unwrap().namedParameter (e.g. Cubed: cutoff, resonance, envMod, decay, accent; Vaporisateur: cutoff, resonance, attack, decay, sustain, release, …); set them with .setValue(v). A drum machine (Playfield) has none: its sounds are samples by pad.
 ${StyleKitLine}
 ${Bass808Line}
@@ -1124,7 +1125,7 @@ export class Utility implements Member {
             // A control's move, worded for the Team Lead ("moved your control"), sent workers looking for what the dial was
             // wired to; finding nothing, the 2026-12-03 session's sound designer staged nothing (its piece was plain).
             ...(job.direction.control ? {producer_moved_a_dial: `${job.message.replace("moved your control", "moved the control")} ` +
-                "The Team Lead turned that move into your_task: do your_task. The dial is wired to nothing for you to find; what you stage is what it does."}
+                "The Team Lead turned that move into your_task: do your_task. What you stage is what the move does (there's no wiring of the dial to look for); tell the producer what changed, not how the dial works."}
                 : {producer_message: job.message}),
             ...(modeBrief(snapshot) !== undefined ? {mode: modeBrief(snapshot)} : {}),
             ...this.#hand(context, "producer_changed"),

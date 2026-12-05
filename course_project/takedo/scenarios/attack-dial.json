@@ -1,0 +1,11 @@
+{
+  "//": "A dial over a sound's attack (2026-12-05, session 726bad37, ambient: a slow-swelling pad got an Attack dial, the worker put it on a soundfont, which has no attack setting, and the Team Lead said the dial 'may not change much'). The pad plays on a synth with an attack (Vaporisateur), and moving its dial changes it.",
+  "project": "01_good_base.odb",
+  "mode": "compose",
+  "messages": [
+    {"text": "add a warm pad that swells in slowly over the bass, give me a knob for how slow it swells"},
+    {"wait_ms": 70000},
+    {"control": "", "widget": "dial", "kind": "intent", "value": 0.2},
+    {"wait_ms": 50000}
+  ]
+}
