@@ -76,7 +76,7 @@
       ],
       "rhythm": "hold",
       "velocity": 0.45,
-      "level_db": -30,
+      "level_db": -36,
       "add": {
         "major": "vi7:8 IVmaj7:8",
         "minor": "i9:8 VImaj7:8"
@@ -108,7 +108,10 @@
           "pitchEnvelope/level4": 31,
           "lfo/amDepth": 61,
           "lfo/speed": 3,
-          "lfo/sync": 1
+          "lfo/sync": 1,
+          "operators/0/level3": 70,
+          "operators/2/level3": 70,
+          "operators/4/level3": 70
         }
       },
       "range": [
@@ -118,7 +121,7 @@
       "velocity": 0.4,
       "level_db": -10,
       "heard": true,
-      "says": "the producer's FM Rhodes (DX7 DL RHODES4) held as the pad, a slow tremolo, the top softened (2026-12-04 review)"
+      "says": "the producer's FM Rhodes (DX7 DL RHODES4) held as the pad, a slow tremolo, the top softened (2026-12-04 review); its carriers held at level 70 rather than dying away, so it sustains as a pad (2026-12-05: 'if it is going to be the pad it needs more sustain')"
     },
     {
       "name": "Lofi Kalimba",
