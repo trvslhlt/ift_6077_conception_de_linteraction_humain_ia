@@ -1,0 +1,8 @@
+{"//": "A style change in a Perform jam (2026-12-05, session 0ba491e9: 'keep the melody and evolve into house' and then 'ambient', the loop off; the tempo glide was the conductor's model turn, so it started late, and a later return jumped). The glide should be in the tempo lane from the next bar, by code, at once, with nothing about the tempo left to the conductor.",
+ "project": "01_good_base.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "evolve into lofi"},
+  {"wait_ms": 30000}
+ ]
+}

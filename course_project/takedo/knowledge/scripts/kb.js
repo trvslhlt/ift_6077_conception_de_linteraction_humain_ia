@@ -223,9 +223,37 @@ const kb = (() => {
             if (attempt.isFailure()) {throw new Error(`the preset ${args.preset_name} didn't apply: ${attempt.failureReason()}`)}
             return {track: args.track, effect: args.preset_name, at: index + 1}
         },
+        // bars: a glide over that many bars from the next bar line, written into the tempo lane, where the song is playing
+        // on with the loop off (a Perform jam: the take replays it). Else, or with no bars, the tempo set at once.
         tempo(args) {
-            api.setBpm(args.bpm)
-            return {bpm: project.timelineBox.bpm.getValue()}
+            const {engine, timelineBox, boxGraph} = project
+            const glide = args.bars > 0 && engine.isPlaying.getValue() && !timelineBox.loopArea.enabled.getValue()
+            if (!glide) {
+                api.setBpm(args.bpm)
+                return {bpm: timelineBox.bpm.getValue()}
+            }
+            const {tempoTrack} = timelineBox
+            const events = tempoTrack.events.targetVertex.unwrap().box.events
+            const points = events.pointerHub.incoming().map(pointer => pointer.box)
+            const automated = tempoTrack.enabled.getValue() && points.length > 0
+            const now = automated ? engine.bpm.getValue() : timelineBox.bpm.getValue()
+            const start = here + bar, end = start + args.bars * bar
+            // From here on, this glide only: the lane's later points (an earlier glide's, a stray one) go.
+            points.filter(point => point.position.getValue() >= here).forEach(point => point.delete())
+            const point = (position, value, index, linear) => boxGraph.createBox("ValueEventBox", lib.std.UUID.generate(), box => {
+                box.events.refer(events)
+                box.position.setValue(position)
+                box.value.setValue(value)
+                box.index.setValue(index)
+                box.slope.setValue(NaN)
+                box.interpolation.setValue(linear ? 1 : 0)
+            })
+            // The tempo playing now held up to the glide (a glide cut midway doesn't fall back to where it began).
+            point(automated ? here : 0, now, 0, false)
+            point(start, now, 0, true)
+            point(end, args.bpm, 0, false)
+            tempoTrack.enabled.setValue(true)
+            return {bpm: args.bpm, from: now, glide: {from_bar: start / bar + 1, to_bar: end / bar + 1}}
         }
     }
 })()

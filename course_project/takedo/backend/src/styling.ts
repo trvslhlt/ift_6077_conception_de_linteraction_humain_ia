@@ -79,8 +79,13 @@ export class Styling {
         // claims project.script: set while the parts are being made, it was refused.
         const [low, high] = template.tempo, bpm = snapshot.timeline.bpm
         const tempo = bpm < low ? low : bpm > high ? high : null
-        const glide = tempo !== null && this.#c.mode === "perform"
-        const set = tempo !== null && !glide ? this.#tempo(direction, tempo) : Promise.resolve()
+        // Playing on with the loop off (a Perform jam), the glide is written by code into the tempo lane from the next bar
+        // (2026-12-05, a Perform session: the conductor's model took a turn first, so the glide started late, and a return
+        // landed after its bars had passed and jumped). With the loop on, still the conductor's piece: stepped, not a lane.
+        const perform = tempo !== null && this.#c.mode === "perform"
+        const lane = perform && snapshot.playing && !snapshot.playback.loop.on
+        const glide = perform && !lane
+        const set = tempo !== null && !glide ? this.#tempo(direction, tempo, lane ? Math.max(1, overBars) : 0) : Promise.resolve()
         // A new lead phrased longer than the loop (lofi's eight bars in a four-bar loop): the loop widened to hear it
         // whole (2026-12-04: the producer's doubled melody had the team widen it; half a phrase is unheard otherwise).
         const loop = snapshot.playback.loop, barOf = (pos: string) => Number(pos.split(".")[0])
@@ -104,16 +109,17 @@ export class Styling {
         const mix = this.styleMix(direction, style)
         return [`The ${style} template, by code: ${made.moves.map(move => `${move.old === null ? "new" : `${move.old.ref} ${move.old.name} →`} ${move.says}`).join("; ") || "no part to change"}.`,
             ...(made.left.length > 0 ? [`Left as they are: ${made.left.join("; ")}.`] : []),
-            ...(tempo !== null && !glide ? [`The tempo set to ${tempo} BPM at once.`] : []),
+            ...(tempo !== null && lane ? [`The tempo glides from ${Math.round(bpm)} to ${tempo} BPM over ${Math.max(1, overBars)} bars from the next bar, by code (in the tempo lane).`]
+                : tempo !== null && !glide ? [`The tempo set to ${tempo} BPM at once.`] : []),
             ...(made.bars !== null ? [`Every part spans bars 1–${made.bars}, looped.`]
                 : widen !== null ? [`The loop widened to bars ${barOf(loop.from)}–${barOf(loop.from) + phrase - 1} for the lead's ${phrase}-bar phrase.`] : []), ...assigned, mix, `The template:\n${templateText(template, rules)}`].filter(line => line !== "").join("\n")
     }
 
     // The template's tempo set at once, as the conductor's (a script: openDAW's setBpm, the value, no tempo lane).
-    async #tempo(direction: Direction, bpm: number): Promise<void> {
-        const code = this.#host.knowledge?.script("tempo", {bpm}) ?? null
+    async #tempo(direction: Direction, bpm: number, bars = 0): Promise<void> {
+        const code = this.#host.knowledge?.script("tempo", {bpm, bars}) ?? null
         if (code === null) {return}
-        const result = await performStep(this.#c, "agent:conductor", {plan: {op: "script", code, description: `tempo → ${bpm} BPM`}, when: {at: "asap"},
+        const result = await performStep(this.#c, "agent:conductor", {plan: {op: "script", code, description: bars > 0 ? `tempo gliding to ${bpm} BPM over ${bars} bars` : `tempo → ${bpm} BPM`}, when: {at: "asap"},
             says: `Tempo → ${bpm} BPM`, decided: {by: "code"}, activity: {direction: direction.id}}, "the style template's tempo")
             .catch(error => `Tempo: not done, ${String(error)}`)
         if (notDone(result)) {this.#host.log.write("error", {where: "style_tempo", error: result})}
