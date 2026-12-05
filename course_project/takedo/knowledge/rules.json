@@ -79,6 +79,14 @@
       "text": "Dub and roots reggae here sit in a major key for a positive, uplifting feel like King Tubby and Augustus Pablo (F major was approved); keep chords, bass, organ, marimba and melodica in the major key, not minor.",
       "said": "the musical key is much better",
       "date": "2026-12-05"
+    },
+    {
+      "style": null,
+      "role": "lead",
+      "text": "A lead melody never uses the clarinet: it sounds like a life support machine. Use a clear lead with a defined attack, such as a bright synth lead, a plucked or electric lead.",
+      "said": "that instrument should not be used for a lead melody. it sounds like a life support machine",
+      "date": "2026-12-05",
+      "not_sound": "GeneralUser GS/Clarinet"
     }
   ]
 }
