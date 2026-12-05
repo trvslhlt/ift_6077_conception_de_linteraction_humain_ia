@@ -1,6 +1,6 @@
 {
   "style": "reggae",
-  "about": "roots reggae: a one-drop on a dry room kit (kick and rim together on 3, swung hats), a deep round bass loud and melodic with space between the notes, a clean guitar skanking short chords on the off-beats, a reedy harmonica line as the melodica; 65-85 BPM, laid back, warm, with echo",
+  "about": "roots reggae and dub, in a major key (King Tubby, Augustus Pablo): a one-drop on a dry room kit over four bars (kick and rim together on 3, soft hats on the beats just behind it, a ghost snare and rims varying it), a deep round bass loud and melodic with space between the notes, a clean guitar skanking short, muted stabs on every 'and', a reedy harmonica line as the melodica; 65-85 BPM, laid back, warm, with echo",
   "tempo": [
     65,
     85
@@ -8,7 +8,7 @@
   "parts": {
     "drums": {
       "sound": "GeneralUser GS/Room Kit",
-      "groove": "pattern/one-drop",
+      "groove": "pattern/dub-one-drop",
       "level_db": -9
     },
     "bass": {
@@ -30,6 +30,8 @@
         72
       ],
       "velocity": 0.6,
+      "rhythm": "..x...x...x...x.",
+      "hit_beats": 0.25,
       "level_db": -15,
       "add": {
         "major": "I:8 IV:8",
@@ -170,5 +172,6 @@
         }
       }
     ]
-  }
+  },
+  "key": "F major"
 }

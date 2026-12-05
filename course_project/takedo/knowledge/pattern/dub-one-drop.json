@@ -1,0 +1,201 @@
+{
+  "key": "pattern/dub-one-drop",
+  "kind": "pattern",
+  "summary": "Dub one drop, 4 bars: kick and rim together on 3 every bar, soft closed hats on each beat sitting just behind it, a ghost snare, rims and an open hat varying bars 2-4",
+  "tags": [
+    "dub",
+    "reggae",
+    "one drop",
+    "roots",
+    "drums",
+    "laid back"
+  ],
+  "devices": [],
+  "links": [],
+  "checked": {
+    "how": "heard",
+    "by": "the producer, by hand (session 2026-12-05 d8557156)",
+    "date": "2026-12-05",
+    "opendaw": "652e6ca"
+  },
+  "body": [
+    "The producer placed these by hand in a dub session (2026-12-05), asking for a four-bar drum loop with room to develop. The hats are nudged 0.04 beats late (laid back), as they asked: 'nudge the hi hats off the grid'. Nothing on 1 except bar 3's rim; around 75-85 BPM."
+  ],
+  "pattern": {
+    "type": "drums",
+    "beats": 16,
+    "hits": [
+      [
+        0.04,
+        "closed_hat",
+        0.31
+      ],
+      [
+        1.04,
+        "closed_hat",
+        0.31
+      ],
+      [
+        2.0,
+        "kick",
+        0.8
+      ],
+      [
+        2.0,
+        "rim",
+        0.8
+      ],
+      [
+        2.04,
+        "closed_hat",
+        0.31
+      ],
+      [
+        3.04,
+        "closed_hat",
+        0.31
+      ],
+      [
+        4.04,
+        "closed_hat",
+        0.31
+      ],
+      [
+        5.04,
+        "closed_hat",
+        0.31
+      ],
+      [
+        6.0,
+        "kick",
+        0.8
+      ],
+      [
+        6.0,
+        "rim",
+        0.8
+      ],
+      [
+        6.04,
+        "closed_hat",
+        0.31
+      ],
+      [
+        7.04,
+        "closed_hat",
+        0.31
+      ],
+      [
+        7.7,
+        "snare",
+        0.3
+      ],
+      [
+        8.0,
+        "rim",
+        0.8
+      ],
+      [
+        8.04,
+        "closed_hat",
+        0.31
+      ],
+      [
+        9.04,
+        "closed_hat",
+        0.31
+      ],
+      [
+        10.0,
+        "kick",
+        0.8
+      ],
+      [
+        10.0,
+        "rim",
+        0.8
+      ],
+      [
+        10.04,
+        "closed_hat",
+        0.31
+      ],
+      [
+        10.85,
+        "rim",
+        0.4
+      ],
+      [
+        11.04,
+        "closed_hat",
+        0.31
+      ],
+      [
+        12.04,
+        "closed_hat",
+        0.31
+      ],
+      [
+        12.7,
+        "open_hat",
+        0.3
+      ],
+      [
+        13.04,
+        "closed_hat",
+        0.31
+      ],
+      [
+        14.0,
+        "kick",
+        0.8
+      ],
+      [
+        14.0,
+        "rim",
+        0.8
+      ],
+      [
+        14.04,
+        "closed_hat",
+        0.31
+      ],
+      [
+        14.0,
+        "open_hat",
+        0.3
+      ],
+      [
+        15.04,
+        "closed_hat",
+        0.31
+      ]
+    ]
+  },
+  "apply": {
+    "params": {
+      "track": {
+        "type": "track",
+        "about": "the drum track (a kit)"
+      },
+      "from_bar": {
+        "type": "number",
+        "optional": true
+      },
+      "bars": {
+        "type": "number",
+        "optional": true
+      }
+    },
+    "steps": [
+      {
+        "op": "pattern",
+        "input": {
+          "track": "$track",
+          "from_bar": "$from_bar",
+          "bars": "$bars"
+        }
+      }
+    ]
+  }
+}

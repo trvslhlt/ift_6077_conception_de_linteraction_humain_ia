@@ -1,0 +1,16 @@
+{
+  "//": "Dub from an empty song (2026-12-05, session d8557156, compose: \"make a dub song\" wrote the Room Kit's one drop an octave low, on other drums; the guitar held chords, not a skank; minor). Every region taken out first: the reggae template's whole set by code, in F major, the skank on the off-beats, the producer's four-bar dub groove on the kit's own notes.",
+  "project": "01_good_base.odb",
+  "mode": "compose",
+  "messages": [
+    {
+      "setup": "let cleared = 0\nfor (let n = 1; n <= 12; n++) {\n    let unit\n    try {unit = ref(`t${n}`)} catch {continue}\n    if (unit === null || unit === undefined || unit.tracks === undefined) {continue}\n    for (const track of unit.tracks.collection.adapters()) for (const region of track.regions.collection.asArray()) {region.box.delete(); cleared++}\n}\nreturn cleared"
+    },
+    {
+      "text": "make a dub song"
+    },
+    {
+      "wait_ms": 40000
+    }
+  ]
+}

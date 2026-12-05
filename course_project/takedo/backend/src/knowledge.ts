@@ -696,7 +696,9 @@ export const loadKnowledge = (dir: string, catalog: Catalog, warn: (text: string
         // Never a kit's: its notes are drums, not pitches (2026-12-05: the Room Kit, kept an octave down, played the dub
         // groove's kick, rim and hats as other drums an octave below them, nothing like the pattern).
         const kit = /\bkit$/i.test(sound.preset) || (kept?.roles ?? []).includes("drums")
-        const notes = written === null || tuning === null || tuning.octave === 0 || kit ? written
+        // Nor notes already placed where they should sound (`placed`: a style template's range, restyle.ts): the octave
+        // on top put reggae's bass at F0 and pop's glockenspiel above C8 (2026-12-05).
+        const notes = written === null || tuning === null || tuning.octave === 0 || kit || input.placed === true ? written
             : {...written, notes: (written.notes as Array<[number, number, number, number]>).map(([beat, pitch, length, velocity]) =>
                 [beat, Math.max(0, Math.min(127, pitch + 12 * tuning.octave)), length, velocity])}
         // start_db: a level to come in at, before a fade up (restyle.ts's crossfades).

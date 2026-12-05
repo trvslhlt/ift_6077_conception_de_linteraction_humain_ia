@@ -33,7 +33,11 @@ export type PartSpec = {
     phrase_bars?: number                        // lead: its phrase's length in bars (the harmony repeating under it)
     level_db?: number                           // the level it ends at (a keep without one stays where it is)
     range?: [number, number]                    // pitched parts: every note moved by octaves into it (chords as a whole)
-    rhythm?: "hold" | "as played"               // hold: each chord rings until the next one (repeats merged)
+    // hold: each chord rings until the next one (repeats merged); a bar of sixteenths ("..x...x...x...x."): each chord
+    // struck on its x's, each hit hit_beats long (2026-12-05, the producer: reggae's guitar "should be muted and playing
+    // on the 'and'": a skank, short stabs on the off-beat eighths).
+    rhythm?: "hold" | "as played" | string
+    hit_beats?: number
     velocity?: number                           // 0..1: every note at it (a soft attack)
     groove?: string                             // drums: a pattern entry
     add?: { major: string, minor: string }      // chords: the progression written when the song has no chords
@@ -307,6 +311,19 @@ export const held = (hits: ReadonlyArray<Hit>, loopBeats: number): Hit[] => {
     })
 }
 
+// Chords struck on a bar of sixteenths (x a hit, X an accent): each held chord re-struck on the steps it spans, each
+// hit `length` beats long (a reggae skank: "..x...x...x...x.", 0.25).
+export const onRhythm = (hits: ReadonlyArray<Hit>, loopBeats: number, pattern: string, length: number): Hit[] =>
+    held(hits, loopBeats).flatMap(([beat, pitch, beats, velocity]): Hit[] => {
+        const out: Hit[] = []
+        for (let step = Math.ceil(beat * 4 - 1e-6); step / 4 < beat + beats; step++) {
+            const mark = pattern[step % pattern.length]
+            if (mark === "x" || mark === "X") {out.push([step / 4, pitch, length, mark === "X" ? Math.min(1, velocity + 0.2) : velocity])}
+        }
+        return out
+    })
+export const isRhythm = (rhythm: string | undefined): rhythm is string => rhythm !== undefined && /^[xX.]+$/.test(rhythm) && /x/i.test(rhythm)
+
 // A bass line under a harmony: each bar its lowest note (sounding at the bar's start, else first played in it), moved
 // by octaves to the bottom of the range, held until it changes.
 export const roots = (hits: ReadonlyArray<Hit>, loopBeats: number, beatsPerBar: number, [low]: [number, number]): Hit[] => {
@@ -449,7 +466,7 @@ export const restyleMoves = (template: Template, snapshot: Snapshot, knowledge: 
             : spec.kit !== undefined
             ? knowledge.kit({name, pads: spec.kit.pads, volume_db: handover ? level : -60, ...tone,
                 notes: {hits: notes.hits.map(([beat, role, , velocity]) => [beat, role, velocity]), beats: notes.beats, ...spans}}, snapshot)
-            : knowledge.soundfont({sound: spec.sound, name, start_db: handover ? level : -60, ...tone,
+            : knowledge.soundfont({sound: spec.sound, name, start_db: handover ? level : -60, ...tone, placed: layer !== undefined || spec.range !== undefined,
                 notes: {notes: notes.hits, loop_bars: Math.max(1, Math.ceil(notes.beats / bpb)), ...spans}}, snapshot)
         if (typeof plan === "string") {return `${layer?.name ?? role}: ${plan}`}
         moves.push({role, old, name, code: plan.code, says: plan.says, level_db: level, handover})
@@ -517,6 +534,7 @@ export const restyleMoves = (template: Template, snapshot: Snapshot, knowledge: 
         if (notes === null) {left.push(`${track.ref} ${track.name}: no notes playing`); continue}
         let hits = spec.range === undefined ? notes.hits : intoRange(notes.hits, spec.range)
         if (spec.rhythm === "hold") {hits = held(hits, notes.beats)}
+        if (isRhythm(spec.rhythm)) {hits = onRhythm(hits, notes.beats, spec.rhythm, spec.hit_beats ?? 0.25)}
         if (spec.velocity !== undefined) {hits = hits.map(([beat, pitch, beats]): Hit => [beat, pitch, beats, spec.velocity!])}
         const problem = made(role, track, {hits, beats: notes.beats})
         if (problem !== null) {return problem}
@@ -531,8 +549,9 @@ export const restyleMoves = (template: Template, snapshot: Snapshot, knowledge: 
         } else {
             const progression = (melody === null ? null : harmonize(melody.hits, melody.beats, bpb, key)) ?? chords.add[key.mode]
             const written = chordHits({progression, key: `${key.tonic} ${key.mode}`, voicing: "open", register: "mid",
-                rhythm: chords.rhythm === "hold" ? "hold" : "x.......x.......", velocity: chords.velocity}, bpb)
+                rhythm: chords.rhythm === "hold" || isRhythm(chords.rhythm) ? "hold" : "x.......x.......", velocity: chords.velocity}, bpb)
             if (typeof written === "string") {return `chords: ${written}`}
+            const struck = isRhythm(chords.rhythm) ? onRhythm(written.hits, written.beats, chords.rhythm, chords.hit_beats ?? 0.25) : written.hits
             // The bass under it from its roots (a voiced chord's lowest note isn't its root: voice leading inverts it).
             const parsed = parseProgression({progression, key: `${key.tonic} ${key.mode}`, voicing: "close", register: "low", rhythm: "hold"})
             let beat = 0
@@ -542,7 +561,7 @@ export const restyleMoves = (template: Template, snapshot: Snapshot, knowledge: 
                 beat += chord.beats
                 return hit
             })}
-            const problem = made("chords", null, {hits: chords.range === undefined ? written.hits : intoRange(written.hits, chords.range), beats: written.beats})
+            const problem = made("chords", null, {hits: chords.range === undefined ? struck : intoRange(struck, chords.range), beats: written.beats})
             if (problem !== null) {return problem}
         }
     }
@@ -598,7 +617,7 @@ export const templateText = (template: Template, rules: ReadonlyArray<Rule>): st
     `${template.style}: ${template.about}. Tempo ${template.tempo[0]}–${template.tempo[1]} BPM.`,
     ...TemplateRoles.flatMap(role => {
         const spec = template.parts[role]
-        return spec === undefined ? [] : [`${role}: ${spec.keep ? "the song's own part, kept" : spec.synth !== undefined ? `${spec.synth.name} (${spec.synth.device}: ${Object.entries(spec.synth.settings).map(([path, value]) => `${path} ${value}`).join(", ")}; a part already on ${spec.synth.device} is kept and set so)` : spec.kit !== undefined ? `${spec.kit.name} (${spec.kit.pads.map(pad => pad.sample).join(", ")})` : spec.sound}${spec.tone ? `, low cut ${spec.tone.low_cut} Hz, high cut ${spec.tone.high_cut} Hz` : ""}${spec.groove ? `, groove ${spec.groove}` : ""}${spec.range ? `, notes ${spec.range[0]}–${spec.range[1]}` : ""}${spec.rhythm === "hold" ? ", chords held" : ""}`]
+        return spec === undefined ? [] : [`${role}: ${spec.keep ? "the song's own part, kept" : spec.synth !== undefined ? `${spec.synth.name} (${spec.synth.device}: ${Object.entries(spec.synth.settings).map(([path, value]) => `${path} ${value}`).join(", ")}; a part already on ${spec.synth.device} is kept and set so)` : spec.kit !== undefined ? `${spec.kit.name} (${spec.kit.pads.map(pad => pad.sample).join(", ")})` : spec.sound}${spec.tone ? `, low cut ${spec.tone.low_cut} Hz, high cut ${spec.tone.high_cut} Hz` : ""}${spec.groove ? `, groove ${spec.groove}` : ""}${spec.range ? `, notes ${spec.range[0]}–${spec.range[1]}` : ""}${spec.rhythm === "hold" ? ", chords held" : isRhythm(spec.rhythm) ? `, chords struck on ${spec.rhythm}, each ${spec.hit_beats ?? 0.25} beats long` : ""}`]
     }),
     ...(template.layers ?? []).map(layer => `layer ${layer.name}: ${layer.sound ?? layer.synth?.name}, ${layer.kind === "pad" ? "the chords held" : `the chords' tones rising on ${layer.pattern}`}, notes ${(layer.range ?? [55, 79]).join("–")}`),
     `master: ${template.master}`,

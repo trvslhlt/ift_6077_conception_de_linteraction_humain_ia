@@ -189,6 +189,15 @@ describe("style templates", () => {
         const kitCode = reggae.moves.find(move => move.role === "drums")?.code ?? ""
         const pitches = [...kitCode.matchAll(/\[\d+(?:\.\d+)?,(\d+),[\d.]+,[\d.]+\]/g)].map(match => Number(match[1]))
         assert.ok(pitches.length > 0 && pitches.includes(36) && pitches.every(pitch => pitch >= 35), JSON.stringify(pitches))
+        // The skank (2026-12-05, the producer: "muted and playing on the 'and'"): short stabs on the off-beat eighths only,
+        // in F major (King Tubby, Augustus Pablo: "make it a little more positive").
+        const skank = reggae.moves.find(move => move.role === "chords")?.code ?? ""
+        const strokes = [...skank.matchAll(/\[(\d+(?:\.\d+)?),(\d+),([\d.]+),[\d.]+\]/g)].map(match => [Number(match[1]), Number(match[2]), Number(match[3])])
+        assert.ok(strokes.length >= 16 && strokes.every(([beat, , beats]) => beat % 1 === 0.5 && beats === 0.25), JSON.stringify(strokes.slice(0, 6)))
+        // The bass where the template's range puts it, not an octave under it again (Finger Bass is kept an octave down).
+        const low = [...(reggae.moves.find(move => move.role === "bass")?.code ?? "").matchAll(/\[\d+(?:\.\d+)?,(\d+),[\d.]+,[\d.]+\]/g)].map(match => Number(match[1]))
+        assert.ok(low.length > 0 && low.every(pitch => pitch >= 28 && pitch <= 45), JSON.stringify(low))
+        assert.ok(strokes.some(([, pitch]) => pitch % 12 === 5) && strokes.every(([, pitch]) => [0, 2, 4, 5, 7, 9, 10].includes(pitch % 12)), "F major")
         // Its kit track still there with no notes (scenario lofi-empty): replaced first, on the same span.
         const kitLeft = structuredClone(base)
         kitLeft.tracks = base.tracks.map(track => ({...track, regions: []}))
