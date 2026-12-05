@@ -186,6 +186,12 @@ describe("style templates", () => {
         assert.equal(fresh.bars, 8)
         assert.ok(fresh.moves.every(move => /"from_bar":1,"bars":8\b/.test(move.code ?? "")), fresh.moves.map(move => `${move.role}: ${/"bars":\d+/.exec(move.code ?? "")?.[0]}`).join(", "))
         assert.equal(kept.bars, null, "a song with parts: they go where its parts are")
+        // Its tracks there but their notes cleared (2026-12-05: the empty Cubed was taken as the bass, and no bass was written).
+        const cleared = structuredClone(base)
+        cleared.tracks = cleared.tracks.map(track => ({...track, regions: [], name: track.ref === "t2" ? "Acid Bass" : track.name}))
+        const filled = restyleMoves(templates.get("ambient")!, cleared, knowledge, catalog, false)
+        if (typeof filled === "string") {assert.fail(filled)}
+        assert.ok(filled.moves.some(move => move.role === "bass" && move.code !== null && !move.keep), filled.moves.map(move => move.says).join("; "))
         // A General MIDI kit kept an octave down in the producer's library (the Room Kit) still plays its drums: a
         // kit's notes are never moved (2026-12-05: reggae's one drop came out an octave low, on other drums).
         const reggae = restyleMoves(templates.get("reggae")!, empty, knowledge, catalog, false)

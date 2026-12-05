@@ -505,6 +505,10 @@ export const restyleMoves = (template: Template, snapshot: Snapshot, knowledge: 
         const role = roleFor(track, template)
         const spec = role === null ? undefined : template.parts[role]
         if (role === null || spec === undefined) {left.push(`${track.ref} ${track.name}: ${role ?? roleOf(track)} isn't in the ${template.style} template`); continue}
+        // A pitched track with nothing playing covers nothing: the template writes that part (2026-12-05: an ambient song
+        // from a project whose regions were cleared kept its empty Cubed as the bass, and got no bass line). A kit with no
+        // notes is the drums' to replace (below).
+        if (role !== "drums" && spec.keep !== true && partNotes(track, snapshot) === null) {left.push(`${track.ref} ${track.name}: no notes playing`); continue}
         covered.add(role)
         if (role === "chords" && harmony === null) {harmony = partNotes(track, snapshot)}
         if (role === "lead" && melody === null) {melody = partNotes(track, snapshot)}
