@@ -85,7 +85,9 @@ export class Styling {
         // whole (2026-12-04: the producer's doubled melody had the team widen it; half a phrase is unheard otherwise).
         const loop = snapshot.playback.loop, barOf = (pos: string) => Number(pos.split(".")[0])
         const phrase = made.moves.some(move => move.role === "lead" && move.old === null) ? template.parts.lead?.phrase_bars ?? 0 : 0
-        const widen = loop.on && phrase > barOf(loop.to) - barOf(loop.from) ? this.#loop(direction, barOf(loop.from), barOf(loop.from) + phrase - 1) : null
+        // A song made from nothing: the loop over all of it, on (2026-12-05: the producer looped bars 1–8 by hand).
+        const widen = made.bars !== null ? this.#loop(direction, 1, made.bars)
+            : loop.on && phrase > barOf(loop.to) - barOf(loop.from) ? this.#loop(direction, barOf(loop.from), barOf(loop.from) + phrase - 1) : null
         void set.then(() => widen ?? undefined).then(() => Promise.all(made.moves.map(move => this.#move(direction, move, beats))))
             .then(results => this.#host.log.write("board", {event: "restyle", style, direction: direction.id, results}))
             .then(() => this.#styleControls(direction, snapshot, made.moves))
@@ -102,7 +104,8 @@ export class Styling {
         return [`The ${style} template, by code: ${made.moves.map(move => `${move.old === null ? "new" : `${move.old.ref} ${move.old.name} →`} ${move.says}`).join("; ") || "no part to change"}.`,
             ...(made.left.length > 0 ? [`Left as they are: ${made.left.join("; ")}.`] : []),
             ...(tempo !== null && !glide ? [`The tempo set to ${tempo} BPM at once.`] : []),
-            ...(widen !== null ? [`The loop widened to bars ${barOf(loop.from)}–${barOf(loop.from) + phrase - 1} for the lead's ${phrase}-bar phrase.`] : []), ...assigned, mix, `The template:\n${templateText(template, rules)}`].filter(line => line !== "").join("\n")
+            ...(made.bars !== null ? [`Every part spans bars 1–${made.bars}, looped.`]
+                : widen !== null ? [`The loop widened to bars ${barOf(loop.from)}–${barOf(loop.from) + phrase - 1} for the lead's ${phrase}-bar phrase.`] : []), ...assigned, mix, `The template:\n${templateText(template, rules)}`].filter(line => line !== "").join("\n")
     }
 
     // The template's tempo set at once, as the conductor's (a script: openDAW's setBpm, the value, no tempo lane).

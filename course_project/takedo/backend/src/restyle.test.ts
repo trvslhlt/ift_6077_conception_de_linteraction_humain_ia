@@ -178,6 +178,16 @@ describe("style templates", () => {
         const fresh = restyleMoves(templates.get("lofi")!, empty, knowledge, catalog, false)
         if (typeof fresh === "string") {assert.fail(fresh)}
         assert.deepEqual(fresh.moves.map(move => move.role).sort(), ["bass", "chords", "drums", "layer", "layer", "lead"], "an empty song gets the whole set")
+        // Each part spanning the song, the lead's eight bars (2026-12-05: the 808 was one bar, the drums silent after it).
+        assert.equal(fresh.bars, 8)
+        assert.ok(fresh.moves.every(move => /"from_bar":1,"bars":8\b/.test(move.code ?? "")), fresh.moves.map(move => `${move.role}: ${/"bars":\d+/.exec(move.code ?? "")?.[0]}`).join(", "))
+        assert.equal(kept.bars, null, "a song with parts: they go where its parts are")
+        // Its kit track still there with no notes (scenario lofi-empty): replaced first, on the same span.
+        const kitLeft = structuredClone(base)
+        kitLeft.tracks = base.tracks.map(track => ({...track, regions: []}))
+        const replaced = restyleMoves(templates.get("lofi")!, kitLeft, knowledge, catalog, false)
+        if (typeof replaced === "string") {assert.fail(replaced)}
+        assert.ok(replaced.moves.every(move => /"from_bar":1,"bars":8\b/.test(move.code ?? "")), replaced.moves.map(move => `${move.role}: ${/"bars":\d+/.exec(move.code ?? "")?.[0]}`).join(", "))
     })
     it("writes a lead over the harmony: a motif phrased in fours, chord tones on the beats, the key between, in range", () => {
         // Am7 for two bars, Fmaj7 for two, in A minor.

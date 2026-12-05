@@ -412,9 +412,21 @@ export const levelOf = (knowledge: Knowledge, spec: PartSpec): number => {
 
 // The moves a template makes on the project as it is (a full snapshot, with notes), and what it leaves alone.
 export const restyleMoves = (template: Template, snapshot: Snapshot, knowledge: Knowledge, catalog: Catalog, fading: boolean,
-                             leaveOut: ReadonlyArray<string> = []): { moves: Move[], left: string[] } | string => {
+                             leaveOut: ReadonlyArray<string> = []): { moves: Move[], left: string[], bars: number | null } | string => {
     const bpb = snapshot.timeline.signature[0]
     const moves: Move[] = [], left: string[] = []
+    // On a song with nothing in it, every part spans the song: the lead's phrase, the harmony's if longer (2026-12-05, the
+    // producer: "the drums should run throughout most of the lofi song"; the 808 was one bar, the chords, bass and pad
+    // four, under an eight-bar lead). Null otherwise: a part goes where the song's parts are (knowledge.ts, defaultSpan).
+    // Known before any part is made: a kit with no notes yet is replaced first.
+    let song: number | null = null
+    const chords = template.parts.chords, lead = template.parts.lead
+    if (snapshot.tracks.every(track => track.regions.length === 0) && chords?.add !== undefined) {
+        const key = analyse(snapshot).key ?? defaultKey(template)
+        const written = key === null ? null : chordHits({progression: chords.add[key.mode], key: `${key.tonic} ${key.mode}`, voicing: "open", register: "mid", rhythm: "hold"}, bpb)
+        const leading = lead !== undefined && lead.keep !== true && !leaveOut.some(out => out.toLowerCase() === "lead")
+        if (written !== null && typeof written !== "string") {song = Math.max(Math.ceil(written.beats / bpb), leading ? lead.phrase_bars ?? 0 : 0)}
+    }
     // hits: pitched notes, or for a kit [beat, role, beats, velocity] with the role in the pitch's place.
     const made = (role: TemplateRole | "layer", old: Track | null, notes: { hits: Array<[number, number, number, number]> | Array<[number, string, number, number]>, beats: number },
                   layer?: Layer): string | null => {
@@ -430,14 +442,15 @@ export const restyleMoves = (template: Template, snapshot: Snapshot, knowledge: 
         // part the song lacked as well.
         const handover = !fading
         const tone = spec.tone !== undefined ? {tone: spec.tone} : {}
+        const spans = song === null ? {} : {from_bar: 1, bars: Math.max(song, Math.ceil(notes.beats / bpb))}
         const plan = spec.synth !== undefined
             ? knowledge.synth({device: spec.synth.device, settings: spec.synth.settings, voice: spec.synth.voice, name, start_db: handover ? level : -60, ...tone,
-                notes: {notes: notes.hits, loop_bars: Math.max(1, Math.ceil(notes.beats / bpb))}}, snapshot)
+                notes: {notes: notes.hits, loop_bars: Math.max(1, Math.ceil(notes.beats / bpb)), ...spans}}, snapshot)
             : spec.kit !== undefined
             ? knowledge.kit({name, pads: spec.kit.pads, volume_db: handover ? level : -60, ...tone,
-                notes: {hits: notes.hits.map(([beat, role, , velocity]) => [beat, role, velocity]), beats: notes.beats}}, snapshot)
+                notes: {hits: notes.hits.map(([beat, role, , velocity]) => [beat, role, velocity]), beats: notes.beats, ...spans}}, snapshot)
             : knowledge.soundfont({sound: spec.sound, name, start_db: handover ? level : -60, ...tone,
-                notes: {notes: notes.hits, loop_bars: Math.max(1, Math.ceil(notes.beats / bpb))}}, snapshot)
+                notes: {notes: notes.hits, loop_bars: Math.max(1, Math.ceil(notes.beats / bpb)), ...spans}}, snapshot)
         if (typeof plan === "string") {return `${layer?.name ?? role}: ${plan}`}
         moves.push({role, old, name, code: plan.code, says: plan.says, level_db: level, handover})
         return null
@@ -509,7 +522,6 @@ export const restyleMoves = (template: Template, snapshot: Snapshot, knowledge: 
         if (problem !== null) {return problem}
     }
     // Chords the style needs and the song lacks, in its key.
-    const chords = template.parts.chords
     if (!covered.has("chords") && chords?.add !== undefined) {
         // A song with no notes has no key to read: the template's (2026-12-04, session 2826ccf5: "create a song in the lofi
         // style" made only the drums, the rest left to workers, after the style's mix, so without its effects).
@@ -553,7 +565,6 @@ export const restyleMoves = (template: Template, snapshot: Snapshot, knowledge: 
         }
     }
     // A lead the style has and the song lacks, from the harmony now in place (the song's chords, or the template's).
-    const lead = template.parts.lead
     if (!covered.has("lead") && lead !== undefined && lead.keep !== true && !leaveOut.some(out => out.toLowerCase() === "lead")) {
         if (harmony === null) {
             left.push("lead: no harmony to write it from")
@@ -579,7 +590,7 @@ export const restyleMoves = (template: Template, snapshot: Snapshot, knowledge: 
         const problem = made("layer", null, {hits, beats: harmony.beats}, layer)
         if (problem !== null) {left.push(`${layer.name}: left out, ${problem.replace(/^[^:]*: /, "")}`)}
     }
-    return {moves, left}
+    return {moves, left, bars: song}
 }
 
 // The template as the Team Lead and workers read it: its parts, master and the producer's rules.
