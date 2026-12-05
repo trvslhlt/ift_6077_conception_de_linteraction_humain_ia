@@ -1,6 +1,859 @@
 [
  {
   "style": "lofi",
+  "kept": "2026-12-05T01:19:59.849Z",
+  "session": "2026-12-05T01-08-13-167Z_7aed7f86",
+  "bpm": 90,
+  "parts": [
+   {
+    "role": "chords",
+    "name": "Chorused Tine EP",
+    "instrument": "Soundfont",
+    "sound": "Chorused Tine EP",
+    "level_db": -25.7,
+    "pan": -0.2,
+    "muted": false,
+    "sends": {
+     "Reverb": -14,
+     "Delay": -26
+    },
+    "midi_effects": [
+     {
+      "device": "Arpeggio (off)",
+      "settings": {
+       "modeIndex": "Up",
+       "numOctaves": "1",
+       "rateIndex": "1/6",
+       "gate": "100 %",
+       "repeat": "1",
+       "velocity": "0 %"
+      }
+     }
+    ],
+    "effects": [
+     {
+      "device": "Revamp",
+      "settings": {
+       "highPass/frequency": "20 Hz",
+       "highPass/order": "24 db",
+       "highPass/q": "0.100",
+       "lowShelf/frequency": "83 Hz",
+       "lowShelf/gain": "12.0 db",
+       "highShelf/frequency": "10000 Hz",
+       "highShelf/gain": "0.0 db",
+       "lowPass/frequency": "20000 Hz",
+       "lowPass/order": "24 db",
+       "lowPass/q": "0.707"
+      }
+     },
+     {
+      "device": "Delay",
+      "settings": {
+       "delayMusical": "Off",
+       "feedback": "0 %",
+       "cross": "100 %",
+       "filter": "0 %",
+       "wet": "-6.0 db",
+       "dry": "0.0 db",
+       "preSyncTimeLeft": "Off",
+       "preMillisTimeLeft": "0.0 ms",
+       "preSyncTimeRight": "Off",
+       "preMillisTimeRight": "0.0 ms",
+       "delayMillis": "6.0 ms",
+       "lfoSpeed": "0.50 Hz",
+       "lfoDepth": "2.0 ms"
+      }
+     }
+    ],
+    "notes": {
+     "from": "1.1.1",
+     "to": "9.1.1",
+     "loop_bars": 4,
+     "notes": [
+      [
+       "1.1.1",
+       57,
+       31.8,
+       57
+      ],
+      [
+       "1.1.1",
+       60,
+       31.8,
+       57
+      ],
+      [
+       "1.1.1",
+       64,
+       31.8,
+       57
+      ],
+      [
+       "1.1.1",
+       67,
+       31.8,
+       57
+      ],
+      [
+       "1.1.1",
+       71,
+       31.8,
+       57
+      ],
+      [
+       "3.1.1",
+       57,
+       31.8,
+       57
+      ],
+      [
+       "3.1.1",
+       64,
+       31.8,
+       57
+      ],
+      [
+       "3.1.1",
+       65,
+       31.8,
+       57
+      ],
+      [
+       "3.1.1",
+       72,
+       31.8,
+       57
+      ]
+     ]
+    }
+   },
+   {
+    "role": "drums",
+    "name": "Lofi 808",
+    "instrument": "Playfield",
+    "sound": "Lofi 808",
+    "level_db": -3,
+    "pan": 0,
+    "muted": false,
+    "sends": {
+     "Reverb": -22
+    },
+    "midi_effects": [
+     {
+      "device": "Zeitgeist",
+      "settings": {
+       "groove/amount": "50 %",
+       "groove/duration": "1/8"
+      }
+     }
+    ],
+    "effects": [
+     {
+      "device": "Revamp",
+      "settings": {
+       "highPass/frequency": "30 Hz",
+       "highPass/order": "24 db",
+       "highPass/q": "0.707",
+       "highShelf/frequency": "6000 Hz",
+       "highShelf/gain": "-4.0 db",
+       "lowPass/frequency": "6000 Hz",
+       "lowPass/order": "24 db",
+       "lowPass/q": "0.707"
+      }
+     },
+     {
+      "device": "Compressor",
+      "settings": {
+       "lookahead": "Off",
+       "automakeup": "Off",
+       "autoattack": "Off",
+       "autorelease": "Off",
+       "inputgain": "0.00 db",
+       "threshold": "0.00 db",
+       "ratio": "1.0",
+       "knee": "0.00 db",
+       "attack": "0.0 ms",
+       "release": "25.0 ms",
+       "makeup": "0.00 db",
+       "mix": "100 %"
+      }
+     },
+     {
+      "device": "Crusher",
+      "settings": {
+       "crush": "0 %",
+       "bits": "12",
+       "boost": "0.00 db",
+       "mix": "35 %"
+      }
+     }
+    ],
+    "notes": {
+     "from": "1.1.1",
+     "to": "9.1.1",
+     "loop_bars": 1,
+     "notes": [
+      [
+       "1.1.1",
+       60,
+       1,
+       121
+      ],
+      [
+       "1.1.1",
+       63,
+       1,
+       76
+      ],
+      [
+       "1.1.3:77",
+       63,
+       1,
+       44
+      ],
+      [
+       "1.2.1",
+       61,
+       1,
+       114
+      ],
+      [
+       "1.2.1",
+       63,
+       1,
+       70
+      ],
+      [
+       "1.2.3:77",
+       60,
+       1,
+       76
+      ],
+      [
+       "1.2.3:77",
+       63,
+       1,
+       44
+      ],
+      [
+       "1.3.1",
+       63,
+       1,
+       76
+      ],
+      [
+       "1.3.3:77",
+       60,
+       1,
+       108
+      ],
+      [
+       "1.3.3:77",
+       63,
+       1,
+       44
+      ],
+      [
+       "1.4.1",
+       61,
+       1,
+       114
+      ],
+      [
+       "1.4.1",
+       63,
+       1,
+       70
+      ],
+      [
+       "1.4.3:77",
+       63,
+       1,
+       51
+      ]
+     ]
+    }
+   },
+   {
+    "role": "bass",
+    "name": "Lofi Bass",
+    "instrument": "Cubed",
+    "sound": "Lofi Bass",
+    "level_db": -4,
+    "pan": 0,
+    "muted": false,
+    "sends": {
+     "Reverb": -36
+    },
+    "midi_effects": [],
+    "effects": [
+     {
+      "device": "Revamp",
+      "settings": {
+       "highPass/frequency": "30 Hz",
+       "highPass/order": "24 db",
+       "highPass/q": "0.707",
+       "lowPass/frequency": "600 Hz",
+       "lowPass/order": "24 db",
+       "lowPass/q": "0.707"
+      }
+     },
+     {
+      "device": "Compressor",
+      "settings": {
+       "lookahead": "Off",
+       "automakeup": "Off",
+       "autoattack": "Off",
+       "autorelease": "Off",
+       "inputgain": "0.00 db",
+       "threshold": "0.00 db",
+       "ratio": "1.0",
+       "knee": "0.00 db",
+       "attack": "0.0 ms",
+       "release": "25.0 ms",
+       "makeup": "0.00 db",
+       "mix": "100 %"
+      }
+     }
+    ],
+    "notes": {
+     "from": "1.1.1",
+     "to": "9.1.1",
+     "loop_bars": 4,
+     "notes": [
+      [
+       "1.1.1",
+       33,
+       31.8,
+       89
+      ],
+      [
+       "3.1.1",
+       41,
+       31.8,
+       89
+      ]
+     ]
+    }
+   },
+   {
+    "role": "lead",
+    "name": "Vibraphone",
+    "instrument": "Soundfont",
+    "sound": "Vibraphone",
+    "level_db": -12,
+    "pan": 0.2,
+    "muted": false,
+    "sends": {
+     "Reverb": -16,
+     "Delay": -18
+    },
+    "midi_effects": [],
+    "effects": [
+     {
+      "device": "Revamp",
+      "settings": {
+       "highPass/frequency": "20 Hz",
+       "highPass/order": "24 db",
+       "highPass/q": "0.707",
+       "lowShelf/frequency": "80 Hz",
+       "lowShelf/gain": "0.0 db",
+       "highShelf/frequency": "10000 Hz",
+       "highShelf/gain": "0.0 db",
+       "lowPass/frequency": "20000 Hz",
+       "lowPass/order": "24 db",
+       "lowPass/q": "0.707"
+      }
+     },
+     {
+      "device": "Delay",
+      "settings": {
+       "delayMusical": "Off",
+       "feedback": "0 %",
+       "cross": "100 %",
+       "filter": "0 %",
+       "wet": "-8.0 db",
+       "dry": "0.0 db",
+       "preSyncTimeLeft": "Off",
+       "preMillisTimeLeft": "0.0 ms",
+       "preSyncTimeRight": "Off",
+       "preMillisTimeRight": "0.0 ms",
+       "delayMillis": "6.0 ms",
+       "lfoSpeed": "0.50 Hz",
+       "lfoDepth": "2.0 ms"
+      }
+     }
+    ],
+    "notes": {
+     "from": "1.1.1",
+     "to": "9.1.1",
+     "loop_bars": null,
+     "notes": [
+      [
+       "1.1.1",
+       67,
+       4,
+       70
+      ],
+      [
+       "1.2.3",
+       69,
+       2,
+       70
+      ],
+      [
+       "1.3.1",
+       71,
+       4,
+       70
+      ],
+      [
+       "1.4.1",
+       69,
+       4,
+       70
+      ],
+      [
+       "2.1.3",
+       67,
+       2,
+       70
+      ],
+      [
+       "2.2.1",
+       64,
+       4,
+       70
+      ],
+      [
+       "2.3.3",
+       62,
+       6,
+       70
+      ],
+      [
+       "3.1.1",
+       60,
+       4,
+       70
+      ],
+      [
+       "3.2.3",
+       59,
+       2,
+       70
+      ],
+      [
+       "3.3.1",
+       57,
+       4,
+       70
+      ],
+      [
+       "3.4.1",
+       60,
+       4,
+       70
+      ],
+      [
+       "4.1.1",
+       64,
+       4,
+       70
+      ],
+      [
+       "4.2.1",
+       64,
+       12,
+       70
+      ],
+      [
+       "5.1.1",
+       67,
+       4,
+       70
+      ],
+      [
+       "5.2.3",
+       69,
+       2,
+       70
+      ],
+      [
+       "5.3.1",
+       71,
+       4,
+       70
+      ],
+      [
+       "5.4.1",
+       69,
+       4,
+       70
+      ],
+      [
+       "6.1.3",
+       67,
+       2,
+       70
+      ],
+      [
+       "6.2.1",
+       64,
+       4,
+       70
+      ],
+      [
+       "6.3.3",
+       62,
+       6,
+       70
+      ],
+      [
+       "7.1.1",
+       64,
+       4,
+       70
+      ],
+      [
+       "7.2.3",
+       65,
+       2,
+       70
+      ],
+      [
+       "7.3.1",
+       69,
+       4,
+       70
+      ],
+      [
+       "7.4.1",
+       72,
+       4,
+       70
+      ],
+      [
+       "8.1.1",
+       69,
+       4,
+       70
+      ],
+      [
+       "8.2.1",
+       69,
+       12,
+       70
+      ]
+     ]
+    }
+   },
+   {
+    "role": "pad",
+    "name": "Lofi Pad",
+    "instrument": "Tubular",
+    "sound": "Lofi Pad",
+    "level_db": -10,
+    "pan": 0.2,
+    "muted": false,
+    "sends": {
+     "Reverb": -12
+    },
+    "midi_effects": [],
+    "effects": [
+     {
+      "device": "Revamp",
+      "settings": {
+       "highPass/frequency": "20 Hz",
+       "highPass/order": "24 db",
+       "highPass/q": "0.707",
+       "lowShelf/frequency": "80 Hz",
+       "lowShelf/gain": "0.0 db",
+       "highBell/frequency": "3600 Hz",
+       "highBell/gain": "-9.7 db",
+       "highBell/q": "0.100",
+       "highShelf/frequency": "10000 Hz",
+       "highShelf/gain": "0.0 db",
+       "lowPass/frequency": "20000 Hz",
+       "lowPass/order": "24 db",
+       "lowPass/q": "0.707"
+      }
+     }
+    ],
+    "notes": {
+     "from": "1.1.1",
+     "to": "9.1.1",
+     "loop_bars": 4,
+     "notes": [
+      [
+       "1.1.1",
+       57,
+       31.8,
+       51
+      ],
+      [
+       "1.1.1",
+       60,
+       31.8,
+       51
+      ],
+      [
+       "1.1.1",
+       64,
+       31.8,
+       51
+      ],
+      [
+       "1.1.1",
+       67,
+       31.8,
+       51
+      ],
+      [
+       "1.1.1",
+       71,
+       31.8,
+       51
+      ],
+      [
+       "3.1.1",
+       57,
+       31.8,
+       51
+      ],
+      [
+       "3.1.1",
+       64,
+       31.8,
+       51
+      ],
+      [
+       "3.1.1",
+       65,
+       31.8,
+       51
+      ],
+      [
+       "3.1.1",
+       72,
+       31.8,
+       51
+      ]
+     ]
+    }
+   },
+   {
+    "role": "other",
+    "name": "Lofi Kalimba",
+    "instrument": "Soundfont",
+    "sound": "Lofi Kalimba",
+    "level_db": -22,
+    "pan": 0,
+    "muted": false,
+    "sends": {
+     "Reverb": -18
+    },
+    "midi_effects": [],
+    "effects": [
+     {
+      "device": "Revamp",
+      "settings": {
+       "highPass/frequency": "200 Hz",
+       "highPass/order": "24 db",
+       "highPass/q": "0.707",
+       "lowPass/frequency": "5000 Hz",
+       "lowPass/order": "24 db",
+       "lowPass/q": "0.707"
+      }
+     }
+    ],
+    "notes": {
+     "from": "1.1.1",
+     "to": "9.1.1",
+     "loop_bars": 4,
+     "notes": [
+      [
+       "1.1.1",
+       64,
+       1.8,
+       57
+      ],
+      [
+       "1.2.3",
+       67,
+       1.8,
+       57
+      ],
+      [
+       "1.4.1",
+       69,
+       1.8,
+       57
+      ],
+      [
+       "2.1.1",
+       71,
+       1.8,
+       57
+      ],
+      [
+       "2.2.3",
+       72,
+       1.8,
+       57
+      ],
+      [
+       "2.4.1",
+       76,
+       1.8,
+       57
+      ],
+      [
+       "3.1.1",
+       81,
+       1.8,
+       57
+      ],
+      [
+       "3.2.3",
+       84,
+       1.8,
+       57
+      ],
+      [
+       "3.4.1",
+       64,
+       1.8,
+       57
+      ],
+      [
+       "4.1.1",
+       65,
+       1.8,
+       57
+      ],
+      [
+       "4.2.3",
+       69,
+       1.8,
+       57
+      ],
+      [
+       "4.4.1",
+       72,
+       1.8,
+       57
+      ]
+     ]
+    }
+   }
+  ],
+  "returns": [
+   {
+    "name": "Reverb",
+    "level_db": -11,
+    "effects": [
+     {
+      "device": "Dattorro Reverb",
+      "settings": {
+       "preDelay": "15 ms",
+       "bandwidth": "100 %",
+       "inputDiffusion1": "75 %",
+       "inputDiffusion2": "63 %",
+       "decay": "55 %",
+       "decayDiffusion1": "70 %",
+       "decayDiffusion2": "50 %",
+       "damping": "75 %",
+       "excursionRate": "50 %",
+       "excursionDepth": "70 %",
+       "wet": "0.00 db",
+       "dry": "-∞ db"
+      }
+     }
+    ]
+   },
+   {
+    "name": "Delay",
+    "level_db": 0,
+    "effects": [
+     {
+      "device": "Delay",
+      "settings": {
+       "delayMusical": "3/16",
+       "feedback": "35 %",
+       "cross": "100 %",
+       "filter": "-60 %",
+       "wet": "0.0 db",
+       "dry": "-∞ db",
+       "preSyncTimeLeft": "1/16",
+       "preMillisTimeLeft": "0.0 ms",
+       "preSyncTimeRight": "Off",
+       "preMillisTimeRight": "0.0 ms",
+       "delayMillis": "0.0 ms",
+       "lfoSpeed": "0.10 Hz",
+       "lfoDepth": "0.0 ms"
+      }
+     }
+    ]
+   }
+  ],
+  "master": {
+   "level_db": 0,
+   "effects": [
+    {
+     "device": "Master Maximizer",
+     "settings": {
+      "threshold": "0.00 db"
+     }
+    },
+    {
+     "device": "Revamp",
+     "settings": {
+      "highPass/frequency": "40 Hz",
+      "highPass/order": "24 db",
+      "highPass/q": "0.707",
+      "lowShelf/frequency": "100 Hz",
+      "lowShelf/gain": "1.0 db",
+      "highShelf/frequency": "9000 Hz",
+      "highShelf/gain": "-3.0 db"
+     }
+    },
+    {
+     "device": "Waveshaper",
+     "settings": {
+      "inputGain": "14.00 db",
+      "outputGain": "-3.00 db",
+      "mix": "50 %"
+     }
+    },
+    {
+     "device": "Compressor",
+     "settings": {
+      "lookahead": "Off",
+      "automakeup": "On",
+      "autoattack": "Off",
+      "autorelease": "Off",
+      "inputgain": "0.00 db",
+      "threshold": "-14.00 db",
+      "ratio": "2.0",
+      "knee": "0.00 db",
+      "attack": "15.0 ms",
+      "release": "150.0 ms",
+      "makeup": "0.00 db",
+      "mix": "100 %"
+     }
+    }
+   ]
+  },
+  "said": [
+   "producer: create a song in the lofi style",
+   "conductor: A switch on my card drops the Lofi 808 out and brings it back.",
+   "sound_designer: The EQ on Lofi 808 has a panel on my card.",
+   "team_lead: I've built a lofi song at 90 BPM: 808 drums, a warm Cubed bass, a held Rhodes chord bed, a bowed-glass pad, vibraphone and kalimba, with a light tape drive. A Lofi dial on my card steers how far it sits toward lofi."
+  ]
+ },
+ {
+  "style": "lofi",
   "kept": "2026-12-04T19:54:48.390Z",
   "session": "2026-12-04T19-52-01-925Z_5ac956f3",
   "bpm": 92,
