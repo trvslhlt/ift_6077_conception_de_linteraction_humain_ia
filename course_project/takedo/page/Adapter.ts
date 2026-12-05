@@ -121,7 +121,7 @@ export class Adapter implements Terminable {
     readonly #nextEffect = new Map<string, number>()           // track ref → its next effect number
     readonly #regionRefs = new Map<string, string>()           // region address → region ref, never reused
     readonly #held = new Set<string>()                          // parameter addresses the producer holds
-    readonly #hand = new Map<string, { parameter: AutomatableParameterFieldAdapter, at: ppqn, from: number, to: number }>() // a recorded gesture under way
+    readonly #hand = new Map<string, { parameter: AutomatableParameterFieldAdapter, at: ppqn, from: number, to: number, heard?: number }>() // a gesture under way, written into its lane (recorded, or over a lane in a jam)
     readonly #lastTouched = new Map<string, number>()           // ref → seq of its last change by someone else
     readonly #pending = new Map<string, Pending>()              // ref → gesture being folded
     #params: ReadonlyArray<Param> | null = null                 // cached until the project's structure changes
@@ -1555,6 +1555,26 @@ export class Adapter implements Terminable {
         // producer touched left one growing, ~1400 box updates every 5 s by the end, and the dropouts climbed with them,
         // the engine's render flat; `make jam-probe EDITS=hand`). The hand is heard at once; in a loop-off jam it goes
         // into the lane as one region when the gesture ends (#handDone), so the song keeps it in its place.
+        // Over an automation lane in a loop-off jam, not recording: the lane plays, not the mixer's setting, so a hand
+        // that set only the setting went unheard (2026-12-05, the producer's level sliders on a Perform song: the Team
+        // Lead's fades were lanes, and a slider's first touch read as the lane's -60 dB). Written into the lane as it
+        // moves, a step where the playhead is (at most every 150 ms), then one region over the gesture when it ends.
+        const laned = !this.#project.engine.isRecording.getValue() && parameter.track.nonEmpty() && this.#onTimeline()
+        if (laned) {
+            const key = parameter.address.toString(), now = this.#project.engine.position.getValue()
+            if (!this.#hand.has(key)) {
+                this.#hand.set(key, {parameter, at: now, from: numeric(this.valueAt(parameter, now)), to: numeric(written)})
+            }
+            const held = this.#hand.get(key)!
+            held.to = numeric(written)
+            const clock = performance.now()
+            if (held.heard === undefined || clock - held.heard >= 150) {
+                held.heard = clock
+                this.#writeLane(null, parameter, now, PPQN.SemiQuaver, numeric(written), numeric(written), false)
+            }
+            if (mark) {this.#handDone()}
+            return true
+        }
         if (this.#project.engine.isRecording.getValue()) {
             const key = parameter.address.toString()
             if (!this.#hand.has(key)) {

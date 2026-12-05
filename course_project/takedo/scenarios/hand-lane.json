@@ -1,0 +1,11 @@
+{"//": "The producer's hand on a part whose level is a lane (2026-12-05, a Perform session: the Team Lead's level sliders on a song whose fades were lanes went unheard, the first touch read as the lane's -60 dB). In a loop-off jam, not recording: a fade written into the drums' lane by the team, then the producer's own level set as a card's direct control does. The drums should play at the producer's level from there (the watch: about -3 dB, not the fade's -20).",
+ "project": "01_good_base.odb", "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "fade the TR-808 down to -20 dB over the next 2 bars"},
+  {"wait_ms": 8000},
+  {"set": "t1.mix.volume", "value": -3},
+  {"wait_ms": 3000},
+  {"watch": "t1.mix.volume"}
+ ]
+}
