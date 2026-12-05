@@ -3,11 +3,11 @@ import {Interpolation, PPQN, ppqn} from "@opendaw/lib-dsp"
 import {Address, Box, PrimitiveUpdate, Update} from "@opendaw/lib-box"
 import {
     AudioBusFactory, AudioRegionBoxAdapter, AudioUnitBoxAdapter, AutomatableParameterFieldAdapter, AuxSendBoxAdapter, DeviceBoxAdapter, Devices,
-    ColorCodes, EffectDeviceBoxAdapter, InterpolationFieldAdapter, NoteRegionBoxAdapter, PlayfieldDeviceBoxAdapter, RegionOverlap,
+    ColorCodes, EffectDeviceBoxAdapter, InterpolationFieldAdapter, NoteRegionBoxAdapter, PlayfieldDeviceBoxAdapter, RegionOverlap, SoundfontDeviceBoxAdapter,
     TempoRange, TrackBoxAdapter, TrackType, ValueRegionBoxAdapter
 } from "@opendaw/studio-adapters"
 import {
-    AudioBusBox, AudioRegionBox, AudioUnitBox, AuxSendBox, MaximizerDeviceBox, NoteEventBox, NoteRegionBox, TrackBox, ValueEventBox, ValueEventCollectionBox, ValueRegionBox
+    AudioBusBox, AudioRegionBox, AudioUnitBox, AuxSendBox, MaximizerDeviceBox, NoteEventBox, NoteRegionBox, SoundfontFileBox, TrackBox, ValueEventBox, ValueEventCollectionBox, ValueRegionBox
 } from "@opendaw/studio-boxes"
 import {AudioSendRouting, AudioUnitType, IconSymbol} from "@opendaw/studio-enums"
 import {EffectFactories, type EffectFactory, type Project, RegionClipResolver, StudioPreferences} from "@opendaw/studio-core"
@@ -62,7 +62,14 @@ export type Activity = { request: Apply, label: string, status: Status }
 // The device type: the box name without "DeviceBox" ("Vaporisateur") or "Box" (composites: "InstrumentComposite").
 export const deviceKey = (box: Box): string => box.name.replace(/(Device)?Box$/, "")
 const describe = (device: DeviceBoxAdapter): Device =>
-    ({key: deviceKey(device.box), name: device.labelField.getValue(), enabled: device.enabledField.getValue()})
+    ({key: deviceKey(device.box), name: device.labelField.getValue(), enabled: device.enabledField.getValue(), ...soundOf(device)})
+// A soundfont's file and preset ("GeneralUser GS/Accordion"), once loaded.
+const soundOf = (device: DeviceBoxAdapter): { sound?: string } => {
+    if (!(device instanceof SoundfontDeviceBoxAdapter)) {return {}}
+    const file = device.box.file.targetVertex.match({none: () => "", some: vertex => (vertex.box as SoundfontFileBox).fileName.getValue()})
+    const preset = device.preset.match({none: () => "", some: preset => preset.header.name})
+    return file !== "" && preset !== "" ? {sound: `${file}/${preset}`} : {}
+}
 // What a note triggers, where openDAW says: a Playfield's pads (the slot index is the MIDI note).
 const content = (device: DeviceBoxAdapter): { content?: Content } =>
     device instanceof PlayfieldDeviceBoxAdapter

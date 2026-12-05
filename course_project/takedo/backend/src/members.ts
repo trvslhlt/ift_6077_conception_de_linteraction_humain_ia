@@ -113,7 +113,7 @@ export const projectFor = (snapshot: Snapshot, withParams: boolean) => ({
     tempo: snapshot.timeline.bpm, meter: snapshot.timeline.signature.join("/"),
     playback: {playing: snapshot.playback.playing, bar: snapshot.playback.bar, loop: loopBars(snapshot)},
     tracks: snapshot.tracks.map(track => ({
-        ref: track.ref, name: track.name, instrument: track.instrument, bars: track.bars,
+        ref: track.ref, name: track.name, instrument: track.instrument, ...(track.device?.sound !== undefined ? {sound: track.device.sound} : {}), bars: track.bars,
         volume_db: Number(track.mix.volume.toFixed(1)), pan: Number(track.mix.pan.toFixed(2)), muted: track.mix.mute,
         ...(track.kind === "bus" ? {return_bus: true} : {}), ...(track.sends !== undefined && track.sends.length > 0 ? {sends: track.sends} : {}),
         effects: track.effects.map(effect => ({ref: effect.ref, device: effect.key, name: effect.name,

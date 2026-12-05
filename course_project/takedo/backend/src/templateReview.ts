@@ -17,7 +17,8 @@ type Kept = { t: number, by: "team" | "producer", style: string, direction?: str
 const Near = 0.01
 const db = (value: number) => `${value > 0 ? "+" : ""}${value.toFixed(1)} dB`
 const pan = (value: number) => Math.abs(value) < Near ? "centre" : `${Math.round(Math.abs(value) * 100)}% ${value < 0 ? "left" : "right"}`
-const sound = (track: Track) => track.device === null ? "no instrument" : track.device.name !== "" && track.device.name !== track.device.key
+const sound = (track: Track) => track.device === null ? "no instrument" : track.device.sound !== undefined ? track.device.sound
+    : track.device.name !== "" && track.device.name !== track.device.key
     ? `${track.device.key} "${track.device.name}"` : track.device.key
 const notesOf = (track: Track) => track.regions.flatMap(region => region.notes ?? [])
 const effectLabel = (effect: Device) => `${effect.name}${effect.enabled ? "" : " (off)"}`

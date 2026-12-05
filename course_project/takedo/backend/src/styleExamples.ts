@@ -39,7 +39,7 @@ const deviceOf = (device: Device): ExampleDevice => {
 
 const partOf = (track: Track, role: string): ExamplePart => {
     const region = track.regions.find(candidate => !candidate.muted && (candidate.notes ?? []).length > 0) ?? null
-    return {role, name: track.name, instrument: track.instrument ?? "", sound: track.device?.name ?? "", level_db: round(track.mix.volume),
+    return {role, name: track.name, instrument: track.instrument ?? "", sound: track.device?.sound ?? track.device?.name ?? "", level_db: round(track.mix.volume),
         pan: round(track.mix.pan), muted: track.mix.mute, sends: Object.fromEntries((track.sends ?? []).map(send => [send.bus, round(send.gain)])),
         midi_effects: track.midiEffects.map(deviceOf), effects: track.effects.map(deviceOf),
         notes: region === null ? null : {from: region.from, to: region.to, loop_bars: region.loop, notes: (region.notes ?? []).slice(0, MaxNotes)}}
