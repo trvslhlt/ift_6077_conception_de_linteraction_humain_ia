@@ -1,6 +1,6 @@
 import {Terminable, Terminator, UUID} from "@opendaw/lib-std"
 import {Interpolation, PPQN, ppqn} from "@opendaw/lib-dsp"
-import {Address, Box, PrimitiveUpdate, Update} from "@opendaw/lib-box"
+import {Address, Box, DeleteUpdate, PrimitiveUpdate, Update} from "@opendaw/lib-box"
 import {
     AudioBusFactory, AudioRegionBoxAdapter, AudioUnitBoxAdapter, AutomatableParameterFieldAdapter, AuxSendBoxAdapter, DeviceBoxAdapter, Devices,
     ColorCodes, EffectDeviceBoxAdapter, InterpolationFieldAdapter, NoteRegionBoxAdapter, PlayfieldDeviceBoxAdapter, RegionOverlap, SoundfontDeviceBoxAdapter,
@@ -124,6 +124,8 @@ export class Adapter implements Terminable {
     readonly #connection: Connection
     readonly #clock = new Clock()                               // keeps landings and ramps going in a hidden tab
     readonly #refs = new Map<string, string>()                 // audio unit address → track ref, never reused
+    readonly #unitLabels = new Map<string, string>()           // audio unit address → its last label (a track deleted by hand, named)
+    #auditionEnding = false                                    // the sound tab's auditioned tracks being taken out
     readonly #effectRefs = new Map<string, string>()           // effect address → effect ref (t1.fx1), never reused
     readonly #nextEffect = new Map<string, number>()           // track ref → its next effect number
     readonly #regionRefs = new Map<string, string>()           // region address → region ref, never reused
@@ -831,7 +833,12 @@ export class Adapter implements Terminable {
         const boxes = this.#auditioning
         if (boxes.length === 0) {return}
         this.#auditioning = []
-        this.#project.editing.modify(() => boxes.filter(box => box.isAttached()).forEach(box => this.#project.api.deleteAudioUnit(box)))
+        this.#auditionEnding = true   // a sound auditioned is the page's, not a part the producer deleted
+        try {
+            this.#project.editing.modify(() => boxes.filter(box => box.isAttached()).forEach(box => this.#project.api.deleteAudioUnit(box)))
+        } finally {
+            this.#auditionEnding = false
+        }
         this.#params = null
     }
 
@@ -1551,6 +1558,20 @@ export class Adapter implements Terminable {
     // producer's own hand, so it's recorded and the Team Lead sees it as theirs). False if there's no such ref. A
     // gesture's writes go unmarked (mark false) between gestureMark() calls, so a drag is one undo step, as a knob's is.
     setAsProducer(ref: string, value: number, mark: boolean = true): boolean {
+        if (ref === "tempo") {
+            if (!Number.isFinite(value)) {return false}
+            this.#project.editing.modify(() => this.#project.timelineBox.bpm.setValue(value), mark)
+            return true
+        }
+        // A track deleted by hand ("t3.deleted", 1), as openDAW's own delete does it.
+        const deleted = /^(t\d+)\.deleted$/.exec(ref)?.[1]
+        if (deleted !== undefined) {
+            const unit = this.#units().find(unit => this.#trackRef(unit) === deleted)
+            if (unit === undefined || value < 0.5) {return false}
+            this.#project.editing.modify(() => this.#project.api.deleteAudioUnit(unit.box), mark)
+            this.#params = null
+            return true
+        }
         // An effect switched on or off by hand ("t3.fx1.enabled": a bypass toggle on a member's card, 2026-11-26).
         const effect = this.#enabledOf(ref)
         if (effect !== null) {
@@ -1830,6 +1851,18 @@ export class Adapter implements Terminable {
         }
         if (!(update instanceof PrimitiveUpdate)) {
             this.#params = null
+            // A track deleted (2026-12-05, session 726bad37: the producer deleted two parts by hand and the Team Lead,
+            // never told, said it would leave their mutes): its mute, 0 → 1, by whoever deleted it, labelled so.
+            if (update instanceof DeleteUpdate && update.name === AudioUnitBox.ClassName && !this.#auditionEnding) {
+                const key = UUID.toString(update.uuid), ref = this.#refs.get(key)
+                if (ref !== undefined) {this.#value(`${ref}.deleted`, `${this.#unitLabels.get(key) ?? ref} › Deleted`, 0, 1)}
+            }
+            return
+        }
+        // The tempo, a field and not a parameter (2026-12-05, session 726bad37: the producer's 80 → 63 BPM reached no
+        // one, and the Team Lead said it hadn't set it): reported as "tempo".
+        if (update.address.equals(this.#project.timelineBox.bpm.address)) {
+            this.#value("tempo", "Tempo", numeric(update.oldValue), numeric(update.newValue))
             return
         }
         const param = this.#allParams().find(param => param.parameter.address.equals(update.address))
@@ -1847,22 +1880,26 @@ export class Adapter implements Terminable {
             }})
             return
         }
+        this.#value(param.ref, param.label, numeric(update.oldValue), numeric(update.newValue))
+    }
+
+    // A value changed, by the producer's hand or an agent's edit: a drag's steps folded into one change.
+    #value(ref: string, label: string, from: number, to: number): void {
         this.#seq++
         const actor: Actor = this.#applying?.actor ?? "user"
-        if (actor === "user") {this.#lastTouched.set(param.ref, this.#seq)}
-        const value = numeric(update.newValue)
-        const pending = this.#pending.get(param.ref)
+        if (actor === "user") {this.#lastTouched.set(ref, this.#seq)}
+        const pending = this.#pending.get(ref)
         if (pending !== undefined && pending.actor === actor) {
             clearTimeout(pending.timer)
-            pending.change.to = value
-            pending.timer = setTimeout(() => this.#flush(param.ref), GestureFoldMs)
+            pending.change.to = to
+            pending.timer = setTimeout(() => this.#flush(ref), GestureFoldMs)
             return
         }
-        if (pending !== undefined) {this.#flush(param.ref)}
-        this.#pending.set(param.ref, {
-            change: {kind: "value", ref: param.ref, label: param.label, from: numeric(update.oldValue), to: value},
+        if (pending !== undefined) {this.#flush(ref)}
+        this.#pending.set(ref, {
+            change: {kind: "value", ref, label, from, to},
             actor, request: this.#applying?.request,
-            timer: setTimeout(() => this.#flush(param.ref), GestureFoldMs)
+            timer: setTimeout(() => this.#flush(ref), GestureFoldMs)
         })
     }
 
@@ -1885,6 +1922,7 @@ export class Adapter implements Terminable {
     #trackRef(unit: AudioUnitBoxAdapter): string {
         if (unit.isOutput) {return "master"}
         const key = unit.address.toString()
+        this.#unitLabels.set(key, unit.label)
         let ref = this.#refs.get(key)
         if (ref === undefined) {
             ref = `t${this.#nextTrack++}`

@@ -371,7 +371,10 @@ if (before === undefined || after === undefined) {
     for (const {set} of run.messages) {
         if (set === undefined) {continue}
         const [track, , param] = set.ref.split(".")
-        const value = track === "master" ? after.master.volume : (after.tracks.find(candidate => candidate.ref === track)?.mix as Record<string, number | boolean> | undefined)?.[param]
+        // The tempo, and a track deleted (1 while it's still gone), are the producer's too.
+        const value = set.ref === "tempo" ? after.timeline.bpm
+            : /^t\d+\.deleted$/.test(set.ref) ? Number(!after.tracks.some(candidate => candidate.ref === track))
+            : track === "master" ? after.master.volume : (after.tracks.find(candidate => candidate.ref === track)?.mix as Record<string, number | boolean> | undefined)?.[param]
         const now = typeof value === "boolean" ? Number(value) : value   // a mute is a switch: true is 1
         const agentAfter = requests.filter(entry => entry.plan.ref === set.ref && entry.t > (log.find(other => other.type === "change" && other.actor === "user"
             && other.changes.some((change: { ref: string }) => change.ref === set.ref))?.t ?? Infinity))

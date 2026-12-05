@@ -1,0 +1,13 @@
+{
+  "//": "The tempo and a part deleted by hand (2026-12-05, session 726bad37: the producer moved 80 → 63 BPM and deleted two parts in openDAW; the Team Lead, told neither, said 'The tempo now reads 63, which I didn't set' and that it would leave their mutes). Both reach the team as the producer's: the reply names them and nothing puts the tempo back.",
+  "project": "01_good_base.odb",
+  "mode": "compose",
+  "messages": [
+    {"set": "tempo", "value": 63},
+    {"set": "t1.deleted", "value": 1},
+    {"text": "what did i just change?"},
+    {"wait_ms": 20000},
+    {"text": "add a soft pad under the bass"},
+    {"wait_ms": 60000}
+  ]
+}
