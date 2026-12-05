@@ -88,6 +88,11 @@ export type Turn = { kind: "producer_message" | "control_moved", text: string, h
     controls?: string[], voice?: Actor }
     | { kind: "job_finished" | "job_failed" | "job_failed_later" | "restarted", text: string, direction?: Direction }
 // The turn being worked on: its direction (the producer's message's, or the job's it reports on) and anchor.
+// The direction a piece joining an earlier job's plan goes under: that job's, but a control's move redoing a job it
+// cancelled (not one named with `with`) keeps the move's own, whose words say where the control is now.
+export const pieceDirection = <D>(turn: Turn["kind"], named: boolean, own: D, joined: D): D =>
+    !named && turn === "control_moved" ? own : joined
+
 // revising: a job this turn cancelled while it was planning; the pieces assigned after it join its plan.
 // before: the project, fully, as the producer's turn began (a take of it is kept if the turn offers a new dial).
 type Current = { context: TeamLeadContext, turn: Turn, direction: Direction, anchor: Anchor | null, calls: number, said?: string, revising?: string,
@@ -380,8 +385,12 @@ export class Captain {
                     const piece: Piece = {kind: input.kind as PieceKind, tracks: (input.tracks ?? []) as string[], goal: String(input.goal),
                         from_bar: Number(input.from_bar) || 0, to_bar: Number(input.to_bar) || 0, steps: Math.max(1, Number(input.steps) || 1),
                         keep: String(input.keep ?? ""), member: input.kind === "mix" ? "mix_engineer" : input.member as MemberName}
-                    return direction === undefined ? current.context.assign(current.direction, current.anchor, piece)
-                        : current.context.assign(direction, this.#anchors.get(direction.id) ?? current.anchor, piece)
+                    if (direction === undefined) {return current.context.assign(current.direction, current.anchor, piece)}
+                    // A control's later move redoing a job it cancelled: the job's bars, but the move's own words; the
+                    // cancelled job's were the move before (2026-12-05, session d4535772: the Key dial moved F minor → D
+                    // minor, and the composer was told "from G minor to F minor").
+                    const anchor = this.#anchors.get(direction.id) ?? current.anchor
+                    return current.context.assign(pieceDirection(current.turn.kind, input.with !== undefined, current.direction, direction), anchor, piece)
                 })),
             tool("adjust", "Change one mix control yourself, no worker: a track's volume, pan or mute, or the master's volume; at once or ramped over beats. Answers once it's under way.", {
                 track: z.string().describe("A track's ref (\"t2\"), or \"master\" (volume only)"),
