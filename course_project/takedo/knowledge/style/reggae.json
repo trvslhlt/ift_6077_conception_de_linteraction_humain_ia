@@ -1,6 +1,6 @@
 {
   "style": "reggae",
-  "about": "dub and roots reggae in a major key (King Tubby, Augustus Pablo, Lee Perry): the one drop on a dry room kit (nothing on 1, kick and rim together on 3, soft hats just behind the beat), a deep, round, low-passed bass that is the loudest thing in the mix and rests on beat 1, a clean guitar skanking short on every 'and', a church organ held soft underneath, a reedy harmonica as the melodica on top; 65-85 BPM, laid back, the skank, rim and melody thrown into dark tape echo and a springy reverb",
+  "about": "dub in a minor key (Augustus Pablo, King Tubby, Lee Perry), as the producer built it: the one drop on a dry room kit (nothing on 1, kick and rim together on 3, soft hats just behind the beat), a deep, round, driven fretless bass that is the loudest thing in the mix and rests on beat 1, a muted guitar skanking short on every and, a church organ held under it and thrown into a long dark echo, an accordion as the melodica, low and dark, almost all echo; 65-85 BPM, laid back and spacious, the skank, organ and melody swimming in tape echo and reverb",
   "tempo": [
     65,
     85
@@ -14,8 +14,8 @@
     "bass": {
       "sound": "GeneralUser GS/Fretless Bass",
       "range": [
-        28,
-        43
+        36,
+        48
       ],
       "rhythm": "..X.x...X..x......X.x...X...x.x.",
       "hit_beats": 0.45,
@@ -24,10 +24,11 @@
         "low_cut": 30,
         "high_cut": 600
       },
-      "level_db": -7
+      "level_db": -6,
+      "heard": true
     },
     "chords": {
-      "sound": "GeneralUser GS/Clean Guitar",
+      "sound": "GeneralUser GS/Muted Guitar",
       "range": [
         57,
         72
@@ -39,17 +40,19 @@
       "add": {
         "major": "I:4 IV:4 I:4 V:4",
         "minor": "i:4 iv:4 i:4 v:4"
-      }
+      },
+      "heard": true
     },
     "lead": {
-      "sound": "GeneralUser GS/Harmonica",
+      "sound": "GeneralUser GS/Accordion",
       "range": [
-        62,
-        81
+        57,
+        72
       ],
       "phrase_bars": 8,
       "velocity": 0.6,
-      "level_db": -14
+      "level_db": -9.5,
+      "heard": true
     }
   },
   "layers": [
@@ -62,7 +65,8 @@
         72
       ],
       "velocity": 0.35,
-      "level_db": -24
+      "level_db": -9,
+      "heard": true
     },
     {
       "name": "Reggae Marimba",
@@ -77,9 +81,9 @@
       "level_db": -25
     }
   ],
-  "master": "warm, deep and bass-heavy with a soft top: the bass leads the mix, drums dry and punchy, the skank and melody echoing in dark tape repeats; never bright, never squashed",
+  "master": "warm, deep and bass-heavy with a soft top: the driven bass leads the mix, drums dry and punchy, the skank, organ and melodica swimming in dark echoes; never bright, never squashed",
   "space": {
-    "summary": "dry bass and kick in the centre; the skank, rim and melody thrown into a dark, long-feedback dotted-eighth tape echo and a short springy reverb",
+    "summary": "dry bass and kick in the centre; the skank, organ and melody thrown into long, dark tape echoes (the melodica almost all echo) and a springy reverb",
     "reverb": {
       "decay": 0.45,
       "damping": 0.55,
@@ -109,21 +113,21 @@
       "chords": {
         "pan": -0.25,
         "reverb": -16,
-        "delay": -10
+        "delay": -5
       },
       "pad": {
         "pan": 0.25,
-        "reverb": -18,
+        "reverb": -12,
         "delay": -60
       },
       "lead": {
         "pan": 0.15,
         "reverb": -16,
-        "delay": -10
+        "delay": -4
       },
       "other": {
         "pan": 0.35,
-        "reverb": -18,
+        "reverb": -10,
         "delay": -14
       }
     }
@@ -145,13 +149,25 @@
     "bass": [
       {
         "device": "Revamp",
-        "says": "deep, round dub bass",
+        "says": "deep, round dub bass, its mids scooped (the producer)",
         "settings": {
           "lowShelf/enabled": 1,
           "lowShelf/frequency": 70,
           "lowShelf/gain": 4,
+          "midBell/enabled": 1,
+          "midBell/frequency": 640,
+          "midBell/gain": -10,
           "lowPass/enabled": 1,
           "lowPass/frequency": 900
+        }
+      },
+      {
+        "device": "Waveshaper",
+        "says": "driven, half wet (the producer)",
+        "settings": {
+          "inputGain": 18,
+          "outputGain": -6,
+          "mix": 0.5
         }
       },
       {
@@ -194,30 +210,75 @@
     "pad": [
       {
         "device": "Revamp",
-        "says": "organ kept under the skank",
+        "says": "organ thick and low, its top gone (the producer)",
         "settings": {
           "highPass/enabled": 1,
           "highPass/frequency": 200,
-          "highShelf/enabled": 1,
-          "highShelf/frequency": 5000,
-          "highShelf/gain": -4
+          "highPass/order": 0,
+          "lowShelf/enabled": 1,
+          "lowShelf/frequency": 223,
+          "lowShelf/gain": 12
+        }
+      },
+      {
+        "device": "Delay",
+        "says": "the organ in a long dark echo (the producer)",
+        "settings": {
+          "delayMusical": "3/16",
+          "feedback": 0.91,
+          "cross": 1,
+          "filter": -0.15,
+          "wet": -9.7,
+          "dry": -5.1,
+          "lfoSpeed": 0.6,
+          "lfoDepth": 6
         }
       }
     ],
     "lead": [
       {
-        "device": "Delay",
-        "says": "dub tape echo",
+        "device": "Revamp",
+        "says": "the accordion made a dark, reedy melodica: low cut, warmth at 120 Hz, mids and top pulled (the producer)",
         "settings": {
-          "delayMusical": "3/16",
-          "feedback": 0.55,
-          "filter": -0.5,
-          "wet": -10,
-          "dry": 0
+          "highPass/enabled": 1,
+          "highPass/frequency": 360,
+          "highPass/order": 0,
+          "lowBell/enabled": 1,
+          "lowBell/frequency": 120,
+          "lowBell/gain": 12,
+          "lowBell/q": 0.22,
+          "midBell/enabled": 1,
+          "midBell/frequency": 640,
+          "midBell/gain": -17.6,
+          "highShelf/enabled": 1,
+          "highShelf/frequency": 10000,
+          "highShelf/gain": -24
+        }
+      },
+      {
+        "device": "Delay",
+        "says": "almost all echo: sixteenth repeats that keep going, a slow wobble (the producer)",
+        "settings": {
+          "delayMusical": "1/16",
+          "feedback": 0.96,
+          "cross": 0.32,
+          "filter": 0.57,
+          "wet": 0,
+          "dry": -18.3,
+          "preSyncTimeLeft": "Off",
+          "preMillisTimeLeft": 4,
+          "lfoDepth": 1.3
         }
       }
     ],
     "master": [
+      {
+        "device": "Maximizer",
+        "says": "a little louder (the producer)",
+        "settings": {
+          "threshold": -4.4
+        }
+      },
       {
         "device": "Revamp",
         "says": "warm, soft top",
@@ -242,5 +303,5 @@
       }
     ]
   },
-  "key": "F major"
+  "key": "D minor"
 }

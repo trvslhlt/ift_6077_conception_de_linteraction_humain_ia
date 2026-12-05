@@ -1,0 +1,1383 @@
+[
+ {
+  "style": "reggae",
+  "kept": "2026-12-05T19:17:49.623Z",
+  "session": "2026-12-05T18-27-16-839Z_d4535772",
+  "bpm": 85,
+  "parts": [
+   {
+    "role": "drums",
+    "name": "Reggae Room Kit",
+    "instrument": "Soundfont",
+    "sound": "Reggae Room Kit",
+    "level_db": -9,
+    "pan": 0,
+    "muted": false,
+    "sends": {
+     "Reverb": -20,
+     "Delay": -18
+    },
+    "midi_effects": [
+     {
+      "device": "Zeitgeist",
+      "settings": {
+       "groove/amount": "50 %",
+       "groove/duration": "1/8"
+      }
+     }
+    ],
+    "effects": [
+     {
+      "device": "Revamp",
+      "settings": {
+       "highPass/frequency": "35 Hz",
+       "highPass/order": "24 db",
+       "highPass/q": "0.707",
+       "lowShelf/frequency": "80 Hz",
+       "lowShelf/gain": "0.0 db",
+       "highShelf/frequency": "8000 Hz",
+       "highShelf/gain": "-3.0 db",
+       "lowPass/frequency": "20000 Hz",
+       "lowPass/order": "24 db",
+       "lowPass/q": "0.707"
+      }
+     },
+     {
+      "device": "Compressor",
+      "settings": {
+       "lookahead": "Off",
+       "automakeup": "Off",
+       "autoattack": "Off",
+       "autorelease": "Off",
+       "inputgain": "0.00 db",
+       "threshold": "0.00 db",
+       "ratio": "1.0",
+       "knee": "0.00 db",
+       "attack": "0.0 ms",
+       "release": "25.0 ms",
+       "makeup": "0.00 db",
+       "mix": "100 %"
+      }
+     }
+    ],
+    "notes": {
+     "from": "1.1.1",
+     "to": "9.1.1",
+     "loop_bars": 4,
+     "notes": [
+      [
+       "1.1.1:38",
+       42,
+       1,
+       39
+      ],
+      [
+       "1.2.1:38",
+       42,
+       1,
+       39
+      ],
+      [
+       "1.3.1",
+       36,
+       1,
+       102
+      ],
+      [
+       "1.3.1",
+       37,
+       1,
+       102
+      ],
+      [
+       "1.3.1:38",
+       42,
+       1,
+       39
+      ],
+      [
+       "1.4.1:38",
+       42,
+       1,
+       39
+      ],
+      [
+       "2.1.1:38",
+       42,
+       1,
+       39
+      ],
+      [
+       "2.2.1:38",
+       42,
+       1,
+       39
+      ],
+      [
+       "2.3.1",
+       36,
+       1,
+       102
+      ],
+      [
+       "2.3.1",
+       37,
+       1,
+       102
+      ],
+      [
+       "2.3.1:38",
+       42,
+       1,
+       39
+      ],
+      [
+       "2.4.1:38",
+       42,
+       1,
+       39
+      ],
+      [
+       "2.4.3:192",
+       38,
+       1,
+       38
+      ],
+      [
+       "3.1.1",
+       37,
+       1,
+       102
+      ],
+      [
+       "3.1.1:38",
+       42,
+       1,
+       39
+      ],
+      [
+       "3.2.1:38",
+       42,
+       1,
+       39
+      ],
+      [
+       "3.3.1",
+       36,
+       1,
+       102
+      ],
+      [
+       "3.3.1",
+       37,
+       1,
+       102
+      ],
+      [
+       "3.3.1:38",
+       42,
+       1,
+       39
+      ],
+      [
+       "3.3.4:96",
+       37,
+       1,
+       51
+      ],
+      [
+       "3.4.1:38",
+       42,
+       1,
+       39
+      ],
+      [
+       "4.1.1:38",
+       42,
+       1,
+       39
+      ],
+      [
+       "4.1.3:192",
+       46,
+       1,
+       38
+      ],
+      [
+       "4.2.1:38",
+       42,
+       1,
+       39
+      ],
+      [
+       "4.3.1",
+       36,
+       1,
+       102
+      ],
+      [
+       "4.3.1",
+       37,
+       1,
+       102
+      ],
+      [
+       "4.3.1",
+       46,
+       1,
+       38
+      ],
+      [
+       "4.3.1:38",
+       42,
+       1,
+       39
+      ],
+      [
+       "4.4.1:38",
+       42,
+       1,
+       39
+      ]
+     ]
+    }
+   },
+   {
+    "role": "bass",
+    "name": "Fretless Bass",
+    "instrument": "Soundfont",
+    "sound": "Fretless Bass",
+    "level_db": -5.7,
+    "pan": 0,
+    "muted": false,
+    "sends": {},
+    "midi_effects": [],
+    "effects": [
+     {
+      "device": "Revamp",
+      "settings": {
+       "highPass/frequency": "30 Hz",
+       "highPass/order": "24 db",
+       "highPass/q": "0.707",
+       "lowShelf/frequency": "70 Hz",
+       "lowShelf/gain": "4.0 db",
+       "midBell/frequency": "640 Hz",
+       "midBell/gain": "-9.9 db",
+       "midBell/q": "0.707",
+       "lowPass/frequency": "600 Hz",
+       "lowPass/order": "24 db",
+       "lowPass/q": "0.707"
+      }
+     },
+     {
+      "device": "Waveshaper",
+      "settings": {
+       "inputGain": "17.92 db",
+       "outputGain": "-6.00 db",
+       "mix": "50 %"
+      }
+     },
+     {
+      "device": "Compressor",
+      "settings": {
+       "lookahead": "Off",
+       "automakeup": "On",
+       "autoattack": "Off",
+       "autorelease": "Off",
+       "inputgain": "0.00 db",
+       "threshold": "-16.00 db",
+       "ratio": "3.0",
+       "knee": "0.00 db",
+       "attack": "20.0 ms",
+       "release": "150.0 ms",
+       "makeup": "0.00 db",
+       "mix": "100 %"
+      }
+     }
+    ],
+    "notes": {
+     "from": "1.1.1",
+     "to": "9.1.1",
+     "loop_bars": 4,
+     "notes": [
+      [
+       "1.1.3",
+       43,
+       1.8,
+       102
+      ],
+      [
+       "1.2.1",
+       43,
+       1.8,
+       102
+      ],
+      [
+       "1.3.1",
+       43,
+       1.8,
+       102
+      ],
+      [
+       "1.3.4",
+       43,
+       1.8,
+       102
+      ],
+      [
+       "2.1.3",
+       36,
+       1.8,
+       102
+      ],
+      [
+       "2.2.1",
+       36,
+       1.8,
+       102
+      ],
+      [
+       "2.3.1",
+       36,
+       1.8,
+       102
+      ],
+      [
+       "2.4.1",
+       36,
+       1.8,
+       102
+      ],
+      [
+       "2.4.3",
+       36,
+       1.8,
+       102
+      ],
+      [
+       "3.1.3",
+       43,
+       1.8,
+       102
+      ],
+      [
+       "3.2.1",
+       43,
+       1.8,
+       102
+      ],
+      [
+       "3.3.1",
+       43,
+       1.8,
+       102
+      ],
+      [
+       "3.3.4",
+       43,
+       1.8,
+       102
+      ],
+      [
+       "4.1.3",
+       38,
+       1.8,
+       102
+      ],
+      [
+       "4.2.1",
+       38,
+       1.8,
+       102
+      ],
+      [
+       "4.3.1",
+       38,
+       1.8,
+       102
+      ],
+      [
+       "4.4.1",
+       38,
+       1.8,
+       102
+      ],
+      [
+       "4.4.3",
+       38,
+       1.8,
+       102
+      ]
+     ]
+    }
+   },
+   {
+    "role": "lead",
+    "name": "Soundfont",
+    "instrument": "Soundfont",
+    "sound": "Soundfont",
+    "level_db": -9.5,
+    "pan": 0.5,
+    "muted": false,
+    "sends": {
+     "Reverb": -16,
+     "Delay": -4
+    },
+    "midi_effects": [],
+    "effects": [
+     {
+      "device": "Revamp",
+      "settings": {
+       "highPass/frequency": "360 Hz",
+       "highPass/order": "12 db",
+       "highPass/q": "0.707",
+       "lowBell/frequency": "120 Hz",
+       "lowBell/gain": "24.0 db",
+       "lowBell/q": "0.223",
+       "midBell/frequency": "640 Hz",
+       "midBell/gain": "-17.6 db",
+       "midBell/q": "0.707",
+       "highShelf/frequency": "10000 Hz",
+       "highShelf/gain": "-24.0 db",
+       "lowPass/frequency": "20000 Hz",
+       "lowPass/order": "48 db",
+       "lowPass/q": "0.707"
+      }
+     },
+     {
+      "device": "Delay",
+      "settings": {
+       "delayMusical": "1/16",
+       "feedback": "96 %",
+       "cross": "32 %",
+       "filter": "57 %",
+       "wet": "0.0 db",
+       "dry": "-18.3 db",
+       "preSyncTimeLeft": "Off",
+       "preMillisTimeLeft": "4.0 ms",
+       "preSyncTimeRight": "Off",
+       "preMillisTimeRight": "0.0 ms",
+       "delayMillis": "0.0 ms",
+       "lfoSpeed": "0.10 Hz",
+       "lfoDepth": "1.3 ms"
+      }
+     }
+    ],
+    "notes": {
+     "from": "1.1.1",
+     "to": "9.1.1",
+     "loop_bars": null,
+     "notes": [
+      [
+       "1.3.1",
+       67,
+       4,
+       76
+      ],
+      [
+       "1.4.1",
+       62,
+       4,
+       76
+      ],
+      [
+       "1.4.1",
+       64,
+       2,
+       76
+      ],
+      [
+       "2.3.3",
+       69,
+       6,
+       76
+      ],
+      [
+       "3.1.1",
+       67,
+       4,
+       76
+      ],
+      [
+       "3.2.3",
+       65,
+       2,
+       76
+      ],
+      [
+       "3.3.1",
+       62,
+       4,
+       76
+      ],
+      [
+       "3.4.1",
+       58,
+       4,
+       76
+      ],
+      [
+       "4.1.1",
+       57,
+       4,
+       76
+      ],
+      [
+       "4.2.1",
+       57,
+       12,
+       76
+      ],
+      [
+       "5.3.1",
+       67,
+       4,
+       76
+      ],
+      [
+       "5.4.1",
+       62,
+       4,
+       76
+      ],
+      [
+       "6.2.1",
+       60,
+       4,
+       76
+      ],
+      [
+       "6.2.1",
+       64,
+       2,
+       76
+      ],
+      [
+       "7.1.1",
+       67,
+       4,
+       76
+      ],
+      [
+       "7.2.3",
+       65,
+       2,
+       76
+      ],
+      [
+       "7.3.1",
+       62,
+       4,
+       76
+      ],
+      [
+       "7.4.1",
+       58,
+       4,
+       76
+      ],
+      [
+       "8.1.1",
+       57,
+       4,
+       76
+      ],
+      [
+       "8.2.1",
+       62,
+       12,
+       76
+      ]
+     ]
+    }
+   },
+   {
+    "role": "pad",
+    "name": "Reggae Organ",
+    "instrument": "Soundfont",
+    "sound": "Reggae Organ",
+    "level_db": -9,
+    "pan": 0.6,
+    "muted": false,
+    "sends": {
+     "Reverb": -12
+    },
+    "midi_effects": [],
+    "effects": [
+     {
+      "device": "Dattorro Reverb (off)",
+      "settings": {
+       "preDelay": "30 ms",
+       "bandwidth": "75 %",
+       "inputDiffusion1": "75 %",
+       "inputDiffusion2": "63 %",
+       "decay": "77 %",
+       "decayDiffusion1": "70 %",
+       "decayDiffusion2": "50 %",
+       "damping": "35 %",
+       "excursionRate": "50 %",
+       "excursionDepth": "80 %",
+       "wet": "-14.00 db",
+       "dry": "0.00 db"
+      }
+     },
+     {
+      "device": "Revamp",
+      "settings": {
+       "highPass/frequency": "200 Hz",
+       "highPass/order": "12 db",
+       "highPass/q": "0.707",
+       "lowShelf/frequency": "223 Hz",
+       "lowShelf/gain": "24.0 db"
+      }
+     },
+     {
+      "device": "Delay",
+      "settings": {
+       "delayMusical": "3/16",
+       "feedback": "91 %",
+       "cross": "100 %",
+       "filter": "-15 %",
+       "wet": "-9.7 db",
+       "dry": "-5.1 db",
+       "preSyncTimeLeft": "1/16",
+       "preMillisTimeLeft": "11.0 ms",
+       "preSyncTimeRight": "Off",
+       "preMillisTimeRight": "17.0 ms",
+       "delayMillis": "0.0 ms",
+       "lfoSpeed": "0.60 Hz",
+       "lfoDepth": "6.0 ms"
+      }
+     }
+    ],
+    "notes": {
+     "from": "1.1.1",
+     "to": "9.1.1",
+     "loop_bars": 4,
+     "notes": [
+      [
+       "1.1.1",
+       62,
+       15.8,
+       44
+      ],
+      [
+       "1.1.1",
+       67,
+       15.8,
+       44
+      ],
+      [
+       "1.1.1",
+       70,
+       15.8,
+       44
+      ],
+      [
+       "2.1.1",
+       64,
+       15.8,
+       44
+      ],
+      [
+       "2.1.1",
+       67,
+       15.8,
+       44
+      ],
+      [
+       "2.1.1",
+       72,
+       15.8,
+       44
+      ],
+      [
+       "3.1.1",
+       62,
+       15.8,
+       44
+      ],
+      [
+       "3.1.1",
+       67,
+       15.8,
+       44
+      ],
+      [
+       "3.1.1",
+       70,
+       15.8,
+       44
+      ],
+      [
+       "4.1.1",
+       62,
+       15.8,
+       44
+      ],
+      [
+       "4.1.1",
+       65,
+       15.8,
+       44
+      ],
+      [
+       "4.1.1",
+       69,
+       15.8,
+       44
+      ]
+     ]
+    }
+   },
+   {
+    "role": "other",
+    "name": "Reggae Marimba",
+    "instrument": "Soundfont",
+    "sound": "Reggae Marimba",
+    "level_db": -25,
+    "pan": -0.5,
+    "muted": false,
+    "sends": {
+     "Reverb": -10,
+     "Delay": -14
+    },
+    "midi_effects": [],
+    "effects": [
+     {
+      "device": "Revamp",
+      "settings": {
+       "highPass/frequency": "20 Hz",
+       "highPass/order": "24 db",
+       "highPass/q": "0.707",
+       "lowShelf/frequency": "80 Hz",
+       "lowShelf/gain": "0.0 db",
+       "highShelf/frequency": "10000 Hz",
+       "highShelf/gain": "0.0 db",
+       "lowPass/frequency": "20000 Hz",
+       "lowPass/order": "24 db",
+       "lowPass/q": "0.707"
+      }
+     },
+     {
+      "device": "Delay",
+      "settings": {
+       "delayMusical": "Off",
+       "feedback": "10 %",
+       "cross": "100 %",
+       "filter": "0 %",
+       "wet": "-18.0 db",
+       "dry": "0.0 db",
+       "preSyncTimeLeft": "1/16",
+       "preMillisTimeLeft": "9.0 ms",
+       "preSyncTimeRight": "Off",
+       "preMillisTimeRight": "14.0 ms",
+       "delayMillis": "0.0 ms",
+       "lfoSpeed": "0.90 Hz",
+       "lfoDepth": "5.0 ms"
+      }
+     }
+    ],
+    "notes": {
+     "from": "1.1.1",
+     "to": "9.1.1",
+     "loop_bars": 4,
+     "notes": [
+      [
+       "1.1.3",
+       67,
+       1.8,
+       51
+      ],
+      [
+       "1.2.3",
+       70,
+       1.8,
+       51
+      ],
+      [
+       "1.3.3",
+       74,
+       1.8,
+       51
+      ],
+      [
+       "1.4.3",
+       79,
+       1.8,
+       51
+      ],
+      [
+       "2.1.3",
+       84,
+       1.8,
+       51
+      ],
+      [
+       "2.2.3",
+       67,
+       1.8,
+       51
+      ],
+      [
+       "2.3.3",
+       72,
+       1.8,
+       51
+      ],
+      [
+       "2.4.3",
+       76,
+       1.8,
+       51
+      ],
+      [
+       "3.1.3",
+       74,
+       1.8,
+       51
+      ],
+      [
+       "3.2.3",
+       79,
+       1.8,
+       51
+      ],
+      [
+       "3.3.3",
+       82,
+       1.8,
+       51
+      ],
+      [
+       "3.4.3",
+       74,
+       1.8,
+       51
+      ],
+      [
+       "4.1.3",
+       77,
+       1.8,
+       51
+      ],
+      [
+       "4.2.3",
+       81,
+       1.8,
+       51
+      ],
+      [
+       "4.3.3",
+       74,
+       1.8,
+       51
+      ],
+      [
+       "4.4.3",
+       69,
+       1.8,
+       51
+      ]
+     ]
+    }
+   },
+   {
+    "role": "chords",
+    "name": "Skank Muted Guitar",
+    "instrument": "Soundfont",
+    "sound": "Skank Muted Guitar",
+    "level_db": -15,
+    "pan": -0.6,
+    "muted": false,
+    "sends": {
+     "Reverb": -16,
+     "Delay": -5
+    },
+    "midi_effects": [],
+    "effects": [
+     {
+      "device": "Revamp",
+      "settings": {
+       "highPass/frequency": "20 Hz",
+       "highPass/order": "24 db",
+       "highPass/q": "0.707",
+       "lowShelf/frequency": "80 Hz",
+       "lowShelf/gain": "0.0 db",
+       "highShelf/frequency": "10000 Hz",
+       "highShelf/gain": "0.0 db",
+       "lowPass/frequency": "20000 Hz",
+       "lowPass/order": "24 db",
+       "lowPass/q": "0.707"
+      }
+     },
+     {
+      "device": "Revamp",
+      "settings": {
+       "highPass/frequency": "300 Hz",
+       "highPass/order": "24 db",
+       "highPass/q": "0.707",
+       "lowShelf/frequency": "80 Hz",
+       "lowShelf/gain": "0.0 db",
+       "midBell/frequency": "2000 Hz",
+       "midBell/gain": "3.0 db",
+       "midBell/q": "0.900",
+       "highShelf/frequency": "10000 Hz",
+       "highShelf/gain": "0.0 db",
+       "lowPass/frequency": "20000 Hz",
+       "lowPass/order": "24 db",
+       "lowPass/q": "0.707"
+      }
+     },
+     {
+      "device": "Dattorro Reverb",
+      "settings": {
+       "preDelay": "0 ms",
+       "bandwidth": "100 %",
+       "inputDiffusion1": "75 %",
+       "inputDiffusion2": "63 %",
+       "decay": "45 %",
+       "decayDiffusion1": "70 %",
+       "decayDiffusion2": "50 %",
+       "damping": "30 %",
+       "excursionRate": "50 %",
+       "excursionDepth": "70 %",
+       "wet": "-16.00 db",
+       "dry": "0.00 db"
+      }
+     },
+     {
+      "device": "Delay",
+      "settings": {
+       "delayMusical": "Off",
+       "feedback": "10 %",
+       "cross": "100 %",
+       "filter": "0 %",
+       "wet": "-18.0 db",
+       "dry": "0.0 db",
+       "preSyncTimeLeft": "1/16",
+       "preMillisTimeLeft": "13.0 ms",
+       "preSyncTimeRight": "Off",
+       "preMillisTimeRight": "20.0 ms",
+       "delayMillis": "0.0 ms",
+       "lfoSpeed": "0.40 Hz",
+       "lfoDepth": "7.0 ms"
+      }
+     }
+    ],
+    "notes": {
+     "from": "1.1.1",
+     "to": "9.1.1",
+     "loop_bars": 4,
+     "notes": [
+      [
+       "1.1.3",
+       62,
+       2,
+       76
+      ],
+      [
+       "1.1.3",
+       67,
+       2,
+       76
+      ],
+      [
+       "1.1.3",
+       70,
+       2,
+       76
+      ],
+      [
+       "1.2.3",
+       62,
+       2,
+       76
+      ],
+      [
+       "1.2.3",
+       67,
+       2,
+       76
+      ],
+      [
+       "1.2.3",
+       70,
+       2,
+       76
+      ],
+      [
+       "1.3.3",
+       62,
+       2,
+       76
+      ],
+      [
+       "1.3.3",
+       67,
+       2,
+       76
+      ],
+      [
+       "1.3.3",
+       70,
+       2,
+       76
+      ],
+      [
+       "1.4.3",
+       62,
+       2,
+       76
+      ],
+      [
+       "1.4.3",
+       67,
+       2,
+       76
+      ],
+      [
+       "1.4.3",
+       70,
+       2,
+       76
+      ],
+      [
+       "2.1.3",
+       64,
+       2,
+       76
+      ],
+      [
+       "2.1.3",
+       67,
+       2,
+       76
+      ],
+      [
+       "2.1.3",
+       72,
+       2,
+       76
+      ],
+      [
+       "2.2.3",
+       64,
+       2,
+       76
+      ],
+      [
+       "2.2.3",
+       67,
+       2,
+       76
+      ],
+      [
+       "2.2.3",
+       72,
+       2,
+       76
+      ],
+      [
+       "2.3.3",
+       64,
+       2,
+       76
+      ],
+      [
+       "2.3.3",
+       67,
+       2,
+       76
+      ],
+      [
+       "2.3.3",
+       72,
+       2,
+       76
+      ],
+      [
+       "2.4.3",
+       64,
+       2,
+       76
+      ],
+      [
+       "2.4.3",
+       67,
+       2,
+       76
+      ],
+      [
+       "2.4.3",
+       72,
+       2,
+       76
+      ],
+      [
+       "3.1.3",
+       62,
+       2,
+       76
+      ],
+      [
+       "3.1.3",
+       67,
+       2,
+       76
+      ],
+      [
+       "3.1.3",
+       70,
+       2,
+       76
+      ],
+      [
+       "3.2.3",
+       62,
+       2,
+       76
+      ],
+      [
+       "3.2.3",
+       67,
+       2,
+       76
+      ],
+      [
+       "3.2.3",
+       70,
+       2,
+       76
+      ],
+      [
+       "3.3.3",
+       62,
+       2,
+       76
+      ],
+      [
+       "3.3.3",
+       67,
+       2,
+       76
+      ],
+      [
+       "3.3.3",
+       70,
+       2,
+       76
+      ],
+      [
+       "3.4.3",
+       62,
+       2,
+       76
+      ],
+      [
+       "3.4.3",
+       67,
+       2,
+       76
+      ],
+      [
+       "3.4.3",
+       70,
+       2,
+       76
+      ],
+      [
+       "4.1.3",
+       62,
+       2,
+       76
+      ],
+      [
+       "4.1.3",
+       65,
+       2,
+       76
+      ],
+      [
+       "4.1.3",
+       69,
+       2,
+       76
+      ],
+      [
+       "4.2.3",
+       62,
+       2,
+       76
+      ],
+      [
+       "4.2.3",
+       65,
+       2,
+       76
+      ],
+      [
+       "4.2.3",
+       69,
+       2,
+       76
+      ],
+      [
+       "4.3.3",
+       62,
+       2,
+       76
+      ],
+      [
+       "4.3.3",
+       65,
+       2,
+       76
+      ],
+      [
+       "4.3.3",
+       69,
+       2,
+       76
+      ],
+      [
+       "4.4.3",
+       62,
+       2,
+       76
+      ],
+      [
+       "4.4.3",
+       65,
+       2,
+       76
+      ],
+      [
+       "4.4.3",
+       69,
+       2,
+       76
+      ]
+     ]
+    }
+   }
+  ],
+  "returns": [
+   {
+    "name": "Reverb",
+    "level_db": 0,
+    "effects": [
+     {
+      "device": "Dattorro Reverb",
+      "settings": {
+       "preDelay": "5 ms",
+       "bandwidth": "100 %",
+       "inputDiffusion1": "75 %",
+       "inputDiffusion2": "63 %",
+       "decay": "45 %",
+       "decayDiffusion1": "70 %",
+       "decayDiffusion2": "50 %",
+       "damping": "55 %",
+       "excursionRate": "50 %",
+       "excursionDepth": "70 %",
+       "wet": "0.00 db",
+       "dry": "-∞ db"
+      }
+     }
+    ]
+   },
+   {
+    "name": "Delay",
+    "level_db": 0,
+    "effects": [
+     {
+      "device": "Delay",
+      "settings": {
+       "delayMusical": "3/16",
+       "feedback": "60 %",
+       "cross": "100 %",
+       "filter": "-60 %",
+       "wet": "0.0 db",
+       "dry": "-∞ db",
+       "preSyncTimeLeft": "1/16",
+       "preMillisTimeLeft": "0.0 ms",
+       "preSyncTimeRight": "Off",
+       "preMillisTimeRight": "0.0 ms",
+       "delayMillis": "0.0 ms",
+       "lfoSpeed": "0.10 Hz",
+       "lfoDepth": "0.0 ms"
+      }
+     }
+    ]
+   }
+  ],
+  "master": {
+   "level_db": 0,
+   "effects": [
+    {
+     "device": "Master Maximizer",
+     "settings": {
+      "threshold": "-4.44 db"
+     }
+    },
+    {
+     "device": "Revamp",
+     "settings": {
+      "highPass/frequency": "25 Hz",
+      "highPass/order": "24 db",
+      "highPass/q": "0.707",
+      "highShelf/frequency": "10000 Hz",
+      "highShelf/gain": "-2.0 db"
+     }
+    },
+    {
+     "device": "Compressor",
+     "settings": {
+      "lookahead": "Off",
+      "automakeup": "On",
+      "autoattack": "Off",
+      "autorelease": "Off",
+      "inputgain": "0.00 db",
+      "threshold": "-14.00 db",
+      "ratio": "2.0",
+      "knee": "0.00 db",
+      "attack": "15.0 ms",
+      "release": "150.0 ms",
+      "makeup": "0.00 db",
+      "mix": "100 %"
+     }
+    }
+   ]
+  },
+  "said": [
+   "producer: create a dub song",
+   "conductor: A switch on my card drops the Reggae Room Kit out and brings it back.",
+   "sound_designer: The EQ on Fretless Bass has a panel on my card.",
+   "team_lead: I've set up a dub song at 85 BPM: one-drop drums, a deep bass, skanking guitar, organ, marimba and harmonica, all in the major key. The echo and spring reverb sit on the skank and melody, and a Dub dial on my card sets how wet they are.",
+   "producer: the muted guitar is better",
+   "team_lead: I'm swapping the skank guitar to a muted guitar sound, keeping the same chords and offbeat rhythm. It should be in place straight away.",
+   "team_lead: Correction: the rebuild hadn't started when I said so. I'm now adding the muted guitar as a new track with the same chords, level, pan and reverb, and I'll take the clean guitar out once it's in.",
+   "team_lead: The muted guitar is in and the clean guitar is being taken out, so the skank now comes only from the muted one.",
+   "producer: i changed the harmonica to the accordioninsturment because it sounds more like a melodica.",
+   "team_lead: Got it, the accordion-type sound on the melodica part stays as you set it, along with your tweaks to it. I'll leave that track alone.",
+   "producer: add a lot of spacialization effects and automation to make the mix dynamic , like lee scratch perry",
+   "team_lead: I'm adding movement: guitar, melodica, marimba and organ sweep across the stereo field, the echo and reverb sends swell and drop, and those parts get a chorus or phaser. Bass and drums stay centred; a Motion dial is on the mix card.",
+   "team_lead: Correction: the echo and reverb swells aren't in. The retry was refused, so the song has the stereo sweeps and the chorus-style delay on the guitar, melodica, marimba and organ, but the send levels stay flat for now.",
+   "team_lead: The audio engine has stalled: the playhead stopped while playing. The last changes before it: Skank Muted Guitar › Send to Delay › gain -10 → -5 (mix_engineer); Reggae Marimba › Send to Reverb › gain -18 → -10 (mix_engineer); Reggae Organ › Send to Reverb › gain -18 → -12 (mix_engineer); Soundfont › Send to Delay › gain -10 → -4 (mix_engineer).",
+   "team_lead: The audio engine has stalled: the playhead stopped while playing. The last changes before it: Skank Muted Guitar › Send to Delay › gain -10 → -5 (mix_engineer); Reggae Marimba › Send to Reverb › gain -18 → -10 (mix_engineer); Reggae Organ › Send to Reverb › gain -18 → -12 (mix_engineer); Soundfont › Send to Delay › gain -10 → -4 (mix_engineer).",
+   "team_lead: The audio engine has stalled: the playhead stopped while playing. The last changes before it: Skank Muted Guitar › Send to Delay › gain -10 → -5 (mix_engineer); Reggae Marimba › Send to Reverb › gain -18 → -10 (mix_engineer); Reggae Organ › Send to Reverb › gain -18 → -12 (mix_engineer); Soundfont › Send to Delay › gain -10 → -4 (mix_engineer).",
+   "team_lead: The audio engine has stalled: the playhead stopped while playing. The last changes before it: Skank Muted Guitar › Send to Delay › gain -10 → -5 (mix_engineer); Reggae Marimba › Send to Reverb › gain -18 → -10 (mix_engineer); Reggae Organ › Send to Reverb › gain -18 → -12 (mix_engineer); Soundfont › Send to Delay › gain -10 → -4 (mix_engineer).",
+   "team_lead: The audio engine has stalled: the playhead stopped while playing. The last changes before it: Skank Muted Guitar › Send to Delay › gain -10 → -5 (mix_engineer); Reggae Marimba › Send to Reverb › gain -18 → -10 (mix_engineer); Reggae Organ › Send to Reverb › gain -18 → -12 (mix_engineer); Soundfont › Send to Delay › gain -10 → -4 (mix_engineer).",
+   "team_lead: The audio engine has stalled: the playhead stopped while playing. The last changes before it: Skank Muted Guitar › Send to Delay › gain -10 → -5 (mix_engineer); Reggae Marimba › Send to Reverb › gain -18 → -10 (mix_engineer); Reggae Organ › Send to Reverb › gain -18 → -12 (mix_engineer); Soundfont › Send to Delay › gain -10 → -4 (mix_engineer).",
+   "team_lead: The audio engine has stalled: the playhead stopped while playing. The last changes before it: Skank Muted Guitar › Send to Delay › gain -10 → -5 (mix_engineer); Reggae Marimba › Send to Reverb › gain -18 → -10 (mix_engineer); Reggae Organ › Send to Reverb › gain -18 → -12 (mix_engineer); Soundfont › Send to Delay › gain -10 → -4 (mix_engineer).",
+   "producer: let's try minor key instead of major. can you give me a control to test out different keys?",
+   "team_lead: I'm moving the bass, guitar, organ, marimba and melodica to F minor, and there's a Key control on my card to try F major, F minor, D minor or G minor. Also, playback has stalled several times, so you may want to check the transport.",
+   "team_lead: silent",
+   "team_lead: D minor is in: everything moved down three semitones with the rhythms kept, and the bass's lowest notes went up an octave to stay in range.",
+   "team_lead: silent",
+   "team_lead: G minor is in: the bass, guitar, organ, marimba and melodica are all moved up a fourth, rhythms unchanged. Two high marimba notes were dropped an octave to stay in its range.",
+   "team_lead: silent",
+   "team_lead: silent"
+  ]
+ }
+]

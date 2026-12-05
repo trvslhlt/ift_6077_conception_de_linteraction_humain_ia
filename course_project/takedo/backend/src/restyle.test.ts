@@ -390,7 +390,7 @@ describe("a style's effects", () => {
             timeline: {bpm: 90, signature: [4, 4], length: "5.1.1"}, tracks: [melody, chords], master: {volume: 0, effects: []}}
         const echo = effectSteps("reggae", dub.effects, now, catalog).find(step => step.plan.op === "add_effect" && step.plan.track === "t1")
         assert.ok(echo?.plan.op === "add_effect" && echo.plan.device === "Delay"
-            && echo.plan.settings.some(setting => setting.param === "delayMusical" && setting.value === DelayTimes.indexOf("3/16")), "the dub echo on the melody")
+            && echo.plan.settings.some(setting => setting.param === "delayMusical" && setting.value === DelayTimes.indexOf("1/16")), "the dub echo on the melody (the producer's, 2026-12-05)")
         const cleared = effectSteps("house", house.effects, now, catalog)
         assert.ok(cleared.some(step => step.plan.op === "ramp" && step.plan.ref === "t2.fx1.highPass/frequency" && step.plan.to === 150), "the keys' strip EQ glides to cut the lows")
         assert.ok(!effectSteps("house", house.effects, now, catalog, new Set(["Keys"])).some(step => step.plan.op === "ramp" && step.plan.ref === "t2.fx1.highPass/frequency"), "a part's own cut stays")
