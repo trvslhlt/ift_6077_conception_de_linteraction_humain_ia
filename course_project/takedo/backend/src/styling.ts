@@ -86,9 +86,10 @@ export class Styling {
         const loop = snapshot.playback.loop, barOf = (pos: string) => Number(pos.split(".")[0])
         const phrase = made.moves.some(move => move.role === "lead" && move.old === null) ? template.parts.lead?.phrase_bars ?? 0 : 0
         // A song made from nothing: the loop over all of it, on (2026-12-05: the producer looped bars 1–8 by hand).
-        const widen = made.bars !== null ? this.#loop(direction, 1, made.bars)
-            : loop.on && phrase > barOf(loop.to) - barOf(loop.from) ? this.#loop(direction, barOf(loop.from), barOf(loop.from) + phrase - 1) : null
-        void set.then(() => widen ?? undefined).then(() => Promise.all(made.moves.map(move => this.#move(direction, move, beats))))
+        // After the tempo, never beside it: both are scripts, and the second was refused (2026-12-05, scenario dub-empty).
+        const widen = made.bars !== null ? () => this.#loop(direction, 1, made.bars!)
+            : loop.on && phrase > barOf(loop.to) - barOf(loop.from) ? () => this.#loop(direction, barOf(loop.from), barOf(loop.from) + phrase - 1) : null
+        void set.then(() => widen?.()).then(() => Promise.all(made.moves.map(move => this.#move(direction, move, beats))))
             .then(results => this.#host.log.write("board", {event: "restyle", style, direction: direction.id, results}))
             .then(() => this.#styleControls(direction, snapshot, made.moves))
             .catch(error => this.#host.log.write("error", {where: "style_controls", error: String(error)}))
