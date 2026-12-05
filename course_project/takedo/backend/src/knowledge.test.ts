@@ -390,6 +390,14 @@ describe("kits", {skip: samples.size === 0 ? "no samples/ (make samples)" : fals
         }
         assert.match(String(withSamples.soundfont({sound: "GeneralUser GS/Kazoo Deluxe"}, snapshot)), /no sound/)
     })
+    it("plays a kept sound at the level asked for, the tuning's level taken as its loudness next to the default", () => {
+        // 2026-12-05: "very quiet" layers asked for at -26 dB played at the producer's tuning, the default -6.
+        const kept = withSamples.library?.entry("GeneralUser GS/Crystal")
+        assert.equal(kept?.verdict, "kept")
+        const level = (input: Record<string, unknown>) => /"volume_db":(-?[\d.]+)/.exec(String((withSamples.soundfont({sound: "GeneralUser GS/Crystal", name: "Glass", ...input}, snapshot) as { code: string }).code))?.[1]
+        assert.equal(level({volume_db: -26}), String(-26 + (kept!.tuning.level_db + 6)))
+        assert.equal(level({}), String(kept!.tuning.level_db))
+    })
     it("writes a part onto an existing notes track, and refuses tracks that aren't there or aren't notes", () => {
         const made = knowledge.part({track: "t2", notes: {notes: [[0, 60, 4, 0.6]], loop_bars: 2, from_bar: 3, bars: 8}}, snapshot)
         assert.ok(typeof made !== "string" && made.code.includes("return kb.pattern(args)") && made.code.includes('"track":"t2"')

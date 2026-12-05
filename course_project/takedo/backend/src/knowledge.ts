@@ -702,7 +702,11 @@ export const loadKnowledge = (dir: string, catalog: Catalog, warn: (text: string
             : {...written, notes: (written.notes as Array<[number, number, number, number]>).map(([beat, pitch, length, velocity]) =>
                 [beat, Math.max(0, Math.min(127, pitch + 12 * tuning.octave)), length, velocity])}
         // start_db: a level to come in at, before a fade up (restyle.ts's crossfades).
-        const volume = volumeOf(input.start_db) ?? (tuning !== null ? tuning.level_db : volumeOf(input.volume_db))
+        // A level asked for wins, the tuning's taken as how loud the sound is next to the default (2026-12-05: two "very
+        // quiet" ambient layers asked for -26 and -30 dB played at the tuning's -6, the producer muting one by hand).
+        const asked = volumeOf(input.volume_db)
+        const volume = volumeOf(input.start_db) ?? (asked === null ? tuning?.level_db ?? null
+            : tuning === null ? asked : Math.max(-60, Math.min(6, asked + tuning.level_db - DefaultTuning.level_db)))
         // tone: a high- and low-pass given (restyle.ts: a template part's, learned from the producer), over the tuning's.
         const tone = isRecord(input.tone) && typeof input.tone.low_cut === "number" && typeof input.tone.high_cut === "number"
             ? {low_cut: input.tone.low_cut, high_cut: input.tone.high_cut} : null

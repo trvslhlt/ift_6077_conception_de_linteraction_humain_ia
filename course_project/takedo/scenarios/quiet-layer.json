@@ -1,0 +1,6 @@
+{"//": "A quiet layer asked for (2026-12-05, session 0ba491e9: the sound designer made two 'very quiet' ambient layers at -26 and -30 dB, and they played at -6, the producer's kept tuning level overriding the level asked for; the producer muted one by hand). The new layer should sit well under the song, at the level the worker chose.",
+ "project": "01_good_base.odb", "mode": "compose", "messages": [
+  {"text": "add a very quiet glassy shimmer texture on its own track, far in the background"},
+  {"wait_ms": 45000}
+ ]
+}
