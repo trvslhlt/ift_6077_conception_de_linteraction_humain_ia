@@ -1,0 +1,11 @@
+{
+  "//": "Chords and bass rewritten at once (2026-12-05, session 726bad37, ambient: a key change to D Dorian gave the chords and the bass to two workers at the same time; the chords became Dm7 4 bars, G6 4 bars, the bass D G C A two bars each, not their roots). Each piece's goal carries the chords by bar, and the bass follows their roots.",
+  "project": "01_good_base.odb",
+  "mode": "compose",
+  "messages": [
+    {"text": "add soft held chords on a piano"},
+    {"wait_ms": 60000},
+    {"text": "move the whole song to D dorian, new chords, and the bass under them"},
+    {"wait_ms": 70000}
+  ]
+}
