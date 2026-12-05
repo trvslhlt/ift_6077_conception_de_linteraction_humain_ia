@@ -30,7 +30,8 @@ export type ParamState = { ref: string, name: string, value: number, display: st
 // key: the device type ("Vaporisateur"). Effects have a ref (t1.fx1, master.fx1) and their parameters.
 // sound: a soundfont's preset as the sound library names it ("GeneralUser GS/Accordion"): a swap by hand keeps the box's
 // label, so the name alone didn't say (2026-12-05, session d4535772: the producer's accordion read as "Soundfont").
-export type Device = { key: string, name: string, enabled: boolean, ref?: string, params?: ParamState[], sound?: string }
+// drums: a soundfont's drum kit (its preset in a drum bank, 120 or 128): its notes are hits, not pitches.
+export type Device = { key: string, name: string, enabled: boolean, ref?: string, params?: ParamState[], sound?: string, drums?: boolean }
 export type Content =                               // what a note triggers
     | { pads: Array<{ note: number, name: string }> }       // Playfield: MIDI note → sample
     | { script: string }                            // a script device: named, not described

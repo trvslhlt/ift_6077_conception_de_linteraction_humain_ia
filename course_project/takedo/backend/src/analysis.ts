@@ -43,7 +43,8 @@ export const findKey = (notes: ReadonlyArray<Note>): DetectedKey | null => {
 // A kit's pads (a track whose instrument plays samples on notes: Playfield), or null for a pitched part.
 export const padsOf = (track: Track): ReadonlyArray<{ note: number, name: string }> | null =>
     track.device?.content !== undefined && "pads" in track.device.content ? track.device.content.pads : null
-export const isDrums = (track: Track): boolean => padsOf(track) !== null
+// Or a soundfont's drum kit (2026-12-05: the dub Room Kit's hits were read as off-key notes and as a pitched part).
+export const isDrums = (track: Track): boolean => padsOf(track) !== null || track.device?.drums === true
 // A part with nothing above openDAW's C3 (MIDI 60) is a bass line.
 export const isBassLine = (pitches: ReadonlyArray<number>): boolean => pitches.length > 0 && Math.max(...pitches) < 60
 
@@ -70,8 +71,8 @@ export const analyse = (snapshot: Snapshot): Analysis => {
             offGrid: notes.filter(([pos]) => pos.includes(":")).length
         }
         if (isDrums(track)) {
-            const pads = new Map((track.device!.content as { pads: Array<{ note: number, name: string }> }).pads
-                .map(pad => [pad.note, pad.name]))
+            // A soundfont kit has no pads to name its hits: by note number.
+            const pads = new Map((padsOf(track) ?? []).map(pad => [pad.note, pad.name]))
             part.hits = {}
             notes.forEach(([pos, pitch]) => (part.hits![pads.get(pitch) ?? `note ${pitch}`] ??= []).push(pos))
         } else {

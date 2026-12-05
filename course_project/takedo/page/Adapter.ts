@@ -64,11 +64,11 @@ export const deviceKey = (box: Box): string => box.name.replace(/(Device)?Box$/,
 const describe = (device: DeviceBoxAdapter): Device =>
     ({key: deviceKey(device.box), name: device.labelField.getValue(), enabled: device.enabledField.getValue(), ...soundOf(device)})
 // A soundfont's file and preset ("GeneralUser GS/Accordion"), once loaded.
-const soundOf = (device: DeviceBoxAdapter): { sound?: string } => {
+const soundOf = (device: DeviceBoxAdapter): { sound?: string, drums?: boolean } => {
     if (!(device instanceof SoundfontDeviceBoxAdapter)) {return {}}
     const file = device.box.file.targetVertex.match({none: () => "", some: vertex => (vertex.box as SoundfontFileBox).fileName.getValue()})
-    const preset = device.preset.match({none: () => "", some: preset => preset.header.name})
-    return file !== "" && preset !== "" ? {sound: `${file}/${preset}`} : {}
+    const preset = device.preset.match({none: () => null, some: preset => preset})
+    return file !== "" && preset !== null ? {sound: `${file}/${preset.header.name}`, ...(preset.header.bank >= 120 ? {drums: true} : {})} : {}
 }
 // What a note triggers, where openDAW says: a Playfield's pads (the slot index is the MIDI note).
 const content = (device: DeviceBoxAdapter): { content?: Content } =>
