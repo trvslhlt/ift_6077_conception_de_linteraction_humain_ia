@@ -87,6 +87,15 @@
       "said": "that instrument should not be used for a lead melody. it sounds like a life support machine",
       "date": "2026-12-05",
       "not_sound": "GeneralUser GS/Clarinet"
+    },
+    {
+      "style": "ambient",
+      "role": null,
+      "text": "Ambient pads swell in slowly on each chord (a synth with a slow attack); never the Bowed Glass, whose attack is too harsh.",
+      "said": "the attack on \"ambient glass\" is too harsh / i think we will need an instrument with a slower attack",
+      "date": "2026-12-05",
+      "layer": "Ambient Pad",
+      "not_sound": "GeneralUser GS/Bowed Glass"
     }
   ]
 }

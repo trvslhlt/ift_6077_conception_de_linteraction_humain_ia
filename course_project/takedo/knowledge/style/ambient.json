@@ -1,9 +1,9 @@
 {
   "style": "ambient",
-  "about": "ambient (Brian Eno, Harold Budd, Stars of the Lid): music to sit in, not to dance to: long soft-attack pads holding open major-7th and add9 chords for two bars at a time, a low drone under them, sparse soft piano notes drifting on top, a harp rippling now and then, at most a barely-there pulse far back; 60-80 BPM, slow, no backbeat, everything far away in long reverb and echo",
+  "about": "ambient (Brian Eno, Harold Budd, Stars of the Lid): music to sit in, not to dance to: soft synth pads swelling in slowly on every chord, in D Dorian (the minor third and major sixth both ringing, neither major nor minor: Dm7 for four bars, G6 for four), a low drone under them, sparse soft piano notes drifting on top, at most a barely-there pulse far back; about 63 BPM, slow, no backbeat, everything far away in long reverb and echo",
   "tempo": [
     60,
-    80
+    63
   ],
   "parts": {
     "drums": {
@@ -30,10 +30,11 @@
       },
       "groove": "pattern/ambient-pulse",
       "tone": {
-        "low_cut": 40,
-        "high_cut": 2500
+        "low_cut": 400,
+        "high_cut": 20000
       },
-      "level_db": -20
+      "level_db": -20,
+      "says": "the producer's tone: low cut at 400 Hz, the top open (2026-12-05 review)"
     },
     "bass": {
       "sound": "HS TB-303/TB-BASS 2",
@@ -60,7 +61,7 @@
       "level_db": -13,
       "add": {
         "major": "Iadd9:8 IVmaj7:8 vi9:8 IVadd9:8",
-        "minor": "i9:8 VImaj7:8 iv9:8 VImaj7:8"
+        "minor": "i7:16 IV6:16"
       }
     },
     "lead": {
@@ -76,27 +77,66 @@
   },
   "layers": [
     {
-      "name": "Ambient Glass",
+      "name": "Ambient Pad",
       "kind": "pad",
-      "sound": "GeneralUser GS/Bowed Glass",
+      "synth": {
+        "device": "Vaporisateur",
+        "name": "Ambient Pad",
+        "settings": {
+          "oscillators/0/waveform": 1,
+          "oscillators/0/volume": 0,
+          "oscillators/1/waveform": 2,
+          "oscillators/1/volume": -12,
+          "oscillators/1/tune": 7,
+          "unisonCount": 3,
+          "unisonDetune": 15,
+          "unisonStereo": 0.6,
+          "cutoff": 1800,
+          "resonance": 0.1,
+          "attack": 2.5,
+          "decay": 1,
+          "sustain": 0.9,
+          "release": 3
+        }
+      },
       "range": [
         55,
         79
       ],
       "velocity": 0.35,
-      "level_db": -19
+      "level_db": -27.5,
+      "says": "replaces the Bowed Glass, whose attack the producer found too harsh; they chose Six Sines (a plugin a template can't name) at -27.7 dB: this is the nearest swelling pad, to audition (2026-12-05 review)"
     },
     {
-      "name": "Ambient Harp",
-      "kind": "arp",
-      "sound": "GeneralUser GS/Orchestral Harp",
-      "pattern": "x.......x.......",
+      "name": "Swell Pad",
+      "kind": "pad",
+      "synth": {
+        "device": "Vaporisateur",
+        "name": "Swell Pad",
+        "settings": {
+          "oscillators/0/waveform": 1,
+          "oscillators/0/volume": 0,
+          "oscillators/1/waveform": 2,
+          "oscillators/1/volume": -12,
+          "oscillators/1/tune": 7,
+          "unisonCount": 3,
+          "unisonDetune": 15,
+          "unisonStereo": 0.6,
+          "cutoff": 1200,
+          "resonance": 0.1,
+          "attack": 4,
+          "decay": 1,
+          "sustain": 0.9,
+          "release": 3
+        }
+      },
       "range": [
-        64,
-        86
+        38,
+        62
       ],
       "velocity": 0.35,
-      "level_db": -23
+      "level_db": -18.5,
+      "says": "the producer's second, low slow-swelling pad (their Six Sines at -18.4 dB, under the chords), to audition (2026-12-05 review)"
     }
   ],
   "master": "spacious and soft: long hall reverb and echoes, slow movement, a dark gentle top, no hard compression, no distortion, nothing punchy",
@@ -248,5 +288,6 @@
         }
       }
     ]
-  }
+  },
+  "key": "D minor"
 }

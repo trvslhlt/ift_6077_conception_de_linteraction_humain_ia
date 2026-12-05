@@ -1,0 +1,16 @@
+{
+  "//": "Ambient from an empty song (2026-12-05, session 726bad37: the producer's ambient song, 'a decent template for an ambient song'). The template's whole set by code: D Dorian (Dm7 four bars, G6 four), about 63 BPM, two slow-swelling Vaporisateur pads (the Bowed Glass's attack was too harsh), no harp, the drums' low cut at 400 Hz.",
+  "project": "01_good_base.odb",
+  "mode": "compose",
+  "messages": [
+    {
+      "setup": "let cleared = 0\nfor (let n = 1; n <= 12; n++) {\n    let unit\n    try {unit = ref(`t${n}`)} catch {continue}\n    if (unit === null || unit === undefined || unit.tracks === undefined) {continue}\n    for (const track of unit.tracks.collection.adapters()) for (const region of track.regions.collection.asArray()) {region.box.delete(); cleared++}\n}\nreturn cleared"
+    },
+    {
+      "text": "create an ambient song"
+    },
+    {
+      "wait_ms": 60000
+    }
+  ]
+}
