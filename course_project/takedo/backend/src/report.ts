@@ -5,7 +5,7 @@ import {existsSync, readdirSync, readFileSync, writeFileSync} from "node:fs"
 import {join} from "node:path"
 import type {Note, Snapshot, Track} from "../../shared/protocol.ts"
 import {analyse, type DetectedKey, isDrums} from "./analysis.ts"
-import {MaxReplySentences} from "./utility.ts"
+import {isSilent, MaxReplySentences} from "./utility.ts"
 import {type Entry as Activity, ownedBy} from "./ledger.ts"
 
 type Line = { from: string, shown?: string, text: string }
@@ -394,6 +394,9 @@ if (before === undefined || after === undefined) {
     }
     const long = run.messages.flatMap(message => message.replies).filter(line => sentences(line.text) > MaxReplySentences)
     check(long.length === 0, `${long.length} replies longer than ${MaxReplySentences} sentences`)
+    // The Team Lead's word for nothing new, said as a reply (2026-12-05, session d4535772: "silent" in the chat).
+    const silentReplies = run.messages.flatMap(message => message.replies).filter(line => isSilent(line.text))
+    check(silentReplies.length === 0, `${silentReplies.length} replies that only say "silent"`)
 }
 
 // Recording (2026-11-24, a non-looping jam): what the agents did while openDAW recorded. Their value changes (set,

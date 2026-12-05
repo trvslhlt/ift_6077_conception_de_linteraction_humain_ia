@@ -80,6 +80,8 @@ export const replyProblem = (text: string): string | null => {
     if (trimmed.length > MaxReplyChars) {return `it's ${trimmed.length} characters: at most ${MaxReplyChars}`}
     return null
 }
+// The Team Lead's word for "nothing new for the producer" (captain.ts): never said to them.
+export const isSilent = (text: string): boolean => /^\W*silent\W*$/i.test(text.trim())
 // When the model ends without calling reply: its first plain sentences, list lines and markdown dropped.
 export const asChatLine = (text: string): string => sentencesIn(text.split("\n")
     .filter(line => !/^\s*([-*•]|#)/.test(line)).join(" ").replace(/\*\*|`/g, "").trim())

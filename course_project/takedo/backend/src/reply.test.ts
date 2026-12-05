@@ -1,7 +1,7 @@
 // The utility's chat line: what its reply tool accepts, and the fallback when it ends without one (`make knowledge`).
 import {describe, it} from "node:test"
 import assert from "node:assert/strict"
-import {asChatLine, replyProblem} from "./utility.ts"
+import {asChatLine, isSilent, replyProblem} from "./utility.ts"
 
 describe("reply", () => {
     it("accepts one or two short plain sentences", () => {
@@ -19,5 +19,9 @@ describe("reply", () => {
     it("falls back to the first plain sentences of a long reply", () => {
         const long = "I'm turning this into a lofi girl beat in slow stages. Nothing should jump.\n\n- **Tempo:** it eases down.\n- **Drums:** softer.\n\nI haven't confirmed the Rhodes notes."
         assert.equal(asChatLine(long), "I'm turning this into a lofi girl beat in slow stages. Nothing should jump.")
+    })
+    it("never say \"silent\", the Team Lead's word for nothing new (2026-12-05: on dial moves it reached the chat)", () => {
+        for (const word of ["silent", "Silent.", " silent\n", "*silent*"]) {assert.ok(isSilent(word), word)}
+        assert.ok(!isSilent("The room went silent when the bass dropped."))
     })
 })

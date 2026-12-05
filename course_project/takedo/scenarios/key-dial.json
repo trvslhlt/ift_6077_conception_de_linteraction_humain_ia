@@ -1,0 +1,11 @@
+{
+  "//": "A Team Lead's choice control moved (2026-12-05, session d4535772, dub: 'let's try minor key instead of major. can you give me a control to test out different keys?'). Each move of the Key control ended the Team Lead's turn with the word \"silent\", which reached the chat; and the move after the first was described to the worker as the one before it. Two moves: each reply says what changed, none says \"silent\".",
+  "project": "01_good_base.odb",
+  "mode": "compose",
+  "messages": [
+    {"text": "let's try a minor key. can you give me a control to test out different keys?"},
+    {"wait_ms": 30000},
+    {"control": "", "widget": "choice", "value": 2}, {"wait_ms": 30000},
+    {"control": "", "widget": "choice", "value": 3}, {"wait_ms": 30000}
+  ]
+}

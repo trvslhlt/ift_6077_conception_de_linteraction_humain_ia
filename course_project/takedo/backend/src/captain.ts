@@ -7,7 +7,7 @@ import {type Anchor, type Direction, type Job, type Piece, type PieceKind, Piece
 import type {TeamLeadContext} from "./context.ts"
 import {performStep, projectFor} from "./members.ts"
 import {type AgentState, Kinds, type Kind} from "./notebook.ts"
-import {asChatLine, replyProblem} from "./utility.ts"
+import {asChatLine, isSilent, replyProblem} from "./utility.ts"
 import {modeBrief} from "./knowledge.ts"
 import {genresIn} from "./soundStyles.ts"
 import {ruleLine} from "./restyle.ts"
@@ -253,8 +253,10 @@ export class Captain {
             // A job's news too (2026-12-03, session 2dc3f2ff: two reports written as the turn's last words, reply never
             // called, so the producer heard nothing of the Bits redo or the snare).
             const reports = turn.kind === "job_finished" || turn.kind === "job_failed" || turn.kind === "job_failed_later"
-            const quiet = reports && /^\W*silent\W*$/i.test(result.trim())
-            const said = current.said ?? ((producers || reports) && !quiet ? asChatLine(result) : "")
+            // "silent" is never said, whatever the turn (2026-12-05, session d4535772: four dial moves on the Key
+            // control each ended with the word, and the producer read "silent" in the chat).
+            const quiet = isSilent(result)
+            const said = current.said !== undefined && !isSilent(current.said) ? current.said : current.said === undefined && (producers || reports) && !quiet ? asChatLine(result) : ""
             if (said !== "") {context.say(voice, said)}
             const jobs = context.board.running()
             context.card({agent: this.agent, name: this.name, doing: jobs.length > 0 ? `${jobs.length} job${jobs.length > 1 ? "s" : ""} running` : "idle"})
