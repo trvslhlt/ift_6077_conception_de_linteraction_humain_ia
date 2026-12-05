@@ -101,6 +101,17 @@ describe("a dial takes back only its own work (max A, max B, min A)", () => {
         assert.deepEqual(recall.conflicts, ["Drums (t1)"])
         assert.ok(!recall.scripts.some(script => /notes\("rt1"/.test(script.code)))
     })
+    it("brings the take's own tempo back, not plus a later direction's change, in the lane in a loop-off jam", () => {
+        // 2026-12-05: in a session the take plus a later direction's change came to 30 BPM; here it would be 120 + (60 − 84) = 96.
+        const both = [...entries, entry(40, "b1", {tempo: {from: 84, to: 60}})]
+        const jam: Snapshot = {...now, timeline: {...now.timeline, bpm: 60}, playback: {...now.playback, loop: {...now.playback.loop, on: false}, mode: "perform"}}
+        const back = recallOf(take.snapshot, jam, scopeOf(take, both, ["a1"]))
+        assert.deepEqual(back.tempo, {bpm: 120, says: "tempo back to 120 BPM"})
+        assert.ok(!back.scripts.some(script => /setBpm/.test(script.code)), "no steps with the lane switched off")
+        const looped = recallOf(take.snapshot, {...jam, playback: {...jam.playback, loop: {...jam.playback.loop, on: true}}}, scopeOf(take, both, ["a1"]))
+        assert.equal(looped.tempo, null)
+        assert.match(looped.scripts.find(script => script.bar === 4)?.code ?? "", /api\.setBpm\(120\)/)
+    })
     it("does nothing for a dial whose directions changed nothing since its take", () => {
         const idle = recallOf(take.snapshot, now, scopeOf(take, entries, ["c1"]))
         assert.deepEqual([idle.scripts, idle.values, idle.conflicts], [[], [], []])

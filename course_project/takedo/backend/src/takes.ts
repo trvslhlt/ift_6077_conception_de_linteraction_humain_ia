@@ -32,7 +32,9 @@ export class Takes {
     }
 
     keep(control: string, value: number, label: string, snapshot: Snapshot): Take {
-        const take: Take = {id: `k${this.#next++}`, control, value, t: Date.now(), label, snapshot}
+        // Timed as its snapshot, not as it's kept: a direction's edits by code (a tempo glide) can land between the two, and
+        // a recall counts only what landed after the take (2026-12-05, scenario perform-return: the tempo never came back).
+        const take: Take = {id: `k${this.#next++}`, control, value, t: snapshot.at.t > 0 ? snapshot.at.t : Date.now(), label, snapshot}
         const others = this.#takes.filter(kept => kept.control !== control)
         const own = this.#takes.filter(kept => kept.control === control && Math.abs(kept.value - value) > Same)
         this.#takes = [...others, ...own.slice(-(PerControl - 1)), take]
@@ -77,6 +79,9 @@ export type Recall = {
     first: Array<{ ref: string, to: number }>
     missing: string[]
     conflicts: string[]     // notes another direction changed too since the take: left as they are, for a worker
+    // In a loop-off jam, the tempo glides back in the tempo lane from the next bar, by kb.tempo (bars: RecallBars), sent at
+    // once: stepped a bar at a time with the lane switched off, it jumped (2026-12-05, a Perform session).
+    tempo: { bpm: number, says: string } | null
 }
 
 // What a recall may bring back (decided 2026-11-24, ARCHITECTURE.md "Ownership"): only what the dial's own directions
@@ -126,8 +131,13 @@ export const recallOf = (take: Snapshot, now: Snapshot, scope: Scope = everythin
     // A mute is a switch, not a number: brought back only when no other direction changed it too.
     const mutes = (ref: string) => scope.owns(`value ${ref}.mix.mute`) && !scope.shared(`value ${ref}.mix.mute`)
     const ramp = (ref: string, to: number, says: string, beats = span, bar = 1) => values.push({ref, to, beats, bar, says})
-    const tempo = scope.value("tempo", take.timeline.bpm)
-    if (scope.owns("tempo") && differs(tempo, now.timeline.bpm, 0.5)) {
+    // The take's own tempo, never plus other directions' changes: a tempo is a choice, not an offset (2026-12-05: the
+    // take's 68 BPM less a later direction's 120 → 80 brought a "back to the original" to 30 BPM).
+    const tempo = take.timeline.bpm
+    let glide: Recall["tempo"] = null
+    if (scope.owns("tempo") && differs(tempo, now.timeline.bpm, 0.5) && timeline) {
+        glide = {bpm: Math.round(tempo * 10) / 10, says: `tempo back to ${Math.round(tempo)} BPM`}
+    } else if (scope.owns("tempo") && differs(tempo, now.timeline.bpm, 0.5)) {
         for (let stage = 1; stage <= RecallBars; stage++) {
             const bpm = Math.round((now.timeline.bpm + (tempo - now.timeline.bpm) * stage / RecallBars) * 10) / 10
             line(stage, `project.timelineBox.tempoTrack.enabled.setValue(false); api.setBpm(${bpm})`,
@@ -237,5 +247,5 @@ const notes = (at, hits) => {
 `
     const scripts = [...lines].sort(([a], [b]) => a - b).map(([bar, {code, says}]) =>
         ({bar, code: `${notes ? helper : ""}${code.join("\n")}`, says: says.join(", ")}))
-    return {scripts, values, first, missing, conflicts}
+    return {scripts, values, first, missing, conflicts, tempo: glide}
 }

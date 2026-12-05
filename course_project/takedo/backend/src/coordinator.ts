@@ -548,7 +548,7 @@ export class Coordinator {
         const conflicts = recall.conflicts.length === 0 ? "" : ` Not brought back, because another direction changed them too since: ` +
             `${recall.conflicts.join(", ")}'s notes. To take this dial's part out of them, assign a piece for each (notes): its notes ` +
             `as they are now, without what this dial's direction did to them, at the dial's new position.`
-        if (recall.scripts.length === 0 && recall.values.length === 0) {return `Nothing to bring back for this dial: what it changed since take ${id} is as the take has it, or someone else's now.${conflicts}`}
+        if (recall.scripts.length === 0 && recall.values.length === 0 && recall.tempo === null) {return `Nothing to bring back for this dial: what it changed since take ${id} is as the take has it, or someone else's now.${conflicts}`}
         const says = await this.#sendRecall(agent, recall, now, `recall take ${id}`, reason, activity)
         return `Recalling take ${id} over the next ${RecallBars} bars, only what this dial's directions changed: ${says.join(", ")}.` +
             (recall.missing.length > 0 ? ` Can't bring back: ${recall.missing.join(", ")}.` : "") + conflicts
@@ -575,7 +575,7 @@ export class Coordinator {
         const wide: Scope = {owns: key => scope.owns(key) || blend.governs.has(key) || made(key), value: scope.value, shared: scope.shared}
         const recall = recallOf(blend.target, now, wide)
         const direction = this.#ledger.directionsOf(ref).at(-1)
-        const says = recall.scripts.length === 0 && recall.values.length === 0 ? []
+        const says = recall.scripts.length === 0 && recall.values.length === 0 && recall.tempo === null ? []
             : await this.#sendRecall(this.controls().find(control => control.ref === ref)?.owner ?? captain.agent, recall, now, `dial ${ref} to ${value.toFixed(2)}`, `dial ${ref}`,
                 direction === undefined ? undefined : {direction}, request => sent.add(request))
         this.#log.write("blend", {ref, value, f, from: lo.id, to: hi.id, says: [...blend.says, ...says], conflicts: recall.conflicts})
@@ -599,16 +599,30 @@ export class Coordinator {
                 this.release(agent, ["project.script"])
             }
         })
+        // The tempo's glide into the lane, sent at once: kb.tempo starts it on the next bar line.
+        const glide = recall.tempo === null ? [] : [(async () => {
+            const code = this.#knowledge?.script("tempo", {bpm: recall.tempo!.bpm, bars: RecallBars}) ?? null
+            if (code === null) {return `${recall.tempo!.says}: not done, no knowledge base`}
+            const claimed = this.claim(agent, ["project.script"], reason)
+            if (!claimed.ok) {return `${recall.tempo!.says}: not done, ${claimed.holder.replace("agent:", "")} is running a script`}
+            try {
+                const status = await this.request(agent, {op: "script", code, description: `${label}, the tempo gliding to ${recall.tempo!.bpm} BPM over ${RecallBars} bars`},
+                    {at: "asap"}, now.at.seq, reason, track, undefined, activity, {by: "code"})
+                return status.state === "applied" ? recall.tempo!.says : `${recall.tempo!.says}: not done (${status.reason}: ${status.detail ?? ""})`
+            } finally {
+                this.release(agent, ["project.script"])
+            }
+        })()]
         const values = recall.values.map(({ref, to, beats, bar, says}) =>
             performStep(this, agent, {plan: beats > 0 ? {op: "ramp", ref, to, beats} : {op: "set", ref, to}, when: at(bar), says, activity, decided: {by: "code"}}, reason, track))
-        const all = Promise.all([...scripts, ...values]).then(results => {
+        const all = Promise.all([...glide, ...scripts, ...values]).then(results => {
             const failed = results.filter(result => notDone(result))
             this.#log.write("take", {recalled: label, scripts: recall.scripts.length, values: recall.values.length, failed})
             const real = failed.filter(result => !/cancelled/.test(result))
             if (real.length > 0) {this.say(agent, `Part of bringing that version back didn't land: ${real.join("; ")}.`)}
         })
         void all
-        return [...recall.scripts.map(script => script.says), ...recall.values.map(value => value.says)].filter(text => text !== "")
+        return [...(recall.tempo === null ? [] : [recall.tempo.says]), ...recall.scripts.map(script => script.says), ...recall.values.map(value => value.says)].filter(text => text !== "")
     }
 
     // ---------- chat and routing ----------

@@ -295,7 +295,7 @@ export class ControlDeck {
             const ends = this.#host.takes().ends(ref)
             if (ends === null || control.value < ends.lo.value - Edge || control.value > ends.hi.value + Edge) {return false}
             const apart = recallOf(ends.hi.snapshot, ends.lo.snapshot)
-            return apart.scripts.length > 0 || apart.values.length > 0
+            return apart.scripts.length > 0 || apart.values.length > 0 || apart.tempo !== null
         }
         const glide = () => {
             this.moved.delete(ref)

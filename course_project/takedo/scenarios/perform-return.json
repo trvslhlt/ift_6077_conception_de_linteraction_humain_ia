@@ -1,0 +1,10 @@
+{"//": "Back to the original in a Perform jam (2026-12-05, session 0ba491e9: 'go back to the original' recalled the house dial's take, whose tempo stepped down a bar at a time to 30 BPM, the take's 68 less the ambient direction's 120 → 80, with the tempo lane switched off; the conductor then reset it, late, and it jumped). The recall should glide the tempo back to the take's own BPM in the tempo lane, from the next bar.",
+ "project": "01_good_base.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "evolve into lofi"},
+  {"wait_ms": 45000},
+  {"text": "go back to the original"},
+  {"wait_ms": 40000}
+ ]
+}
