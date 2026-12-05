@@ -1318,8 +1318,8 @@ export class Adapter implements Terminable {
             return invalid(`${plan.points?.length ?? 0} points: 1 to ${MaxPoints}`)
         }
         const outside = plan.points.find(point => !Number.isFinite(point.beat) || !Number.isFinite(point.value)
-            || point.beat < 0 || point.beat * PPQN.Quarter >= span)
-        if (outside !== undefined) {return invalid(`a point at beat ${outside.beat} (value ${outside.value}): beats run from 0 to under ${span / PPQN.Quarter}, the span's length`)}
+            || point.beat < 0 || point.beat * PPQN.Quarter > span)
+        if (outside !== undefined) {return invalid(`a point at beat ${outside.beat} (value ${outside.value}): beats run from 0 to ${span / PPQN.Quarter}, the span's length`)}
         const switched = isSwitch(parameter), stepped = switched || isStepped(parameter)
         const ceiling = ceilingOf(parameter.field)
         const ranged = (value: number): number => {
@@ -1329,7 +1329,9 @@ export class Adapter implements Terminable {
             return isStepped(parameter) ? Math.round(capped) : capped
         }
         const points = [...plan.points].sort((a, b) => a.beat - b.beat)
-            .map(point => ({at: Math.round(point.beat * PPQN.Quarter), value: ranged(point.value), glide: point.glide === true && !stepped}))
+            // A point on the span's end (a fade's last, 2026-12-05 scenario staged-name: refused, the fade never written)
+            // goes just inside it, a tick before.
+            .map(point => ({at: Math.min(span - 1, Math.round(point.beat * PPQN.Quarter)), value: ranged(point.value), glide: point.glide === true && !stepped}))
         const held = (): boolean => this.#held.has(parameter.address.toString())
         if (held()) {return this.#status(request, {state: "dropped", reason: "held"})}
         if (!(await this.#land(request))) {return}
