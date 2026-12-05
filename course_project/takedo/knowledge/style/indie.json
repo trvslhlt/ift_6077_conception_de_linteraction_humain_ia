@@ -1,6 +1,6 @@
 {
   "style": "indie",
-  "about": "indie pop/rock: a roomy acoustic kit played simply (kick 1 and 3, snare 2 and 4, straight 8th hats), a picked bass on steady root 8ths, jangly strummed clean guitar chords, a glockenspiel hook on top; 100-140 BPM, a little raw, mid-forward",
+  "about": "indie rock/pop: a roomy live kit played simply (kick 1 and 3, snare 2 and 4, loose 8th hats, a floor-tom pulse), a bass on steady root 8ths, bright jangly clean guitars strummed in 8ths with a 12-string picking arpeggios, a crunchy guitar underneath, a glockenspiel hook on top; I-vi-IV-V changes; 100-140 BPM, raw, roomy and mid-forward",
   "tempo": [
     100,
     140
@@ -8,27 +8,32 @@
   "parts": {
     "drums": {
       "sound": "GeneralUser GS/Room Kit",
-      "groove": "pattern/gmd-rock-indie-beat-1",
+      "groove": "pattern/indie-floor-tom",
       "level_db": -8
     },
     "bass": {
-      "sound": "GeneralUser GS/Pick Bass",
+      "sound": "GeneralUser GS/Finger Bass",
       "range": [
-        28,
-        48
+        31,
+        50
       ],
+      "rhythm": "x.x.x.x.x.x.x.x.",
+      "hit_beats": 0.45,
+      "velocity": 0.7,
       "level_db": -10
     },
     "chords": {
       "sound": "GeneralUser GS/Clean Guitar",
       "range": [
-        50,
+        52,
         74
       ],
+      "rhythm": "X.x.x.xxX.x.x.xx",
+      "hit_beats": 0.4,
       "velocity": 0.65,
-      "level_db": -14,
+      "level_db": -13,
       "add": {
-        "major": "I:4 iii:4 vi:4 IV:4",
+        "major": "I:4 vi:4 IVmaj7:4 V:4",
         "minor": "i:4 VI:4 III:4 VII:4"
       }
     },
@@ -38,38 +43,39 @@
         64,
         84
       ],
+      "phrase_bars": 8,
       "velocity": 0.6,
       "level_db": -16
     }
   },
   "layers": [
     {
-      "name": "Indie Strings",
-      "kind": "pad",
-      "sound": "GeneralUser GS/Slow Strings",
-      "range": [
-        55,
-        79
-      ],
-      "velocity": 0.4,
-      "level_db": -22
-    },
-    {
-      "name": "Indie Guitar",
+      "name": "Indie Jangle",
       "kind": "arp",
-      "sound": "GeneralUser GS/Clean Guitar 2",
+      "sound": "GeneralUser GS/12-String Guitar",
       "pattern": "x.x.x.x.x.x.x.x.",
       "range": [
         59,
         81
       ],
-      "velocity": 0.45,
-      "level_db": -22
+      "velocity": 0.5,
+      "level_db": -21
+    },
+    {
+      "name": "Indie Crunch",
+      "kind": "pad",
+      "sound": "GeneralUser GS/Overdrive Guitar",
+      "range": [
+        48,
+        67
+      ],
+      "velocity": 0.4,
+      "level_db": -26
     }
   ],
-  "master": "natural and a little raw: mid-forward guitars, roomy drums, light compression; not hyper-polished, no heavy low-pass",
+  "master": "natural and a little raw: mid-forward guitars, roomy drums, light compression keeping the dynamics; clear, not muddy, not hyper-polished, no heavy low-pass",
   "space": {
-    "summary": "a roomy, natural space, guitars wide, the lead in a quarter echo",
+    "summary": "a roomy, natural space: guitars spread but not hard-panned so the middle stays full, the glockenspiel in a quarter echo",
     "reverb": {
       "decay": 0.7,
       "damping": 0.4,
@@ -102,7 +108,7 @@
         "delay": -60
       },
       "pad": {
-        "pan": 0.25,
+        "pan": 0.45,
         "reverb": -12,
         "delay": -60
       },
@@ -112,7 +118,7 @@
         "delay": -20
       },
       "other": {
-        "pan": 0,
+        "pan": 0.35,
         "reverb": -18,
         "delay": -60
       }

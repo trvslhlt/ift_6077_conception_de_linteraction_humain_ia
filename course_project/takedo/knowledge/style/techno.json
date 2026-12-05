@@ -1,8 +1,8 @@
 {
   "style": "techno",
-  "about": "techno (Berlin and Detroit): a relentless TR-909 kick on every beat with 16th hats, off-beat open hats and a ride, a dark rolling TB-303 bass under it, a Detroit string chord held low in the background, a sparse one- or two-note synth riff; 128-138 BPM, dark and hypnotic",
+  "about": "techno (Berlin and Detroit): a relentless, straight TR-909 kick on every beat with no clap on 2 and 4, 16th hats, off-beat open hats, an 8th ride and rimshots syncopated against the kick; a dark rolling TB-303 bass filling the 16ths between the kicks; minor, near-static harmony: a Detroit minor-seventh string chord held low in the background; an acid line and a sparse bell riff repeating hypnotically; 130-138 BPM, dark, minimal and hypnotic",
   "tempo": [
-    128,
+    130,
     138
   ],
   "parts": {
@@ -40,7 +40,7 @@
           }
         ]
       },
-      "groove": "pattern/four-on-the-floor",
+      "groove": "pattern/techno-rolling-909",
       "level_db": -7
     },
     "bass": {
@@ -49,7 +49,9 @@
         28,
         43
       ],
-      "level_db": -10
+      "level_db": -10,
+      "rhythm": ".xxx.xxx.xxx.xxx",
+      "hit_beats": 0.2
     },
     "chords": {
       "sound": "openDAW/String Brass",
@@ -59,14 +61,14 @@
       ],
       "rhythm": "hold",
       "velocity": 0.5,
-      "level_db": -17,
+      "level_db": -18,
       "tone": {
         "low_cut": 150,
         "high_cut": 6000
       },
       "add": {
-        "major": "vi7:8 V:8",
-        "minor": "i7:8 VII:8"
+        "major": "vi7:8 V:4 ii7:4",
+        "minor": "i7:8 VII:4 iv7:4"
       }
     },
     "lead": {
@@ -76,7 +78,8 @@
         76
       ],
       "velocity": 0.6,
-      "level_db": -17
+      "level_db": -17,
+      "phrase_bars": 4
     }
   },
   "layers": [
@@ -88,25 +91,25 @@
         55,
         79
       ],
-      "velocity": 0.4,
-      "level_db": -22
+      "velocity": 0.35,
+      "level_db": -24
     },
     {
-      "name": "Techno Pluck",
+      "name": "Techno Acid",
       "kind": "arp",
-      "sound": "openDAW/Retro Pluck",
+      "sound": "HS TB-303/TB-BASS 3",
       "pattern": "x.xx.x.xx.x.x.xx",
       "range": [
-        64,
-        86
+        48,
+        67
       ],
-      "velocity": 0.45,
+      "velocity": 0.5,
       "level_db": -22
     }
   ],
-  "master": "dark, dense and driving: a heavy mono low end, the kick loudest, highs controlled rather than bright, a little analog grit at most",
+  "master": "dark, dense and driving: a heavy mono low end, the kick loudest, highs controlled rather than bright, a little analog grit",
   "space": {
-    "summary": "a big dark space, synths in a dotted echo, drums dry and centred",
+    "summary": "a big dark space, synths and percussion in a dotted 3/16 echo, the kick and bass dry and centred",
     "reverb": {
       "decay": 0.85,
       "damping": 0.5,
@@ -250,6 +253,15 @@
     ],
     "master": [
       {
+        "device": "Waveshaper",
+        "says": "a little analog grit",
+        "settings": {
+          "inputGain": 4,
+          "outputGain": -3,
+          "mix": 0.15
+        }
+      },
+      {
         "device": "Compressor",
         "says": "glue",
         "settings": {
@@ -265,6 +277,27 @@
         "says": "loud",
         "settings": {
           "threshold": -2.5
+        }
+      }
+    ],
+    "other": [
+      {
+        "device": "Revamp",
+        "says": "acid line kept out of the bass",
+        "settings": {
+          "highPass/enabled": 1,
+          "highPass/frequency": 180
+        }
+      },
+      {
+        "device": "Delay",
+        "says": "dotted echo",
+        "settings": {
+          "delayMusical": "3/16",
+          "feedback": 0.45,
+          "filter": -0.2,
+          "wet": -18,
+          "dry": 0
         }
       }
     ]

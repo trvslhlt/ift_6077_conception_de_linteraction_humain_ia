@@ -1,0 +1,271 @@
+{
+  "key": "pattern/synthwave-drive",
+  "kind": "pattern",
+  "summary": "Synthwave drive, 2 bars: LinnDrum kick on 1 and 3 with a push on the and of 2, a big snare and clap together on 2 and 4, soft sixteenth hats that drop out under the snare, an open hat lifting into the turnaround",
+  "tags": [
+    "synthwave",
+    "retrowave",
+    "outrun",
+    "80s",
+    "drums"
+  ],
+  "devices": [],
+  "links": [],
+  "checked": {
+    "how": "written",
+    "by": "claude (style research)",
+    "date": "2026-12-05",
+    "opendaw": "652e6ca"
+  },
+  "body": [
+    "The 80s drum-machine rock beat synthwave is built on (kick 1 and 3, snare 2 and 4, an extra kick on the and of 2), 16th hats quiet and left out on the backbeats so the gated snare has room (Native Instruments' synthwave walkthrough). 80-118 BPM. Run the snare into a gated reverb.",
+    "Sources: https://www.ujam.com/tutorials/how-to-synthwave-drum-patterns/, https://www.native-instruments.com/blogs/blog/synthwave, https://www.edmprod.com/how-to-make-synthwave/"
+  ],
+  "pattern": {
+    "type": "drums",
+    "beats": 8,
+    "hits": [
+      [
+        0.0,
+        "closed_hat",
+        0.35
+      ],
+      [
+        0,
+        "kick",
+        0.95
+      ],
+      [
+        0.25,
+        "closed_hat",
+        0.22
+      ],
+      [
+        0.5,
+        "closed_hat",
+        0.5
+      ],
+      [
+        0.75,
+        "closed_hat",
+        0.22
+      ],
+      [
+        1,
+        "clap",
+        0.55
+      ],
+      [
+        1,
+        "snare",
+        0.95
+      ],
+      [
+        1.25,
+        "closed_hat",
+        0.22
+      ],
+      [
+        1.5,
+        "closed_hat",
+        0.5
+      ],
+      [
+        1.5,
+        "kick",
+        0.7
+      ],
+      [
+        1.75,
+        "closed_hat",
+        0.22
+      ],
+      [
+        2.0,
+        "closed_hat",
+        0.35
+      ],
+      [
+        2,
+        "kick",
+        0.95
+      ],
+      [
+        2.25,
+        "closed_hat",
+        0.22
+      ],
+      [
+        2.5,
+        "closed_hat",
+        0.5
+      ],
+      [
+        2.75,
+        "closed_hat",
+        0.22
+      ],
+      [
+        3,
+        "clap",
+        0.55
+      ],
+      [
+        3,
+        "snare",
+        0.95
+      ],
+      [
+        3.25,
+        "closed_hat",
+        0.22
+      ],
+      [
+        3.5,
+        "closed_hat",
+        0.5
+      ],
+      [
+        3.75,
+        "closed_hat",
+        0.22
+      ],
+      [
+        4.0,
+        "closed_hat",
+        0.35
+      ],
+      [
+        4,
+        "kick",
+        0.95
+      ],
+      [
+        4.25,
+        "closed_hat",
+        0.22
+      ],
+      [
+        4.5,
+        "closed_hat",
+        0.5
+      ],
+      [
+        4.75,
+        "closed_hat",
+        0.22
+      ],
+      [
+        5,
+        "clap",
+        0.55
+      ],
+      [
+        5,
+        "snare",
+        0.95
+      ],
+      [
+        5.25,
+        "closed_hat",
+        0.22
+      ],
+      [
+        5.5,
+        "closed_hat",
+        0.5
+      ],
+      [
+        5.5,
+        "kick",
+        0.7
+      ],
+      [
+        5.75,
+        "closed_hat",
+        0.22
+      ],
+      [
+        6.0,
+        "closed_hat",
+        0.35
+      ],
+      [
+        6,
+        "kick",
+        0.95
+      ],
+      [
+        6.25,
+        "closed_hat",
+        0.22
+      ],
+      [
+        6.5,
+        "closed_hat",
+        0.5
+      ],
+      [
+        6.75,
+        "closed_hat",
+        0.22
+      ],
+      [
+        6.75,
+        "kick",
+        0.6
+      ],
+      [
+        7,
+        "clap",
+        0.55
+      ],
+      [
+        7,
+        "snare",
+        0.95
+      ],
+      [
+        7.25,
+        "closed_hat",
+        0.22
+      ],
+      [
+        7.5,
+        "open_hat",
+        0.45
+      ],
+      [
+        7.75,
+        "closed_hat",
+        0.22
+      ]
+    ]
+  },
+  "apply": {
+    "params": {
+      "track": {
+        "type": "track",
+        "about": "the drum track (a kit)"
+      },
+      "from_bar": {
+        "type": "number",
+        "optional": true
+      },
+      "bars": {
+        "type": "number",
+        "optional": true
+      }
+    },
+    "steps": [
+      {
+        "op": "pattern",
+        "input": {
+          "track": "$track",
+          "from_bar": "$from_bar",
+          "bars": "$bars"
+        }
+      }
+    ]
+  }
+}

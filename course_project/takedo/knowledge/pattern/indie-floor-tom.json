@@ -1,0 +1,231 @@
+{
+  "key": "pattern/indie-floor-tom",
+  "kind": "pattern",
+  "summary": "Indie rock, 2 bars: kick on 1 and 3, snare on 2 and 4, loose 8th hats a touch off the grid, a soft floor tom pulsing every beat under them",
+  "tags": [
+    "indie",
+    "indie rock",
+    "rock",
+    "straight",
+    "live drums",
+    "drums"
+  ],
+  "devices": [],
+  "links": [],
+  "checked": {
+    "how": "written",
+    "by": "claude (style research)",
+    "date": "2026-12-05",
+    "opendaw": "652e6ca"
+  },
+  "sources": [
+    {
+      "title": "UJAM, the ultimate guide to indie rock",
+      "url": "https://www.ujam.com/tutorials/the-ultimate-guide-to-indie-rock/"
+    },
+    {
+      "title": "Mixdown, 10 essential indie rock production techniques",
+      "url": "https://mixdownmag.com.au/features/10-essential-indie-rock-music-production-techniques/"
+    }
+  ],
+  "body": [
+    "About 100-140 BPM. Simple and steady, played like a live drummer (velocities and timing vary a little); the floor tom pulse is the indie colour, drop it if it muddies the bass."
+  ],
+  "pattern": {
+    "type": "drums",
+    "beats": 8,
+    "hits": [
+      [
+        0,
+        "closed_hat",
+        0.58
+      ],
+      [
+        0,
+        "kick",
+        0.9
+      ],
+      [
+        0,
+        "tom_low",
+        0.3
+      ],
+      [
+        0.504,
+        "closed_hat",
+        0.37
+      ],
+      [
+        1,
+        "tom_low",
+        0.3
+      ],
+      [
+        1.001,
+        "closed_hat",
+        0.6
+      ],
+      [
+        1.01,
+        "snare",
+        0.88
+      ],
+      [
+        1.489,
+        "closed_hat",
+        0.42
+      ],
+      [
+        1.989,
+        "closed_hat",
+        0.61
+      ],
+      [
+        2,
+        "kick",
+        0.85
+      ],
+      [
+        2,
+        "tom_low",
+        0.3
+      ],
+      [
+        2.49,
+        "closed_hat",
+        0.37
+      ],
+      [
+        2.998,
+        "closed_hat",
+        0.66
+      ],
+      [
+        3,
+        "tom_low",
+        0.3
+      ],
+      [
+        3.01,
+        "snare",
+        0.92
+      ],
+      [
+        3.491,
+        "closed_hat",
+        0.39
+      ],
+      [
+        4,
+        "kick",
+        0.9
+      ],
+      [
+        4,
+        "tom_low",
+        0.3
+      ],
+      [
+        4.003,
+        "closed_hat",
+        0.67
+      ],
+      [
+        4.502,
+        "closed_hat",
+        0.41
+      ],
+      [
+        5,
+        "tom_low",
+        0.3
+      ],
+      [
+        5.01,
+        "snare",
+        0.88
+      ],
+      [
+        5.011,
+        "closed_hat",
+        0.57
+      ],
+      [
+        5.509,
+        "closed_hat",
+        0.39
+      ],
+      [
+        5.991,
+        "closed_hat",
+        0.57
+      ],
+      [
+        6,
+        "kick",
+        0.85
+      ],
+      [
+        6,
+        "tom_low",
+        0.3
+      ],
+      [
+        6.495,
+        "closed_hat",
+        0.46
+      ],
+      [
+        6.5,
+        "kick",
+        0.6
+      ],
+      [
+        6.992,
+        "closed_hat",
+        0.63
+      ],
+      [
+        7,
+        "tom_low",
+        0.3
+      ],
+      [
+        7.01,
+        "snare",
+        0.95
+      ],
+      [
+        7.503,
+        "closed_hat",
+        0.4
+      ]
+    ]
+  },
+  "apply": {
+    "params": {
+      "track": {
+        "type": "track",
+        "about": "the drum track (a kit)"
+      },
+      "from_bar": {
+        "type": "number",
+        "optional": true
+      },
+      "bars": {
+        "type": "number",
+        "optional": true
+      }
+    },
+    "steps": [
+      {
+        "op": "pattern",
+        "input": {
+          "track": "$track",
+          "from_bar": "$from_bar",
+          "bars": "$bars"
+        }
+      }
+    ]
+  }
+}

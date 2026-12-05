@@ -1,0 +1,70 @@
+{
+  "key": "pattern/edm-bigroom",
+  "kind": "pattern",
+  "summary": "Festival EDM / big room, 4 bars at 126-130: hard kick on every beat, clap layered with a low snare on 2 and 4, open hat on the off-beats, a 16th shaker, a snare roll building through the last beat of bar 4",
+  "tags": [
+    "edm",
+    "big room",
+    "progressive house",
+    "electro house",
+    "festival",
+    "four on the floor",
+    "drums"
+  ],
+  "devices": [],
+  "links": [],
+  "checked": {
+    "how": "written",
+    "by": "claude (style research)",
+    "date": "2026-12-05",
+    "opendaw": "652e6ca"
+  },
+  "sources": [
+    {
+      "title": "native-instruments.com: progressive-house",
+      "url": "https://www.native-instruments.com/blogs/blog/progressive-house"
+    },
+    {
+      "title": "splice.com: spinnin-records-big-room-house",
+      "url": "https://splice.com/blog/spinnin-records-big-room-house/"
+    },
+    {
+      "title": "attackmagazine.com: big-room-house",
+      "url": "https://www.attackmagazine.com/technique/beat-dissected/big-room-house/"
+    }
+  ],
+  "body": [
+    "Native Instruments' progressive house beat: a kick on each beat, 909 claps on 2 and 4, closed and open hats on the off-beats, a shaker with accented 16ths (velocities 68, 94, 85, 97). Big room layers a low snare under the clap for weight and builds with 16th snare rolls."
+  ],
+  "pattern": {
+    "type": "drums",
+    "bars": 4,
+    "mini": "[[bd:1]*4, ~ [cp:0.9, sd:0.6] ~ [cp:0.9, sd:0.6], [~ oh:0.55]*4, [~ hh:0.3]*4, [sh:0.35 sh:0.48 sh:0.43 sh:0.5]*4, <~ ~ ~ [~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ sd:0.4 sd:0.5 sd:0.6 sd:0.75]>]"
+  },
+  "apply": {
+    "params": {
+      "track": {
+        "type": "track",
+        "about": "the drum track (a kit)"
+      },
+      "from_bar": {
+        "type": "number",
+        "optional": true
+      },
+      "bars": {
+        "type": "number",
+        "optional": true
+      }
+    },
+    "steps": [
+      {
+        "op": "pattern",
+        "input": {
+          "track": "$track",
+          "from_bar": "$from_bar",
+          "bars": "$bars"
+        }
+      }
+    ]
+  }
+}

@@ -1,10 +1,11 @@
 {
   "style": "dnb",
-  "about": "drum and bass (liquid): a fast two-step on sampled-break drums (kick on 1 and the and of 3, snares on 2 and 4, rolling hats and a shaker), a dark growling bass in long half-time notes, a Rhodes holding minor ninth chords, a soothing vibraphone line an octave low on top; 170-176 BPM, the drums at full speed and everything else at half",
+  "about": "drum and bass (liquid): a fast two-step on sampled-break drums (kick on 1 and the and of 3, snares on 2 and 4, ghost snares, 8th hats and a rolling shaker), a smooth, deep sub bass in long notes (one per bar), a Rhodes holding minor ninth and major seventh chords about one per two bars, a soothing vibraphone line an octave low on top, bells and a soft pad behind; usually F minor; 170-176 BPM, the drums at full speed and everything else at half, warm and soulful",
   "tempo": [
     170,
     176
   ],
+  "key": "F minor",
   "parts": {
     "drums": {
       "kit": {
@@ -44,13 +45,13 @@
           }
         ]
       },
-      "groove": "pattern/dnb-two-step",
+      "groove": "pattern/dnb-liquid-roller",
       "level_db": -8
     },
     "bass": {
-      "sound": "openDAW/Bass Roads",
+      "sound": "HS TB-303/TB303 SQR-1",
       "range": [
-        28,
+        29,
         45
       ],
       "level_db": -9
@@ -65,8 +66,8 @@
       "velocity": 0.45,
       "level_db": -16,
       "add": {
-        "major": "vi9:8 IVmaj7:8 Imaj7:8 V:8",
-        "minor": "i9:8 VII:8 VImaj7:8 VII:8"
+        "major": "vi9:8 IVmaj7:8 ii9:8 Imaj7:8",
+        "minor": "i9:8 VImaj7:8 iv9:8 VII:8"
       }
     },
     "lead": {
@@ -104,7 +105,7 @@
       "level_db": -22
     }
   ],
-  "master": "clean, punchy and loud: crisp snares, a solid mono sub, no lofi character (no low-pass roll-off, no saturation)",
+  "master": "clean, punchy and loud: crisp snares, a solid mono sub the kick sits on, no lofi character (no low-pass roll-off, no saturation)",
   "space": {
     "summary": "tight dry drums, the bass centred and dry, pads and leads wide in a big space",
     "reverb": {

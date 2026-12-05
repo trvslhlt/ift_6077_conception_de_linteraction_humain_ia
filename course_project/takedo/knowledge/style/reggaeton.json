@@ -1,6 +1,6 @@
 {
   "style": "reggaeton",
-  "about": "reggaeton: the dembow (a steady kick with the 3-3-2 snare and rim against it) on tight TR-808 drums with maracas, a short sub bass on the roots under the kicks, a minor i-VI-III-VII loop held on synth strings, a nylon guitar hook on top; 88-100 BPM, loud, dry and danceable",
+  "about": "reggaeton (Daddy Yankee to Bad Bunny): the dembow on tight TR-808 drums (a four-on-the-floor kick against a snare on the 3-3-2, 16th maracas), a sub bass on the chord roots bouncing the tresillo (3+3+2) with the kick, chord stabs on the dembow's off-beats over a held synth-string pad, a minor i-VI-III-VII loop, a nylon Spanish guitar hook on top; 88-100 BPM, loud, dry and danceable",
   "tempo": [
     88,
     100
@@ -40,7 +40,7 @@
           }
         ]
       },
-      "groove": "pattern/gmd-latin-reggaeton-beat-1",
+      "groove": "pattern/reggaeton-dembow",
       "level_db": -8
     },
     "bass": {
@@ -49,16 +49,19 @@
         28,
         43
       ],
-      "level_db": -9
+      "level_db": -9,
+      "rhythm": "x..x..x.x..x..x.",
+      "hit_beats": 0.5
     },
     "chords": {
-      "sound": "GeneralUser GS/Synth Strings 1",
+      "sound": "GeneralUser GS/Bright Grand Piano",
       "range": [
-        52,
-        72
+        55,
+        74
       ],
-      "rhythm": "hold",
-      "velocity": 0.5,
+      "rhythm": "...x..x....x..x.",
+      "hit_beats": 0.5,
+      "velocity": 0.55,
       "level_db": -16,
       "add": {
         "major": "vi:4 IV:4 I:4 V:4",
@@ -77,12 +80,12 @@
   },
   "layers": [
     {
-      "name": "Reggaeton Atmosphere",
+      "name": "Reggaeton Strings",
       "kind": "pad",
-      "sound": "GeneralUser GS/Atmosphere",
+      "sound": "GeneralUser GS/Synth Strings 1",
       "range": [
-        55,
-        79
+        52,
+        74
       ],
       "velocity": 0.4,
       "level_db": -22
@@ -96,8 +99,8 @@
         64,
         86
       ],
-      "velocity": 0.45,
-      "level_db": -22
+      "velocity": 0.4,
+      "level_db": -24
     }
   ],
   "master": "loud and clean: kick and sub up front but tight, the snare cutting through, percussion crisp; no lofi roll-off",

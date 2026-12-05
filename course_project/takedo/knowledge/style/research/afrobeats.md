@@ -1,0 +1,15 @@
+# Afrobeats: research notes
+
+## Defining traits
+- **Tempo**: 95-115 BPM (most 100-115; 108 a common default). Defined more by the syncopated groove and percussion than tempo. [Soundtrap afrobeats](https://blog.soundtrap.com/how-to-make-afrobeats/), [Audeobox FL afrobeats](https://www.audeobox.com/learn/fl-studio/how-to-make-afrobeats-in-fl-studio/), [Violet afrobeats](https://violetrecording.com/how-to-make-afrobeats/)
+- **Drums**: percussion is the identity: a shaker on every 16th (60/40/70/40 velocity cycle), congas with accents and ghosts, a clave; kick on 1, the and of 2, 3, the and of 4 in alternate bars; the backbeat led by rimshots or pitched-up snares; 16th swing 54-58%. [Audeobox](https://www.audeobox.com/learn/fl-studio/how-to-make-afrobeats-in-fl-studio/), [Sample Focus](https://samplefocus.com/blog/make-afrobeat-fl-studio.md), [Violet](https://violetrecording.com/how-to-make-afrobeats/)
+- **Bass**: warm, round, no 808 sustain or slides; the root on each chord change plus fifth/octave bounce and short runs (log drum in amapiano-tinged tracks). [Audeobox](https://www.audeobox.com/learn/fl-studio/how-to-make-afrobeats-in-fl-studio/), [Soundtrap](https://blog.soundtrap.com/how-to-make-afrobeats/)
+- **Harmony**: mostly major keys (C, G, F, D, Bb); simple 4-8 bar loops with sus chords, 7ths and 9ths (I-IV-V-IV, ii-V, highlife I-IV-V-I). [Soundtrap](https://blog.soundtrap.com/how-to-make-afrobeats/), [Afrobeats progressions](https://musicbusiness.vercel.app/afrobeats-chord-progressions), [BeatKey highlife](https://beatkey.pages.dev/how-to-make-highlife-music)
+- **Instruments**: Rhodes-style keys; clean, bright, staccato guitar picking chord tones in syncopated highlife figures (the 2-4 bar guitar riff is the signature); marimba, winds; pads 8-10 dB under the guitar. [Audeobox](https://www.audeobox.com/learn/fl-studio/how-to-make-afrobeats-in-fl-studio/), [Guitar World on Fiokee](https://www.guitarworld.com/features/fiokee-on-how-he-became-africas-most-in-demand-guitarist-and-the-secret-to-writing-guitar-parts-that-connect)
+- **Mix**: clean, bright, percussion high-passed and panned wide, light bus compression, guitar with a 1/16 delay, +1.5 dB air on the master, -10 to -12 LUFS.
+
+## What the template captures
+New pattern/afrobeats-bounce (kick 1 / and-of-2 / 3 / and-of-4 in bar 2, rim backbeat with ghosts, 16th shakers in the 60/40/70/40 cycle, congas, off-beat hats, 56% swing) replacing gmd-afrobeat-beat-1 (that is Fela's 70s afrobeat, a different genre); key G major; warm round bass (KEPT TB-BASS 2) bouncing with the kick and an octave pop (`x.....x.x.....o.`); Rhodes-style Tine EP held on Imaj7-IVmaj7-vi7-V / i7-iv7-VImaj7-VII; a highlife guitar arp picking the chord tones (KEPT Clean Guitar 2) replacing the kalimba; strings pad well under; marimba hook (KEPT).
+
+## What it can't
+No talking drum or log drum (no such sound in the library; a log-drum bass would need pitch-envelope synthesis); no bass runs or fifths (root only); the guitar can only pick the chord tones rising, not a real highlife riff; no clave as its own voice (one perc pad, used for the conga).

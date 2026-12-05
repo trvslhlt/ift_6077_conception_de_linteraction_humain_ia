@@ -1,22 +1,26 @@
 {
   "style": "funk",
-  "about": "funk: a dry, tight live kit locked on the one with ghost notes and busy 8th/16th hats, a syncopated finger bass that leads, clavinet stabbing dominant-9th vamps like a rhythm guitar, short brass-section stabs on top; 95-115 BPM, dry and in the pocket",
+  "about": "funk: a dry, tight kit hitting hard on the one, syncopated 16th kicks, snare 2 and 4 with ghost notes, one-handed 16th hats; a finger bass that leads with the one and octave pops; clavinet chanking short off-beat 16th stabs on a one- or two-chord dominant-9th / Dorian vamp, a muted guitar scratching 16ths, brass stabs on top; 95-120 BPM, dry and in the pocket",
+  "key": "E minor",
   "tempo": [
     95,
-    115
+    120
   ],
   "parts": {
     "drums": {
       "sound": "GeneralUser GS/Room Kit",
-      "groove": "pattern/gmd-funk-beat-1",
+      "groove": "pattern/funk-on-the-one",
       "level_db": -8
     },
     "bass": {
       "sound": "GeneralUser GS/Finger Bass",
       "range": [
         28,
-        52
+        48
       ],
+      "rhythm": "X.x..x.o....x.ox",
+      "hit_beats": 0.2,
+      "velocity": 0.8,
       "level_db": -9
     },
     "chords": {
@@ -25,11 +29,13 @@
         55,
         74
       ],
+      "rhythm": "..X..x.x..X..x.x",
+      "hit_beats": 0.2,
       "velocity": 0.7,
       "level_db": -14,
       "add": {
         "major": "I9:8 IV9:8",
-        "minor": "i7:8 IV7:8"
+        "minor": "i7:8 IV9:8"
       }
     },
     "lead": {
@@ -38,7 +44,8 @@
         58,
         82
       ],
-      "velocity": 0.8,
+      "phrase_bars": 4,
+      "velocity": 0.85,
       "level_db": -14
     }
   },
@@ -49,22 +56,22 @@
       "sound": "Drawbar organ emulation/Drawbar organ",
       "range": [
         55,
-        79
+        76
       ],
-      "velocity": 0.4,
-      "level_db": -22
+      "velocity": 0.35,
+      "level_db": -24
     },
     {
       "name": "Funk Guitar",
       "kind": "arp",
       "sound": "GeneralUser GS/Muted Guitar",
-      "pattern": "..x...x...x...x.",
+      "pattern": "x.xx.x.xx.xx.x.x",
       "range": [
-        55,
+        60,
         76
       ],
       "velocity": 0.45,
-      "level_db": -20
+      "level_db": -21
     }
   ],
   "master": "dry, warm and analog: little reverb, punchy drums and bass up front, no lofi roll-off and no heavy limiting",

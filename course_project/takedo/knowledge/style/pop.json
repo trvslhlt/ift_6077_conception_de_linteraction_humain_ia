@@ -1,8 +1,8 @@
 {
   "style": "pop",
-  "about": "modern mainstream pop: a tight, punchy TR-808 kit (a clap on the backbeat) on a straight pop groove, a round synth bass on the roots, four-chord loops on a piano, a bright clear synth lead for the hook; 100-125 BPM, polished and wide",
+  "about": "modern mainstream pop: a tight programmed 808 kit (kick on 1 and 3 with a push, snare and clap stacked on 2 and 4, eighth hats), a round synth bass locked to the kick in a 3-3-2 bounce on the roots, a piano pulsing the four-chord loop (I-V-vi-IV) in quarters, a lush string pad behind, a bright, clear synth lead singing a short repeated hook, glockenspiel sparkle on top; 95-125 BPM, polished, bright, wide and loud",
   "tempo": [
-    100,
+    95,
     125
   ],
   "parts": {
@@ -40,24 +40,29 @@
           }
         ]
       },
-      "groove": "pattern/gmd-pop-beat-1",
+      "groove": "pattern/pop-backbeat",
       "level_db": -8
     },
     "bass": {
       "sound": "GeneralUser GS/Synth Bass 1",
       "range": [
         28,
-        48
+        45
       ],
+      "rhythm": "x..x..x.x..x..x.",
+      "hit_beats": 0.6,
+      "velocity": 0.8,
       "level_db": -9
     },
     "chords": {
       "sound": "GeneralUser GS/Grand Piano",
       "range": [
-        52,
+        55,
         74
       ],
-      "velocity": 0.6,
+      "rhythm": "X...x...x...x...",
+      "hit_beats": 0.9,
+      "velocity": 0.55,
       "level_db": -14,
       "add": {
         "major": "I:4 V:4 vi:4 IV:4",
@@ -70,8 +75,9 @@
         62,
         84
       ],
+      "phrase_bars": 8,
       "velocity": 0.7,
-      "level_db": -15
+      "level_db": -13
     }
   },
   "layers": [

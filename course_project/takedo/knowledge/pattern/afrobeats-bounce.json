@@ -1,0 +1,412 @@
+{
+  "key": "pattern/afrobeats-bounce",
+  "kind": "pattern",
+  "summary": "Afrobeats, 2 bars: a syncopated kick (1, the and of 2, 3; the and of 4 in bar 2), a rim on 2 and 4 with ghost rims, rolling 16th shakers accented in a 60/40/70/40 cycle, congas on the off-steps, off-beat hats; swung about 56%",
+  "tags": [
+    "afrobeats",
+    "afropop",
+    "naija",
+    "afro",
+    "shaker",
+    "conga",
+    "swing",
+    "drums"
+  ],
+  "devices": [],
+  "links": [],
+  "sources": [
+    {
+      "title": "www.audeobox.com (genre research)",
+      "url": "https://www.audeobox.com/learn/fl-studio/how-to-make-afrobeats-in-fl-studio/"
+    },
+    {
+      "title": "violetrecording.com (genre research)",
+      "url": "https://violetrecording.com/how-to-make-afrobeats/"
+    },
+    {
+      "title": "blog.soundtrap.com (genre research)",
+      "url": "https://blog.soundtrap.com/how-to-make-afrobeats/"
+    }
+  ],
+  "checked": {
+    "how": "written",
+    "by": "claude (style research)",
+    "date": "2026-12-05",
+    "opendaw": "652e6ca"
+  },
+  "body": [
+    "Modern Nigerian/Ghanaian afropop at 100-115 BPM: the percussion is the identity (a shaker on every 16th, a conga answering the kick), the backbeat a dry rim, not a snare; 16ths swung about 56% (off 16ths 0.03 beat late). Not Fela's afrobeat: for that, gmd-afrobeat-*."
+  ],
+  "pattern": {
+    "type": "drums",
+    "beats": 8,
+    "hits": [
+      [
+        0.0,
+        "kick",
+        0.95
+      ],
+      [
+        0.0,
+        "shaker",
+        0.45
+      ],
+      [
+        0.28,
+        "shaker",
+        0.3
+      ],
+      [
+        0.5,
+        "closed_hat",
+        0.3
+      ],
+      [
+        0.5,
+        "perc",
+        0.35
+      ],
+      [
+        0.5,
+        "shaker",
+        0.55
+      ],
+      [
+        0.78,
+        "rim",
+        0.35
+      ],
+      [
+        0.78,
+        "shaker",
+        0.3
+      ],
+      [
+        1.0,
+        "perc",
+        0.7
+      ],
+      [
+        1.0,
+        "rim",
+        0.9
+      ],
+      [
+        1.0,
+        "shaker",
+        0.45
+      ],
+      [
+        1.28,
+        "shaker",
+        0.3
+      ],
+      [
+        1.5,
+        "closed_hat",
+        0.3
+      ],
+      [
+        1.5,
+        "kick",
+        0.8
+      ],
+      [
+        1.5,
+        "shaker",
+        0.55
+      ],
+      [
+        1.78,
+        "perc",
+        0.35
+      ],
+      [
+        1.78,
+        "shaker",
+        0.3
+      ],
+      [
+        2.0,
+        "kick",
+        0.85
+      ],
+      [
+        2.0,
+        "perc",
+        0.7
+      ],
+      [
+        2.0,
+        "shaker",
+        0.45
+      ],
+      [
+        2.28,
+        "shaker",
+        0.3
+      ],
+      [
+        2.5,
+        "closed_hat",
+        0.3
+      ],
+      [
+        2.5,
+        "rim",
+        0.45
+      ],
+      [
+        2.5,
+        "shaker",
+        0.55
+      ],
+      [
+        2.78,
+        "perc",
+        0.4
+      ],
+      [
+        2.78,
+        "shaker",
+        0.3
+      ],
+      [
+        3.0,
+        "rim",
+        0.9
+      ],
+      [
+        3.0,
+        "shaker",
+        0.45
+      ],
+      [
+        3.28,
+        "shaker",
+        0.3
+      ],
+      [
+        3.5,
+        "open_hat",
+        0.35
+      ],
+      [
+        3.5,
+        "perc",
+        0.35
+      ],
+      [
+        3.5,
+        "shaker",
+        0.55
+      ],
+      [
+        3.78,
+        "shaker",
+        0.3
+      ],
+      [
+        4.0,
+        "kick",
+        0.95
+      ],
+      [
+        4.0,
+        "shaker",
+        0.45
+      ],
+      [
+        4.28,
+        "shaker",
+        0.3
+      ],
+      [
+        4.5,
+        "closed_hat",
+        0.3
+      ],
+      [
+        4.5,
+        "perc",
+        0.35
+      ],
+      [
+        4.5,
+        "shaker",
+        0.55
+      ],
+      [
+        4.78,
+        "shaker",
+        0.3
+      ],
+      [
+        5.0,
+        "perc",
+        0.7
+      ],
+      [
+        5.0,
+        "rim",
+        0.9
+      ],
+      [
+        5.0,
+        "shaker",
+        0.45
+      ],
+      [
+        5.28,
+        "shaker",
+        0.3
+      ],
+      [
+        5.5,
+        "closed_hat",
+        0.3
+      ],
+      [
+        5.5,
+        "kick",
+        0.8
+      ],
+      [
+        5.5,
+        "shaker",
+        0.55
+      ],
+      [
+        5.78,
+        "perc",
+        0.35
+      ],
+      [
+        5.78,
+        "shaker",
+        0.3
+      ],
+      [
+        6.0,
+        "kick",
+        0.85
+      ],
+      [
+        6.0,
+        "perc",
+        0.7
+      ],
+      [
+        6.0,
+        "shaker",
+        0.45
+      ],
+      [
+        6.279999999999999,
+        "shaker",
+        0.3
+      ],
+      [
+        6.5,
+        "closed_hat",
+        0.3
+      ],
+      [
+        6.5,
+        "rim",
+        0.45
+      ],
+      [
+        6.5,
+        "shaker",
+        0.55
+      ],
+      [
+        6.779999999999999,
+        "perc",
+        0.4
+      ],
+      [
+        6.779999999999999,
+        "shaker",
+        0.3
+      ],
+      [
+        7.0,
+        "clap",
+        0.6
+      ],
+      [
+        7.0,
+        "rim",
+        0.9
+      ],
+      [
+        7.0,
+        "shaker",
+        0.45
+      ],
+      [
+        7.279999999999999,
+        "shaker",
+        0.3
+      ],
+      [
+        7.5,
+        "closed_hat",
+        0.3
+      ],
+      [
+        7.5,
+        "kick",
+        0.7
+      ],
+      [
+        7.5,
+        "perc",
+        0.35
+      ],
+      [
+        7.5,
+        "shaker",
+        0.55
+      ],
+      [
+        7.779999999999999,
+        "rim",
+        0.4
+      ],
+      [
+        7.779999999999999,
+        "shaker",
+        0.3
+      ]
+    ]
+  },
+  "apply": {
+    "params": {
+      "track": {
+        "type": "track",
+        "about": "the drum track (a kit)"
+      },
+      "from_bar": {
+        "type": "number",
+        "optional": true
+      },
+      "bars": {
+        "type": "number",
+        "optional": true
+      }
+    },
+    "steps": [
+      {
+        "op": "pattern",
+        "input": {
+          "track": "$track",
+          "from_bar": "$from_bar",
+          "bars": "$bars"
+        }
+      }
+    ]
+  }
+}

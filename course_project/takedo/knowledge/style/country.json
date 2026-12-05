@@ -1,26 +1,30 @@
 {
   "style": "country",
-  "about": "modern Nashville country: a live acoustic kit on a country two-step groove, a round picked bass on roots and fifths, strummed acoustic steel-string guitar chords, a pedal-steel-like slide guitar answering the vocal; 75-125 BPM, polished but organic",
+  "about": "country (modern Nashville): a live kit on a boom-chick two-step (kick 1 and 3, snare 2 and 4, 8th hats), a round bass on the root on 1 and 3, a strummed steel-string acoustic at the heart, a pedal-steel-like slide guitar answering, a honky-tonk piano and a rolling banjo underneath; I-IV-V changes in G; 80-130 BPM, warm, clean and organic",
+  "key": "G major",
   "tempo": [
-    75,
-    125
+    80,
+    130
   ],
   "parts": {
     "drums": {
       "sound": "GeneralUser GS/Room Kit",
-      "groove": "pattern/gmd-country-beat-1",
-      "level_db": -8
+      "groove": "pattern/country-two-step",
+      "level_db": -9
     },
     "bass": {
-      "sound": "GeneralUser GS/Pick Bass",
+      "sound": "GeneralUser GS/Finger Bass",
       "range": [
-        28,
-        48
+        31,
+        50
       ],
       "tone": {
         "low_cut": 30,
         "high_cut": 3000
       },
+      "rhythm": "x.......x.......",
+      "hit_beats": 1.5,
+      "velocity": 0.75,
       "level_db": -10
     },
     "chords": {
@@ -29,10 +33,12 @@
         50,
         74
       ],
+      "rhythm": "x...X.x...x.X.x.",
+      "hit_beats": 0.45,
       "velocity": 0.65,
-      "level_db": -14,
+      "level_db": -12,
       "add": {
-        "major": "I:4 IV:4 II7:4 V7:4",
+        "major": "I:4 IV:4 I:4 V7:4",
         "minor": "i:4 VI:4 III:4 VII:4"
       }
     },
@@ -42,21 +48,22 @@
         60,
         84
       ],
-      "velocity": 0.6,
-      "level_db": -16
+      "phrase_bars": 8,
+      "velocity": 0.65,
+      "level_db": -15
     }
   },
   "layers": [
     {
-      "name": "Country Organ",
+      "name": "Country Piano",
       "kind": "pad",
-      "sound": "Drawbar organ emulation/Drawbar organ",
+      "sound": "GeneralUser GS/Honky-Tonk Piano",
       "range": [
         55,
-        79
+        76
       ],
       "velocity": 0.4,
-      "level_db": -24
+      "level_db": -23
     },
     {
       "name": "Country Banjo",
@@ -71,7 +78,7 @@
       "level_db": -22
     }
   ],
-  "master": "clean, warm and polished: vocal-forward mids, a natural room, no lofi roll-off or distortion",
+  "master": "clean, warm and polished: vocal-forward mids with the acoustic guitar up front, a natural room, gentle glue; no lofi roll-off, no distortion, no synthetic sheen",
   "space": {
     "summary": "a bright plate, guitars spread, the slide lead in a slapback",
     "reverb": {

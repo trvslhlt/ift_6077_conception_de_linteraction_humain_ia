@@ -34,7 +34,7 @@ export type PartSpec = {
     level_db?: number                           // the level it ends at (a keep without one stays where it is)
     range?: [number, number]                    // pitched parts: every note moved by octaves into it (chords as a whole)
     // hold: each chord rings until the next one (repeats merged); a bar of sixteenths ("..x...x...x...x."): each chord
-    // struck on its x's, each hit hit_beats long (2026-12-05, the producer: reggae's guitar "should be muted and playing
+    // (or a written bass's root) struck on its x's (X an accent, o an octave up), each hit hit_beats long (2026-12-05, the producer: reggae's guitar "should be muted and playing
     // on the 'and'": a skank, short stabs on the off-beat eighths).
     rhythm?: "hold" | "as played" | string
     hit_beats?: number
@@ -311,18 +311,21 @@ export const held = (hits: ReadonlyArray<Hit>, loopBeats: number): Hit[] => {
     })
 }
 
-// Chords struck on a bar of sixteenths (x a hit, X an accent): each held chord re-struck on the steps it spans, each
-// hit `length` beats long (a reggae skank: "..x...x...x...x.", 0.25).
+// Chords (or a bass line) struck on sixteenths (x a hit, X an accent, o a hit an octave up: a disco bass's octaves),
+// a bar or more of them: each held note re-struck on the steps it spans, each hit `length` beats long (a reggae skank:
+// "..x...x...x...x.", 0.25; a house bass on the off-beats: "..x...x...x...x.").
 export const onRhythm = (hits: ReadonlyArray<Hit>, loopBeats: number, pattern: string, length: number): Hit[] =>
     held(hits, loopBeats).flatMap(([beat, pitch, beats, velocity]): Hit[] => {
         const out: Hit[] = []
         for (let step = Math.ceil(beat * 4 - 1e-6); step / 4 < beat + beats; step++) {
             const mark = pattern[step % pattern.length]
-            if (mark === "x" || mark === "X") {out.push([step / 4, pitch, length, mark === "X" ? Math.min(1, velocity + 0.2) : velocity])}
+            if (mark === "x" || mark === "X" || mark === "o") {
+                out.push([step / 4 || 0, mark === "o" ? Math.min(127, pitch + 12) : pitch, length, mark === "X" ? Math.min(1, Math.round((velocity + 0.2) * 100) / 100) : velocity])
+            }
         }
         return out
     })
-export const isRhythm = (rhythm: string | undefined): rhythm is string => rhythm !== undefined && /^[xX.]+$/.test(rhythm) && /x/i.test(rhythm)
+export const isRhythm = (rhythm: string | undefined): rhythm is string => rhythm !== undefined && /^[xXo.]+$/.test(rhythm) && /[xo]/i.test(rhythm)
 
 // A bass line under a harmony: each bar its lowest note (sounding at the bar's start, else first played in it), moved
 // by octaves to the bottom of the range, held until it changes.
@@ -579,7 +582,10 @@ export const restyleMoves = (template: Template, snapshot: Snapshot, knowledge: 
         if (under === null) {
             left.push("bass: no harmony to write it from")
         } else {
-            const problem = made("bass", null, {hits: roots(under.hits, under.beats, bpb, bass.range ?? [33, 57]), beats: under.beats})
+            // On the template's rhythm when it gives one (an off-beat house bass, a funk line's sixteenths), else held.
+            const line = roots(under.hits, under.beats, bpb, bass.range ?? [33, 57])
+            const struck = isRhythm(bass.rhythm) ? onRhythm(line, under.beats, bass.rhythm, bass.hit_beats ?? 0.25) : line
+            const problem = made("bass", null, {hits: bass.velocity === undefined ? struck : struck.map(([beat, pitch, beats]): Hit => [beat, pitch, beats, bass.velocity!]), beats: under.beats})
             if (problem !== null) {return problem}
         }
     }
@@ -617,7 +623,7 @@ export const templateText = (template: Template, rules: ReadonlyArray<Rule>): st
     `${template.style}: ${template.about}. Tempo ${template.tempo[0]}–${template.tempo[1]} BPM.`,
     ...TemplateRoles.flatMap(role => {
         const spec = template.parts[role]
-        return spec === undefined ? [] : [`${role}: ${spec.keep ? "the song's own part, kept" : spec.synth !== undefined ? `${spec.synth.name} (${spec.synth.device}: ${Object.entries(spec.synth.settings).map(([path, value]) => `${path} ${value}`).join(", ")}; a part already on ${spec.synth.device} is kept and set so)` : spec.kit !== undefined ? `${spec.kit.name} (${spec.kit.pads.map(pad => pad.sample).join(", ")})` : spec.sound}${spec.tone ? `, low cut ${spec.tone.low_cut} Hz, high cut ${spec.tone.high_cut} Hz` : ""}${spec.groove ? `, groove ${spec.groove}` : ""}${spec.range ? `, notes ${spec.range[0]}–${spec.range[1]}` : ""}${spec.rhythm === "hold" ? ", chords held" : isRhythm(spec.rhythm) ? `, chords struck on ${spec.rhythm}, each ${spec.hit_beats ?? 0.25} beats long` : ""}`]
+        return spec === undefined ? [] : [`${role}: ${spec.keep ? "the song's own part, kept" : spec.synth !== undefined ? `${spec.synth.name} (${spec.synth.device}: ${Object.entries(spec.synth.settings).map(([path, value]) => `${path} ${value}`).join(", ")}; a part already on ${spec.synth.device} is kept and set so)` : spec.kit !== undefined ? `${spec.kit.name} (${spec.kit.pads.map(pad => pad.sample).join(", ")})` : spec.sound}${spec.tone ? `, low cut ${spec.tone.low_cut} Hz, high cut ${spec.tone.high_cut} Hz` : ""}${spec.groove ? `, groove ${spec.groove}` : ""}${spec.range ? `, notes ${spec.range[0]}–${spec.range[1]}` : ""}${spec.rhythm === "hold" ? ", chords held" : isRhythm(spec.rhythm) ? `, ${role === "bass" ? "notes" : "chords"} struck on ${spec.rhythm}, each ${spec.hit_beats ?? 0.25} beats long` : ""}`]
     }),
     ...(template.layers ?? []).map(layer => `layer ${layer.name}: ${layer.sound ?? layer.synth?.name}, ${layer.kind === "pad" ? "the chords held" : `the chords' tones rising on ${layer.pattern}`}, notes ${(layer.range ?? [55, 79]).join("–")}`),
     `master: ${template.master}`,

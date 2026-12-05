@@ -1,6 +1,6 @@
 {
   "style": "ambient",
-  "about": "ambient: a barely-there soft pulse on a CR-78 (kick, woodblock, hats) low-passed and far back, a low warm drone bass held under everything, a soothing dreamy pad holding long major-7th chords for bars at a time, a few sparse celeste notes on top; 60-80 BPM, slow, spacious, soaked in reverb",
+  "about": "ambient (Brian Eno, Harold Budd, Stars of the Lid): music to sit in, not to dance to: long soft-attack pads holding open major-7th and add9 chords for two bars at a time, a low drone under them, sparse soft piano notes drifting on top, a harp rippling now and then, at most a barely-there pulse far back; 60-80 BPM, slow, no backbeat, everything far away in long reverb and echo",
   "tempo": [
     60,
     80
@@ -28,12 +28,12 @@
           }
         ]
       },
-      "groove": "pattern/gmd-pop-soft-beat-1",
+      "groove": "pattern/ambient-pulse",
       "tone": {
         "low_cut": 40,
-        "high_cut": 3000
+        "high_cut": 2500
       },
-      "level_db": -18
+      "level_db": -20
     },
     "bass": {
       "sound": "HS TB-303/TB-BASS 2",
@@ -42,12 +42,12 @@
         43
       ],
       "rhythm": "hold",
-      "velocity": 0.5,
+      "velocity": 0.45,
       "tone": {
         "low_cut": 25,
-        "high_cut": 400
+        "high_cut": 350
       },
-      "level_db": -12
+      "level_db": -15
     },
     "chords": {
       "sound": "openDAW/Curved Air",
@@ -57,19 +57,20 @@
       ],
       "rhythm": "hold",
       "velocity": 0.4,
-      "level_db": -14,
+      "level_db": -13,
       "add": {
-        "major": "Imaj7:16 IVmaj7:16",
-        "minor": "i9:16 VImaj7:16"
+        "major": "Iadd9:8 IVmaj7:8 vi9:8 IVadd9:8",
+        "minor": "i9:8 VImaj7:8 iv9:8 VImaj7:8"
       }
     },
     "lead": {
-      "sound": "GeneralUser GS/Celeste",
+      "sound": "GeneralUser GS/Grand Piano",
       "range": [
         60,
         84
       ],
-      "velocity": 0.45,
+      "phrase_bars": 8,
+      "velocity": 0.3,
       "level_db": -17
     }
   },
@@ -82,8 +83,8 @@
         55,
         79
       ],
-      "velocity": 0.4,
-      "level_db": -18
+      "velocity": 0.35,
+      "level_db": -19
     },
     {
       "name": "Ambient Harp",
@@ -94,20 +95,20 @@
         64,
         86
       ],
-      "velocity": 0.45,
-      "level_db": -22
+      "velocity": 0.35,
+      "level_db": -23
     }
   ],
-  "master": "spacious and soft: long hall reverb and echoes, slow movement, no hard compression, no distortion, nothing punchy",
+  "master": "spacious and soft: long hall reverb and echoes, slow movement, a dark gentle top, no hard compression, no distortion, nothing punchy",
   "space": {
-    "summary": "everything far away in a long, soft reverb, the melody in a long echo",
+    "summary": "everything far away in a long, soft, dark hall; the piano and harp in long echoes",
     "reverb": {
-      "decay": 0.92,
-      "damping": 0.5,
+      "decay": 0.93,
+      "damping": 0.6,
       "preDelay": 40
     },
     "delay": {
-      "time": "1/4",
+      "time": "3/8",
       "feedback": 0.55,
       "filter": -0.4
     },
@@ -180,13 +181,24 @@
     "chords": [
       {
         "device": "Delay",
-        "says": "long echo",
+        "says": "slow drift",
         "settings": {
-          "delayMusical": "1/4",
-          "feedback": 0.55,
-          "filter": -0.4,
-          "wet": -14,
+          "delayMusical": "Off",
+          "preSyncTimeLeft": "Off",
+          "delayMillis": 14,
+          "feedback": 0,
+          "lfoSpeed": 0.2,
+          "lfoDepth": 4,
+          "wet": -8,
           "dry": 0
+        }
+      },
+      {
+        "device": "Revamp",
+        "says": "low mids cleared",
+        "settings": {
+          "highPass/enabled": 1,
+          "highPass/frequency": 120
         }
       }
     ],
@@ -198,8 +210,17 @@
           "delayMusical": "3/8",
           "feedback": 0.5,
           "filter": -0.4,
-          "wet": -12,
+          "wet": -10,
           "dry": 0
+        }
+      },
+      {
+        "device": "Revamp",
+        "says": "soft, distant piano",
+        "settings": {
+          "highShelf/enabled": 1,
+          "highShelf/frequency": 5000,
+          "highShelf/gain": -4
         }
       }
     ],

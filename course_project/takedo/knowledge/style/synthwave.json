@@ -1,6 +1,6 @@
 {
   "style": "synthwave",
-  "about": "synthwave (retrowave, outrun): a LinnDrum straight beat with a big snare on 2 and 4, a hollow square synth bass pulsing 8ths on the roots, analog synth strings held as a pad on a minor loop, a bright retro square lead with simple melodies; 80-118 BPM, neon 80s, wide and glossy",
+  "about": "synthwave (retrowave, outrun: Kavinsky, The Midnight, Timecop1983): an 80s LinnDrum beat, kick on 1 and 3, a huge gated-reverb snare and clap on 2 and 4, a square synth bass driving straight eighths on the roots, warm analog synth strings held on a minor four-chord loop and pumping against the kick, a sixteenth-note pluck arpeggio, a bright retro square lead with a simple, singable melody; 80-118 BPM, neon 80s, wide, chorused and glossy",
   "tempo": [
     80,
     118
@@ -48,15 +48,18 @@
           }
         ]
       },
-      "groove": "pattern/basic-rock",
+      "groove": "pattern/synthwave-drive",
       "level_db": -8
     },
     "bass": {
       "sound": "openDAW/Square Bass",
       "range": [
         28,
-        48
+        45
       ],
+      "rhythm": "X.x.x.x.X.x.x.x.",
+      "hit_beats": 0.4,
+      "velocity": 0.75,
       "level_db": -9
     },
     "chords": {
@@ -69,18 +72,19 @@
       "velocity": 0.55,
       "level_db": -15,
       "add": {
-        "major": "vi:4 IV:4 I:4 V:4",
+        "major": "I:4 V:4 vi:4 IV:4",
         "minor": "i:4 VI:4 III:4 VII:4"
       }
     },
     "lead": {
       "sound": "openDAW/Retro Square",
       "range": [
-        60,
+        62,
         84
       ],
+      "phrase_bars": 8,
       "velocity": 0.75,
-      "level_db": -14
+      "level_db": -13
     }
   },
   "layers": [
@@ -93,7 +97,7 @@
         79
       ],
       "velocity": 0.4,
-      "level_db": -20
+      "level_db": -21
     },
     {
       "name": "Synthwave Arp",
@@ -101,16 +105,16 @@
       "sound": "openDAW/Retro Pluck",
       "pattern": "xxxxxxxxxxxxxxxx",
       "range": [
-        64,
-        86
+        60,
+        84
       ],
       "velocity": 0.4,
       "level_db": -22
     }
   ],
-  "master": "wide and glossy 80s: chorus and a big gated reverb on the snare, gentle analog saturation and a little sidechain pump from the kick; bright but not harsh",
+  "master": "wide and glossy 80s: chorus on the synths, a big gated reverb on the snare, the pads pumping with the kick, gentle glue and a bright, airy top that's never harsh",
   "space": {
-    "summary": "big 80s reverb on the drums, leads in a long echo, chords wide",
+    "summary": "a big bright 80s hall on the snare (gated short on the drums), leads in a dotted-eighth echo, chords and pads wide and chorused",
     "reverb": {
       "decay": 0.8,
       "damping": 0.2,
@@ -124,7 +128,7 @@
     "roles": {
       "drums": {
         "pan": 0,
-        "reverb": -16,
+        "reverb": -22,
         "delay": -60
       },
       "perc": {
@@ -162,8 +166,29 @@
   "effects": {
     "drums": [
       {
+        "device": "DattorroReverb",
+        "says": "gated reverb snare",
+        "settings": {
+          "decay": 0.75,
+          "damping": 0.2,
+          "preDelay": 5,
+          "wet": -9,
+          "dry": 0
+        }
+      },
+      {
+        "device": "Gate",
+        "says": "cut the reverb tail short (the 80s gate)",
+        "settings": {
+          "threshold": -30,
+          "attack": 1,
+          "hold": 120,
+          "release": 60
+        }
+      },
+      {
         "device": "Compressor",
-        "says": "80s drums",
+        "says": "80s punch",
         "settings": {
           "threshold": -12,
           "ratio": 3,
@@ -197,6 +222,15 @@
           "wet": -6,
           "dry": 0
         }
+      },
+      {
+        "device": "Tidal",
+        "says": "sidechain-style pump with the kick",
+        "settings": {
+          "rate": "1/4",
+          "depth": 0.3,
+          "symmetry": 0.5
+        }
       }
     ],
     "pad": [
@@ -212,6 +246,15 @@
           "lfoDepth": 4,
           "wet": -6,
           "dry": 0
+        }
+      },
+      {
+        "device": "Tidal",
+        "says": "sidechain-style pump with the kick",
+        "settings": {
+          "rate": "1/4",
+          "depth": 0.35,
+          "symmetry": 0.5
         }
       }
     ],
@@ -249,6 +292,28 @@
           "automakeup": 1
         }
       }
+    ],
+    "other": [
+      {
+        "device": "Revamp",
+        "says": "thin pluck, out of the lead's way",
+        "settings": {
+          "highPass/enabled": 1,
+          "highPass/frequency": 300
+        }
+      },
+      {
+        "device": "Delay",
+        "says": "eighth echo",
+        "settings": {
+          "delayMusical": "1/8",
+          "feedback": 0.3,
+          "filter": 0,
+          "wet": -16,
+          "dry": 0
+        }
+      }
     ]
-  }
+  },
+  "key": "A minor"
 }

@@ -1,9 +1,9 @@
 {
   "style": "rnb",
-  "about": "contemporary R&B (trap-soul, SZA, Bryson Tiller): a soft TR-808 kit with a rim and a shaker on a laid-back hip hop groove, a deep low-passed sub bass on the roots, a Rhodes held as a pad on lush 7th and 9th chords, a clean guitar for the melodic lines; 70-95 BPM, warm, spacious, room left for the voice",
+  "about": "contemporary R&B (SZA, Bryson Tiller, H.E.R., trap soul): a soft swung TR-808 kit (a clap over a quiet snare on 2 and 4, rim ghost notes, off-beat maracas, a triplet hat roll), a deep 808 sub struck with the kick on the chord roots, a Rhodes holding lush 7th and 9th chords with jazz movement (IVmaj7-iii7-ii9-V7sus4), background-vocal oohs as the pad, a clean guitar for the melodic licks; 65-90 BPM, warm, spacious, room left for the voice",
   "tempo": [
-    70,
-    95
+    65,
+    90
   ],
   "parts": {
     "drums": {
@@ -40,11 +40,11 @@
           }
         ]
       },
-      "groove": "pattern/gmd-hiphop-beat-1",
+      "groove": "pattern/rnb-808-slowjam",
       "level_db": -8
     },
     "bass": {
-      "sound": "GeneralUser GS/Synth Bass 1",
+      "sound": "HS TB-303/TB303 SQR-1",
       "range": [
         28,
         43
@@ -53,6 +53,8 @@
         "low_cut": 25,
         "high_cut": 400
       },
+      "rhythm": "x.........x.....",
+      "hit_beats": 1.5,
       "level_db": -9
     },
     "chords": {
@@ -65,7 +67,7 @@
       "velocity": 0.5,
       "level_db": -14,
       "add": {
-        "major": "IVmaj7:4 iii7:4 ii7:4 Imaj7:4",
+        "major": "IVmaj7:4 iii7:4 ii9:4 V7sus4:4",
         "minor": "i9:4 iv9:4 VImaj7:4 v7:4"
       }
     },
@@ -81,12 +83,12 @@
   },
   "layers": [
     {
-      "name": "R&B Strings",
+      "name": "R&B Oohs",
       "kind": "pad",
-      "sound": "GeneralUser GS/Slow Strings",
+      "sound": "GeneralUser GS/Voice Oohs",
       "range": [
         55,
-        79
+        76
       ],
       "velocity": 0.4,
       "level_db": -22
@@ -100,8 +102,8 @@
         67,
         88
       ],
-      "velocity": 0.45,
-      "level_db": -24
+      "velocity": 0.4,
+      "level_db": -25
     }
   ],
   "master": "warm and smooth: deep sub and airy top, scooped mids, gentle glue; nothing harsh or distorted",

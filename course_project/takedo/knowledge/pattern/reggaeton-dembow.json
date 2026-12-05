@@ -1,0 +1,70 @@
+{
+  "key": "pattern/reggaeton-dembow",
+  "kind": "pattern",
+  "summary": "Reggaeton dembow, 2 bars: kick on every beat, the snare on the 3-3-2 (the a of 1, the and of 2, the a of 3, the and of 4), 8th hats, 16th maracas; bar 2 adds a pickup snare",
+  "tags": [
+    "reggaeton",
+    "dembow",
+    "latin",
+    "dancehall",
+    "perreo",
+    "808",
+    "drums"
+  ],
+  "devices": [],
+  "links": [],
+  "sources": [
+    {
+      "title": "www.musicradar.com (genre research)",
+      "url": "https://www.musicradar.com/news/beat-building-how-to-produce-a-reggaeton-beat"
+    },
+    {
+      "title": "www.native-instruments.com (genre research)",
+      "url": "https://www.native-instruments.com/blogs/blog/reggaeton"
+    },
+    {
+      "title": "en.wikipedia.org (genre research)",
+      "url": "https://en.wikipedia.org/wiki/Dembow_beat"
+    }
+  ],
+  "checked": {
+    "how": "written",
+    "by": "claude (style research)",
+    "date": "2026-12-05",
+    "opendaw": "652e6ca"
+  },
+  "body": [
+    "The dembow (from Shabba Ranks's 'Dem Bow', Steely & Clevie's Fish Market riddim): 'boom-ch-boom-chick', a four-on-the-floor kick against a snare on 16th steps 4, 7, 12 and 15 (counting from 1). Straight, at 88-100 BPM; the maracas carry the 16ths, louder in pairs. The bass and the chord stabs lock to it."
+  ],
+  "pattern": {
+    "type": "drums",
+    "bars": 2,
+    "mini": "[bd:0.95 ~ ~ ~ bd:0.85 ~ ~ ~ bd:0.95 ~ ~ ~ bd:0.85 ~ ~ ~, <[~ ~ ~ sd:0.9 ~ ~ sd:0.85 ~ ~ ~ ~ sd:0.9 ~ ~ sd:0.85 ~] [~ ~ ~ sd:0.9 ~ ~ sd:0.85 ~ ~ sd:0.55 ~ sd:0.9 ~ ~ sd:0.85 sd:0.5]>, [hh:0.45 hh:0.3]*4, [sh:0.3 sh:0.2 sh:0.4 sh:0.25]*4]"
+  },
+  "apply": {
+    "params": {
+      "track": {
+        "type": "track",
+        "about": "the drum track (a kit)"
+      },
+      "from_bar": {
+        "type": "number",
+        "optional": true
+      },
+      "bars": {
+        "type": "number",
+        "optional": true
+      }
+    },
+    "steps": [
+      {
+        "op": "pattern",
+        "input": {
+          "track": "$track",
+          "from_bar": "$from_bar",
+          "bars": "$bars"
+        }
+      }
+    ]
+  }
+}

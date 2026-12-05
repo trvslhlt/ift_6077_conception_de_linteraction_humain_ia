@@ -1,0 +1,71 @@
+{
+  "key": "pattern/house-swung-909",
+  "kind": "pattern",
+  "summary": "Classic house, 2 bars at 120-126: TR-909 kick on every beat, clap on 2 and 4, open hat on the off-beats, soft closed 'feel' hats and a 16th shaker, all swung about 56%, a quiet ghost snare closing bar 2",
+  "tags": [
+    "house",
+    "chicago house",
+    "90s house",
+    "four on the floor",
+    "909",
+    "swing",
+    "drums"
+  ],
+  "devices": [],
+  "links": [],
+  "checked": {
+    "how": "written",
+    "by": "claude (style research)",
+    "date": "2026-12-05",
+    "opendaw": "652e6ca"
+  },
+  "sources": [
+    {
+      "title": "musicradar.com: beat-building-how-to-make-classic-house",
+      "url": "https://www.musicradar.com/news/beat-building-how-to-make-classic-house"
+    },
+    {
+      "title": "attackmagazine.com: 90s-house",
+      "url": "https://www.attackmagazine.com/technique/90s-house/"
+    },
+    {
+      "title": "ampedstudio.com: how-tomake-a-house-beat",
+      "url": "https://ampedstudio.com/blog/how-tomake-a-house-beat/"
+    }
+  ],
+  "body": [
+    "The kick stays rigid on the quarters while the hats and shaker swing (Attack's 90s house spec: 55-60% swing, MPC-style), which gives house its skippy, head-nodding bounce. Closed hats on the beats add presence to the kick; quieter 'feel' hats fall on the 16ths around the open hat. A ghost snare on the last 16th of bar 2 marks the cycle, as in MusicRadar's classic house build."
+  ],
+  "pattern": {
+    "type": "drums",
+    "bars": 2,
+    "swing": 0.56,
+    "mini": "[[bd:0.95]*4, ~ cp:0.85 ~ cp:0.85, [~ oh:0.6]*4, [hh:0.3 ~ ~ hh:0.22]*4, [sh:0.32 sh:0.18 sh:0.26 sh:0.18]*4, <~ [~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ sd:0.35]>]"
+  },
+  "apply": {
+    "params": {
+      "track": {
+        "type": "track",
+        "about": "the drum track (a kit)"
+      },
+      "from_bar": {
+        "type": "number",
+        "optional": true
+      },
+      "bars": {
+        "type": "number",
+        "optional": true
+      }
+    },
+    "steps": [
+      {
+        "op": "pattern",
+        "input": {
+          "track": "$track",
+          "from_bar": "$from_bar",
+          "bars": "$bars"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "key": "pattern/techno-rolling-909",
+  "kind": "pattern",
+  "summary": "Techno, 2 bars at 130-138: TR-909 kick on every beat, no clap on 2 and 4; 16th closed hats with accents, open hat on the off-beats, a ride on every 8th ducking on the beats, rimshots syncopated against the kick",
+  "tags": [
+    "techno",
+    "berlin techno",
+    "detroit techno",
+    "rolling",
+    "909",
+    "four on the floor",
+    "drums"
+  ],
+  "devices": [],
+  "links": [],
+  "checked": {
+    "how": "written",
+    "by": "claude (style research)",
+    "date": "2026-12-05",
+    "opendaw": "652e6ca"
+  },
+  "sources": [
+    {
+      "title": "edmprod.com: how-to-make-techno",
+      "url": "https://www.edmprod.com/how-to-make-techno/"
+    },
+    {
+      "title": "musicradar.com: how-to-program-jeff-mills-style-rolling-tr-909-drums",
+      "url": "https://www.musicradar.com/how-to/how-to-program-jeff-mills-style-rolling-tr-909-drums"
+    },
+    {
+      "title": "attackmagazine.com: motor-city-detroit-techno",
+      "url": "https://www.attackmagazine.com/technique/beat-dissected/motor-city-detroit-techno/"
+    }
+  ],
+  "body": [
+    "Straight, on the grid (techno isn't swung). EDMProd: techno leaves out house's clap on 2 and 4 for syncopated off-beat snares, steady 16th hats with changing velocities and a 909 ride on every 8th, quieter on the beats so it ducks with the kick. Attack's Detroit beat: the rimshot never lands with the kick, a counterpoint to it."
+  ],
+  "pattern": {
+    "type": "drums",
+    "bars": 2,
+    "mini": "[[bd:0.95]*4, [~ oh:0.5]*4, [hh:0.42 hh:0.22 hh:0.32 hh:0.22]*4, [rd:0.25 rd:0.42]*4, <[~ ~ ~ rim:0.5 ~ ~ ~ ~ ~ ~ rim:0.45 ~ ~ ~ ~ ~] [~ ~ ~ rim:0.5 ~ ~ rim:0.35 ~ ~ ~ rim:0.45 ~ ~ ~ ~ rim:0.4]>]"
+  },
+  "apply": {
+    "params": {
+      "track": {
+        "type": "track",
+        "about": "the drum track (a kit)"
+      },
+      "from_bar": {
+        "type": "number",
+        "optional": true
+      },
+      "bars": {
+        "type": "number",
+        "optional": true
+      }
+    },
+    "steps": [
+      {
+        "op": "pattern",
+        "input": {
+          "track": "$track",
+          "from_bar": "$from_bar",
+          "bars": "$bars"
+        }
+      }
+    ]
+  }
+}

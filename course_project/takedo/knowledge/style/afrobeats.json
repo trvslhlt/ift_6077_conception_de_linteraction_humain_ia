@@ -1,6 +1,6 @@
 {
   "style": "afrobeats",
-  "about": "afrobeats (modern Nigerian/Ghanaian afropop): a syncopated punchy kick, a rim click on the backbeat and 16th shakers on soft TR-808 sounds with a conga, a warm round bass bouncing on the roots, warm Rhodes chords with 7ths and 9ths held under, a marimba hook on top; 100-115 BPM, bright, bouncy and warm",
+  "about": "afrobeats (modern Nigerian/Ghanaian afropop: Wizkid, Burna Boy, Davido): a bouncy swung groove carried by percussion (a syncopated kick, a dry rim on 2 and 4, 16th shakers, congas answering the kick), a warm round bass bouncing on the chord roots with the kick, no 808 slides; warm Rhodes 7th chords held in a major key, a highlife guitar picking the chord tones, a marimba hook on top; 100-115 BPM, bright, bouncy and warm",
   "tempo": [
     100,
     115
@@ -15,8 +15,12 @@
             "sample": "RolandTR808/bd/BD2525"
           },
           {
-            "role": "snare",
+            "role": "rim",
             "sample": "RolandTR808/rim/RS"
+          },
+          {
+            "role": "snare",
+            "sample": "RolandTR808/sd/SD5010"
           },
           {
             "role": "clap",
@@ -24,35 +28,37 @@
           },
           {
             "role": "closed_hat",
-            "sample": "RolandTR808/sh/MA"
+            "sample": "RolandTR808/hh/CH"
           },
           {
             "role": "open_hat",
             "sample": "RolandTR808/oh/OH10"
           },
           {
-            "role": "perc",
-            "sample": "RolandTR808/perc/HC25"
-          },
-          {
             "role": "shaker",
             "sample": "RolandTR808/sh/Cabasa"
+          },
+          {
+            "role": "perc",
+            "sample": "RolandTR808/perc/HC25"
           }
         ]
       },
-      "groove": "pattern/gmd-afrobeat-beat-1",
+      "groove": "pattern/afrobeats-bounce",
       "level_db": -8
     },
     "bass": {
       "sound": "HS TB-303/TB-BASS 2",
       "range": [
-        31,
-        50
+        28,
+        45
       ],
-      "level_db": -10
+      "level_db": -10,
+      "rhythm": "x.....x.x.....o.",
+      "hit_beats": 0.5
     },
     "chords": {
-      "sound": "openDAW/Rhodes",
+      "sound": "GeneralUser GS/Tine Electric Piano",
       "range": [
         52,
         74
@@ -61,7 +67,7 @@
       "velocity": 0.5,
       "level_db": -15,
       "add": {
-        "major": "Imaj7:4 V:4 vi7:4 IVmaj7:4",
+        "major": "Imaj7:4 IVmaj7:4 vi7:4 V:4",
         "minor": "i7:4 iv7:4 VImaj7:4 VII:4"
       }
     },
@@ -77,6 +83,18 @@
   },
   "layers": [
     {
+      "name": "Afrobeats Guitar",
+      "kind": "arp",
+      "sound": "GeneralUser GS/Clean Guitar 2",
+      "pattern": "x..x.x..x.x..x..",
+      "range": [
+        60,
+        81
+      ],
+      "velocity": 0.5,
+      "level_db": -20
+    },
+    {
       "name": "Afrobeats Strings",
       "kind": "pad",
       "sound": "GeneralUser GS/Synth Strings 1",
@@ -84,20 +102,8 @@
         55,
         79
       ],
-      "velocity": 0.4,
-      "level_db": -22
-    },
-    {
-      "name": "Afrobeats Kalimba",
-      "kind": "arp",
-      "sound": "GeneralUser GS/Kalimba",
-      "pattern": "x..x..x...x..x..",
-      "range": [
-        64,
-        86
-      ],
-      "velocity": 0.45,
-      "level_db": -22
+      "velocity": 0.35,
+      "level_db": -25
     }
   ],
   "master": "clean, warm and punchy: crisp percussion, a tight low end, no distortion and no lofi roll-off",
@@ -242,5 +248,6 @@
         }
       }
     ]
-  }
+  },
+  "key": "G major"
 }

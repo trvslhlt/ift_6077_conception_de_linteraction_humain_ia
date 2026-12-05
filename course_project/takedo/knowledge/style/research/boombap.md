@@ -1,0 +1,15 @@
+# Boom bap: research notes
+
+## Defining traits
+- **Tempo**: 85-95 BPM (guides range 80-105; 92-93 a common default). [NI what-is-boom-bap](https://www.native-instruments.com/blogs/blog/what-is-boom-bap), [MusicRadar old-school](https://www.musicradar.com/how-to/how-to-program-an-old-school-hip-hop-beat-in-your-daw), [beatstorapon](https://beatstorapon.com/blog/how-to-make-a-boom-bap-beat/)
+- **Drums**: "boom" kick, "bap" snare. Kick on the 1st, 4th and 6th eighths (beat 1, the and of 2, the and of 3); a hard snare on 2 and 4; 8th hats with swung 16ths; precisely sliced hits from SP-1200 / MPC60 samplers with swing quantise, about 54-58% (Attack's version: MPC 3000 8ths 57 on kick/snare, 16th 74 on the hats). [NI](https://www.native-instruments.com/blogs/blog/what-is-boom-bap), [Attack 90s boom bap](https://www.attackmagazine.com/technique/beat-dissected/90s-boom-bap-hip-hop/), [Audeobox MPC](https://www.audeobox.com/learn/mpc-software/classic-hip-hop-workflow/)
+- **Bass**: sparse, a sampled or upright-style bass locked to the kick (root, fifth, seventh); a sine-like sub in Attack's version. [NI](https://www.native-instruments.com/blogs/blog/what-is-boom-bap), [Attack](https://www.attackmagazine.com/technique/beat-dissected/90s-boom-bap-hip-hop/)
+- **Harmony / chords**: chopped loops from jazz and soul records (Pete Rock, Premier, Dilla): minor 7ths and major 7ths, 9ths, ii-V-I motion, Rhodes and piano chops pitched down; 2-chord vamps and 4-8 bar loops. [Splice jazz hop](https://splice.com/blog/jazz-hop-history-ingredients-techniques), [Melodigging jazz boom bap](https://www.melodigging.com/genre/jazz-boom-bap), [Wikipedia Boom bap](https://en.wikipedia.org/wiki/Boom_bap)
+- **Textures**: horn stabs, string beds, vibraphone (Roy Ayers-style jazz samples), guitar stabs. [Melodigging](https://www.melodigging.com/genre/jazz-boom-bap), [NI](https://www.native-instruments.com/blogs/blog/what-is-boom-bap)
+- **Mix**: drums loud and punchy ("the drums have to smack", Premier), slow-attack compression, bitcrushed 12-bit crusty top, the sample's low end rolled off; dry, room for the rapper. [NI](https://www.native-instruments.com/blogs/blog/what-is-boom-bap), [Wikipedia](https://en.wikipedia.org/wiki/Boom_bap)
+
+## What the template captures
+SP-1200 kit on pattern/boombap-1 (kick 1 / and-of-2 / and-of-3, snare 2 and 4, 58% swung hats; matches NI's placement, so kept); upright bass (KEPT Acoustic Bass) now struck with the kick (`x.....x...x.....`, 1 beat each); piano chords now chopped like a sample (struck on 1 and the and of 2, 1.5 beats each); progressions ii7-V7-Imaj7-vi7 (major) and i7-iv7 vamp (minor); a soul string pad and a vibraphone (replacing the harp, which isn't a boom bap colour); 12-bit Crusher on drums and chords, slow-attack drum compressor; bright piano lead (the producer's).
+
+## What it can't
+No real sample chopping or pitch-down of a record; no walking or root-fifth-seventh bass (the bass is always the root); no horn stabs (a layer can only hold or arpeggiate the chords); swing comes only from the drum pattern, not the pitched parts; no vinyl crackle.

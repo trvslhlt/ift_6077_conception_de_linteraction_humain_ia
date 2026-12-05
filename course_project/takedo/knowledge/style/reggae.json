@@ -1,6 +1,6 @@
 {
   "style": "reggae",
-  "about": "roots reggae and dub, in a major key (King Tubby, Augustus Pablo): a one-drop on a dry room kit over four bars (kick and rim together on 3, soft hats on the beats just behind it, a ghost snare and rims varying it), a deep round bass loud and melodic with space between the notes, a clean guitar skanking short, muted stabs on every 'and', a reedy harmonica line as the melodica; 65-85 BPM, laid back, warm, with echo",
+  "about": "dub and roots reggae in a major key (King Tubby, Augustus Pablo, Lee Perry): the one drop on a dry room kit (nothing on 1, kick and rim together on 3, soft hats just behind the beat), a deep, round, low-passed bass that is the loudest thing in the mix and rests on beat 1, a clean guitar skanking short on every 'and', a church organ held soft underneath, a reedy harmonica as the melodica on top; 65-85 BPM, laid back, the skank, rim and melody thrown into dark tape echo and a springy reverb",
   "tempo": [
     65,
     85
@@ -12,21 +12,24 @@
       "level_db": -9
     },
     "bass": {
-      "sound": "GeneralUser GS/Finger Bass",
+      "sound": "GeneralUser GS/Fretless Bass",
       "range": [
         28,
-        45
+        43
       ],
+      "rhythm": "..X.x...X..x......X.x...X...x.x.",
+      "hit_beats": 0.45,
+      "velocity": 0.8,
       "tone": {
         "low_cut": 30,
-        "high_cut": 800
+        "high_cut": 600
       },
-      "level_db": -8
+      "level_db": -7
     },
     "chords": {
       "sound": "GeneralUser GS/Clean Guitar",
       "range": [
-        52,
+        57,
         72
       ],
       "velocity": 0.6,
@@ -34,18 +37,19 @@
       "hit_beats": 0.25,
       "level_db": -15,
       "add": {
-        "major": "I:8 IV:8",
-        "minor": "i:8 iv:8"
+        "major": "I:4 IV:4 I:4 V:4",
+        "minor": "i:4 iv:4 i:4 v:4"
       }
     },
     "lead": {
       "sound": "GeneralUser GS/Harmonica",
       "range": [
-        60,
-        79
+        62,
+        81
       ],
+      "phrase_bars": 8,
       "velocity": 0.6,
-      "level_db": -15
+      "level_db": -14
     }
   },
   "layers": [
@@ -54,11 +58,11 @@
       "kind": "pad",
       "sound": "Drawbar organ emulation/Drawbar organ",
       "range": [
-        55,
-        79
+        53,
+        72
       ],
-      "velocity": 0.4,
-      "level_db": -22
+      "velocity": 0.35,
+      "level_db": -24
     },
     {
       "name": "Reggae Marimba",
@@ -66,19 +70,19 @@
       "sound": "GeneralUser GS/Marimba",
       "pattern": "..x...x...x...x.",
       "range": [
-        64,
-        86
+        65,
+        84
       ],
-      "velocity": 0.45,
-      "level_db": -24
+      "velocity": 0.4,
+      "level_db": -25
     }
   ],
-  "master": "warm and bass-heavy, top end soft; spring reverb and tape echo on the rim and skank, never bright or squashed",
+  "master": "warm, deep and bass-heavy with a soft top: the bass leads the mix, drums dry and punchy, the skank and melody echoing in dark tape repeats; never bright, never squashed",
   "space": {
-    "summary": "dub: a springy room and a long, dark tape echo on the skank, the rim and the melody; the bass dry and centred",
+    "summary": "dry bass and kick in the centre; the skank, rim and melody thrown into a dark, long-feedback dotted-eighth tape echo and a short springy reverb",
     "reverb": {
-      "decay": 0.5,
-      "damping": 0.5,
+      "decay": 0.45,
+      "damping": 0.55,
       "preDelay": 5
     },
     "delay": {
@@ -94,8 +98,8 @@
       },
       "perc": {
         "pan": 0.3,
-        "reverb": -20,
-        "delay": -16
+        "reverb": -18,
+        "delay": -14
       },
       "bass": {
         "pan": 0,
@@ -103,46 +107,100 @@
         "delay": -60
       },
       "chords": {
-        "pan": -0.2,
-        "reverb": -18,
-        "delay": -12
+        "pan": -0.25,
+        "reverb": -16,
+        "delay": -10
       },
       "pad": {
-        "pan": 0.2,
-        "reverb": -16,
+        "pan": 0.25,
+        "reverb": -18,
         "delay": -60
       },
       "lead": {
         "pan": 0.15,
-        "reverb": -18,
-        "delay": -12
+        "reverb": -16,
+        "delay": -10
       },
       "other": {
-        "pan": 0,
-        "reverb": -20,
-        "delay": -16
+        "pan": 0.35,
+        "reverb": -18,
+        "delay": -14
       }
     }
   },
   "effects": {
+    "drums": [
+      {
+        "device": "Revamp",
+        "says": "dry, punchy one drop, the cymbals soft",
+        "settings": {
+          "highPass/enabled": 1,
+          "highPass/frequency": 35,
+          "highShelf/enabled": 1,
+          "highShelf/frequency": 8000,
+          "highShelf/gain": -3
+        }
+      }
+    ],
     "bass": [
       {
         "device": "Revamp",
-        "says": "deep, round bass",
+        "says": "deep, round dub bass",
         "settings": {
           "lowShelf/enabled": 1,
           "lowShelf/frequency": 70,
-          "lowShelf/gain": 3
+          "lowShelf/gain": 4,
+          "lowPass/enabled": 1,
+          "lowPass/frequency": 900
+        }
+      },
+      {
+        "device": "Compressor",
+        "says": "steady and loud",
+        "settings": {
+          "threshold": -16,
+          "ratio": 3,
+          "attack": 20,
+          "release": 150,
+          "automakeup": 1
         }
       }
     ],
     "chords": [
       {
         "device": "Revamp",
-        "says": "thin skank",
+        "says": "thin, bright skank",
         "settings": {
           "highPass/enabled": 1,
-          "highPass/frequency": 250
+          "highPass/frequency": 300,
+          "midBell/enabled": 1,
+          "midBell/frequency": 2000,
+          "midBell/gain": 3,
+          "midBell/q": 0.9
+        }
+      },
+      {
+        "device": "DattorroReverb",
+        "says": "spring splash",
+        "settings": {
+          "decay": 0.45,
+          "damping": 0.3,
+          "preDelay": 0,
+          "wet": -16,
+          "dry": 0
+        }
+      }
+    ],
+    "pad": [
+      {
+        "device": "Revamp",
+        "says": "organ kept under the skank",
+        "settings": {
+          "highPass/enabled": 1,
+          "highPass/frequency": 200,
+          "highShelf/enabled": 1,
+          "highShelf/frequency": 5000,
+          "highShelf/gain": -4
         }
       }
     ],
@@ -154,12 +212,23 @@
           "delayMusical": "3/16",
           "feedback": 0.55,
           "filter": -0.5,
-          "wet": -12,
+          "wet": -10,
           "dry": 0
         }
       }
     ],
     "master": [
+      {
+        "device": "Revamp",
+        "says": "warm, soft top",
+        "settings": {
+          "highPass/enabled": 1,
+          "highPass/frequency": 25,
+          "highShelf/enabled": 1,
+          "highShelf/frequency": 10000,
+          "highShelf/gain": -2
+        }
+      },
       {
         "device": "Compressor",
         "says": "gentle glue",

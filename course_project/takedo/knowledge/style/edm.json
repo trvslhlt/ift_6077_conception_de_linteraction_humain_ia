@@ -1,6 +1,6 @@
 {
   "style": "edm",
-  "about": "festival EDM (big room and progressive house): a hard four-on-the-floor TR-909 kick with big claps, a pumping saw bass on the roots, wide supersaw chords held through the drop, a bright layered supersaw lead playing the hook high; 126-130 BPM, euphoric and huge",
+  "about": "festival EDM (big room and progressive house): a hard four-on-the-floor kick with a clap and low snare on 2 and 4, off-beat hats, a 16th shaker and snare-roll builds; a saw bass rolling on the 16ths between the kicks, pumping under them; minor-key four-chord loops (i-VI-III-VII) as wide supersaw stabs on the off-beats, ducking like a sidechain; a bright supersaw lead playing the hook high, a 16th pluck arpeggio under it; 126-130 BPM, euphoric and huge",
   "tempo": [
     126,
     130
@@ -37,10 +37,14 @@
           {
             "role": "crash",
             "sample": "RolandTR909/cr/Crash"
+          },
+          {
+            "role": "shaker",
+            "sample": "RolandTR808/sh/MA"
           }
         ]
       },
-      "groove": "pattern/four-on-the-floor",
+      "groove": "pattern/edm-bigroom",
       "level_db": -7
     },
     "bass": {
@@ -49,7 +53,9 @@
         33,
         48
       ],
-      "level_db": -9
+      "level_db": -9,
+      "rhythm": ".xxx.xxx.xxx.xxx",
+      "hit_beats": 0.2
     },
     "chords": {
       "sound": "GeneralUser GS/Polysynth",
@@ -57,13 +63,14 @@
         52,
         76
       ],
-      "rhythm": "hold",
+      "rhythm": "..x...x...x...x.",
       "velocity": 0.75,
       "level_db": -14,
       "add": {
-        "major": "I:4 V:4 vi:4 IV:4",
-        "minor": "i:4 III:4 VII:4 VI:4"
-      }
+        "major": "vi:4 IV:4 I:4 V:4",
+        "minor": "i:4 VI:4 III:4 VII:4"
+      },
+      "hit_beats": 0.45
     },
     "lead": {
       "sound": "openDAW/Stoned",
@@ -72,7 +79,8 @@
         86
       ],
       "velocity": 0.9,
-      "level_db": -13
+      "level_db": -13,
+      "phrase_bars": 8
     }
   },
   "layers": [
@@ -84,8 +92,8 @@
         55,
         79
       ],
-      "velocity": 0.4,
-      "level_db": -20
+      "velocity": 0.35,
+      "level_db": -22
     },
     {
       "name": "EDM Pluck",

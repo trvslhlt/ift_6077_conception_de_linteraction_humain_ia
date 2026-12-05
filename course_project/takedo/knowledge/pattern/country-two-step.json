@@ -1,0 +1,195 @@
+{
+  "key": "pattern/country-two-step",
+  "kind": "pattern",
+  "summary": "Country two-step (boom-chick), 2 bars: kick on 1 and 3 with the bass, snare on 2 and 4, steady 8th hats, a pickup kick into the next phrase",
+  "tags": [
+    "country",
+    "two-step",
+    "boom-chick",
+    "nashville",
+    "drums",
+    "straight"
+  ],
+  "devices": [],
+  "links": [],
+  "checked": {
+    "how": "written",
+    "by": "claude (style research)",
+    "date": "2026-12-05",
+    "opendaw": "652e6ca"
+  },
+  "sources": [
+    {
+      "title": "Drumeo, country drumming",
+      "url": "https://drumeo.com/beat/?p=18125"
+    },
+    {
+      "title": "Percussive Arts Society, country music grooves",
+      "url": "https://pas.org/pas-blog/country-music-grooves-variations-on-the-classics/"
+    },
+    {
+      "title": "Guitar World, playing over a country train beat",
+      "url": "https://www.guitarworld.com/lessons/how-to-play-over-a-country-train-beat"
+    }
+  ],
+  "body": [
+    "About 80-130 BPM. The boom (kick) lands with the bass's root on 1 and 3, the chick (snare, or a cross-stick on a ballad) on 2 and 4. For older or faster songs the train beat (pattern/gmd-country-beat-1) is the other classic."
+  ],
+  "pattern": {
+    "type": "drums",
+    "beats": 8,
+    "hits": [
+      [
+        0.0,
+        "closed_hat",
+        0.55
+      ],
+      [
+        0,
+        "kick",
+        0.85
+      ],
+      [
+        0.5,
+        "closed_hat",
+        0.35
+      ],
+      [
+        1.0,
+        "closed_hat",
+        0.55
+      ],
+      [
+        1,
+        "snare",
+        0.8
+      ],
+      [
+        1.5,
+        "closed_hat",
+        0.35
+      ],
+      [
+        2.0,
+        "closed_hat",
+        0.55
+      ],
+      [
+        2,
+        "kick",
+        0.85
+      ],
+      [
+        2.5,
+        "closed_hat",
+        0.35
+      ],
+      [
+        3.0,
+        "closed_hat",
+        0.55
+      ],
+      [
+        3,
+        "snare",
+        0.8
+      ],
+      [
+        3.5,
+        "closed_hat",
+        0.35
+      ],
+      [
+        4.0,
+        "closed_hat",
+        0.55
+      ],
+      [
+        4,
+        "kick",
+        0.85
+      ],
+      [
+        4.5,
+        "closed_hat",
+        0.35
+      ],
+      [
+        5.0,
+        "closed_hat",
+        0.55
+      ],
+      [
+        5,
+        "snare",
+        0.8
+      ],
+      [
+        5.5,
+        "closed_hat",
+        0.35
+      ],
+      [
+        6.0,
+        "closed_hat",
+        0.55
+      ],
+      [
+        6,
+        "kick",
+        0.85
+      ],
+      [
+        6.5,
+        "closed_hat",
+        0.35
+      ],
+      [
+        6.5,
+        "kick",
+        0.5
+      ],
+      [
+        7.0,
+        "closed_hat",
+        0.55
+      ],
+      [
+        7,
+        "snare",
+        0.8
+      ],
+      [
+        7.5,
+        "closed_hat",
+        0.35
+      ]
+    ]
+  },
+  "apply": {
+    "params": {
+      "track": {
+        "type": "track",
+        "about": "the drum track (a kit)"
+      },
+      "from_bar": {
+        "type": "number",
+        "optional": true
+      },
+      "bars": {
+        "type": "number",
+        "optional": true
+      }
+    },
+    "steps": [
+      {
+        "op": "pattern",
+        "input": {
+          "track": "$track",
+          "from_bar": "$from_bar",
+          "bars": "$bars"
+        }
+      }
+    ]
+  }
+}

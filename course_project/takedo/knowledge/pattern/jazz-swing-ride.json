@@ -1,0 +1,206 @@
+{
+  "key": "pattern/jazz-swing-ride",
+  "kind": "pattern",
+  "summary": "Jazz swing, 2 bars: the spang-a-lang ride (quarters with a swung skip into 2 and 4), hi-hat foot on 2 and 4, a feathered kick on every beat, a few soft snare comps on swung upbeats",
+  "tags": [
+    "jazz",
+    "swing",
+    "bebop",
+    "ride",
+    "brushes",
+    "drums",
+    "shuffle"
+  ],
+  "devices": [],
+  "links": [],
+  "checked": {
+    "how": "written",
+    "by": "claude (style research)",
+    "date": "2026-12-05",
+    "opendaw": "652e6ca"
+  },
+  "sources": [
+    {
+      "title": "BYU Percussion, jazz style",
+      "url": "https://percussion.byu.edu/jazz-style"
+    },
+    {
+      "title": "Marshall University, rhythm section roles in standard swing",
+      "url": "https://www.marshall.edu/music/files/Rhythm-Section-Roles-in-standard-swing.pdf"
+    },
+    {
+      "title": "Modern Drummer, jazz drummer's workshop: swing hi-hat",
+      "url": "https://moderndrummer.com/2012/01/jazz-drummers-workshop-swing-hi-hat/"
+    }
+  ],
+  "body": [
+    "Medium swing, about 100-200 BPM. The skip notes sit on the last triplet of beats 2 and 4 (2/3 of a beat), not on a straight 16th. The kick is feathered: felt more than heard. The snare comps are quiet chatter; vary them by ear."
+  ],
+  "pattern": {
+    "type": "drums",
+    "beats": 8,
+    "hits": [
+      [
+        0,
+        "kick",
+        0.15
+      ],
+      [
+        0,
+        "ride",
+        0.7
+      ],
+      [
+        1,
+        "closed_hat",
+        0.5
+      ],
+      [
+        1,
+        "kick",
+        0.15
+      ],
+      [
+        1,
+        "ride",
+        0.8
+      ],
+      [
+        1.667,
+        "ride",
+        0.5
+      ],
+      [
+        2,
+        "kick",
+        0.15
+      ],
+      [
+        2,
+        "ride",
+        0.7
+      ],
+      [
+        2.667,
+        "snare",
+        0.25
+      ],
+      [
+        3,
+        "closed_hat",
+        0.5
+      ],
+      [
+        3,
+        "kick",
+        0.15
+      ],
+      [
+        3,
+        "ride",
+        0.8
+      ],
+      [
+        3.667,
+        "ride",
+        0.5
+      ],
+      [
+        4,
+        "kick",
+        0.15
+      ],
+      [
+        4,
+        "ride",
+        0.7
+      ],
+      [
+        5,
+        "closed_hat",
+        0.5
+      ],
+      [
+        5,
+        "kick",
+        0.15
+      ],
+      [
+        5,
+        "ride",
+        0.8
+      ],
+      [
+        5.667,
+        "ride",
+        0.5
+      ],
+      [
+        5.667,
+        "snare",
+        0.18
+      ],
+      [
+        6,
+        "kick",
+        0.15
+      ],
+      [
+        6,
+        "ride",
+        0.7
+      ],
+      [
+        7,
+        "closed_hat",
+        0.5
+      ],
+      [
+        7,
+        "kick",
+        0.15
+      ],
+      [
+        7,
+        "ride",
+        0.8
+      ],
+      [
+        7.667,
+        "ride",
+        0.5
+      ],
+      [
+        7.667,
+        "snare",
+        0.35
+      ]
+    ]
+  },
+  "apply": {
+    "params": {
+      "track": {
+        "type": "track",
+        "about": "the drum track (a kit)"
+      },
+      "from_bar": {
+        "type": "number",
+        "optional": true
+      },
+      "bars": {
+        "type": "number",
+        "optional": true
+      }
+    },
+    "steps": [
+      {
+        "op": "pattern",
+        "input": {
+          "track": "$track",
+          "from_bar": "$from_bar",
+          "bars": "$bars"
+        }
+      }
+    ]
+  }
+}

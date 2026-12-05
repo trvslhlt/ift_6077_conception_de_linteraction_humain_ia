@@ -1,6 +1,6 @@
 {
   "style": "trap",
-  "about": "trap: half-time TR-808 drums (snare and clap on 3, rolling 16th hats with 32nd and triplet rolls), a long sub 808 bass on the roots as the loudest thing, dark minor chords held low on slow strings, a sparse celesta bell melody on top; 130-160 BPM, dark and punchy",
+  "about": "trap (Atlanta, Metro Boomin, Southside): half-time TR-808 drums at 130-160 BPM (a clap and snare on 3, a sparse syncopated kick, rolling 16th hats with 32nd and triplet rolls), a long distorted sub 808 on the chord roots struck with the kick as the loudest thing, dark minor harmony (i-VI-iv with a harmonic-minor V) held low on strings under a choir, a sparse celesta bell melody and a haunting piano figure; dark, hard and spacious",
   "tempo": [
     130,
     160
@@ -45,7 +45,9 @@
         28,
         40
       ],
-      "level_db": -8
+      "level_db": -8,
+      "rhythm": "x..........x....x.....x....x....",
+      "hit_beats": 1.25
     },
     "chords": {
       "sound": "GeneralUser GS/Slow Strings",
@@ -57,8 +59,8 @@
       "velocity": 0.5,
       "level_db": -16,
       "add": {
-        "major": "vi:8 IV:8",
-        "minor": "i:4 VI:4 iv:4 v:4"
+        "major": "vi:8 IV:4 V:4",
+        "minor": "i:4 VI:4 iv:4 V:4"
       }
     },
     "lead": {
@@ -84,15 +86,15 @@
       "level_db": -24
     },
     {
-      "name": "Trap Bells",
+      "name": "Trap Piano",
       "kind": "arp",
-      "sound": "GeneralUser GS/Music Box",
-      "pattern": "x..x..x..x..x.x.",
+      "sound": "GeneralUser GS/Grand Piano",
+      "pattern": "x..x..x...x..x..",
       "range": [
-        72,
-        91
+        60,
+        79
       ],
-      "velocity": 0.45,
+      "velocity": 0.4,
       "level_db": -22
     }
   ],

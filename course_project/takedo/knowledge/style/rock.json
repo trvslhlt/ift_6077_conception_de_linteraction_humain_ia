@@ -1,6 +1,7 @@
 {
   "style": "rock",
-  "about": "rock: a big acoustic power kit on a straight backbeat, a picked bass driving root 8ths with the kick, distorted guitar power chords, an overdriven guitar lead; 100-140 BPM, loud and energetic",
+  "about": "rock: a big live kit on a straight backbeat (kick 1 and 3, snare cracking 2 and 4, 8th hats), a bass driving root 8ths locked to the kick, distorted guitars chugging 8ths on Mixolydian I-bVII-IV changes, an overdriven guitar lead, a Hammond under it; 100-140 BPM, loud, mid-heavy and energetic",
+  "key": "A major",
   "tempo": [
     100,
     140
@@ -12,24 +13,29 @@
       "level_db": -8
     },
     "bass": {
-      "sound": "GeneralUser GS/Pick Bass",
+      "sound": "GeneralUser GS/Finger Bass",
       "range": [
         28,
         48
       ],
+      "rhythm": "x.x.x.x.x.x.x.x.",
+      "hit_beats": 0.45,
+      "velocity": 0.8,
       "level_db": -9
     },
     "chords": {
       "sound": "GeneralUser GS/Distortion Guitar",
       "range": [
         45,
-        69
+        67
       ],
-      "velocity": 0.8,
-      "level_db": -14,
+      "rhythm": "X.x.x.x.X.x.x.x.",
+      "hit_beats": 0.45,
+      "velocity": 0.75,
+      "level_db": -13,
       "add": {
         "major": "I:4 bVII:4 IV:4 I:4",
-        "minor": "i:4 VII:4 VI:4 VII:4"
+        "minor": "i:4 VI:4 VII:4 i:4"
       }
     },
     "lead": {
@@ -38,8 +44,9 @@
         60,
         84
       ],
-      "velocity": 0.75,
-      "level_db": -15
+      "phrase_bars": 8,
+      "velocity": 0.8,
+      "level_db": -14
     }
   },
   "layers": [
@@ -49,10 +56,10 @@
       "sound": "Drawbar organ emulation/Drawbar organ",
       "range": [
         55,
-        79
+        76
       ],
       "velocity": 0.4,
-      "level_db": -22
+      "level_db": -23
     },
     {
       "name": "Rock Clean Guitar",
@@ -64,14 +71,14 @@
         79
       ],
       "velocity": 0.45,
-      "level_db": -22
+      "level_db": -24
     }
   ],
-  "master": "loud and punchy: saturated guitars and drums, solid low mids, glued with bus compression; driven, not lofi",
+  "master": "loud and punchy: saturated guitars and drums, solid low mids, glued with bus compression and limited hard; driven, never lofi or polished-thin",
   "space": {
-    "summary": "a live room on the drums, guitars hard left and right, the lead in a quarter echo",
+    "summary": "a live room on the drums, the rhythm guitar wide left with the organ right, the lead dry-ish up the middle in a quarter echo",
     "reverb": {
-      "decay": 0.55,
+      "decay": 0.45,
       "damping": 0.4,
       "preDelay": 10
     },
@@ -143,6 +150,16 @@
           "release": 100,
           "automakeup": 1
         }
+      },
+      {
+        "device": "Revamp",
+        "says": "growl that cuts through the guitars",
+        "settings": {
+          "midBell/enabled": 1,
+          "midBell/frequency": 800,
+          "midBell/gain": 2,
+          "midBell/q": 1
+        }
       }
     ],
     "lead": [
@@ -175,6 +192,20 @@
         "says": "loud",
         "settings": {
           "threshold": -2
+        }
+      }
+    ],
+    "chords": [
+      {
+        "device": "Revamp",
+        "says": "guitar cut out of the bass, mid crunch",
+        "settings": {
+          "highPass/enabled": 1,
+          "highPass/frequency": 110,
+          "midBell/enabled": 1,
+          "midBell/frequency": 1800,
+          "midBell/gain": 2.5,
+          "midBell/q": 0.9
         }
       }
     ]

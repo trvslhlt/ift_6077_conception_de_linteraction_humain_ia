@@ -1,0 +1,326 @@
+{
+  "key": "pattern/rnb-808-slowjam",
+  "kind": "pattern",
+  "summary": "Contemporary R&B, 2 bars: a soft 808 kick on 1, the a of 2 and the and of 3, clap and snare on 2 and 4, rim ghost notes, swung 8th hats with a triplet roll, off-beat maracas",
+  "tags": [
+    "r&b",
+    "rnb",
+    "trap soul",
+    "slow jam",
+    "808",
+    "swing",
+    "drums"
+  ],
+  "devices": [],
+  "links": [],
+  "sources": [
+    {
+      "title": "www.attackmagazine.com (genre research)",
+      "url": "https://www.attackmagazine.com/technique/beat-dissected/808-r-b/"
+    },
+    {
+      "title": "output.com (genre research)",
+      "url": "https://output.com/blog/rnb-type-beat"
+    },
+    {
+      "title": "violetrecording.com (genre research)",
+      "url": "https://violetrecording.com/how-to-make-rnb-beats/"
+    }
+  ],
+  "checked": {
+    "how": "written",
+    "by": "claude (style research)",
+    "date": "2026-12-05",
+    "opendaw": "652e6ca"
+  },
+  "body": [
+    "For 65-90 BPM: the backbeat on 2 and 4 is a soft clap over a quiet snare, rim ghosts at low velocity in the gaps, 16ths swung about 60% (off 16ths 0.05 beat late). The kick lines up with the 808 bass. At double tempo (130-150) the same bar reads as half-time trap soul."
+  ],
+  "pattern": {
+    "type": "drums",
+    "beats": 8,
+    "hits": [
+      [
+        0.0,
+        "closed_hat",
+        0.5
+      ],
+      [
+        0.0,
+        "kick",
+        0.95
+      ],
+      [
+        0.5,
+        "closed_hat",
+        0.35
+      ],
+      [
+        0.5,
+        "shaker",
+        0.3
+      ],
+      [
+        0.8,
+        "closed_hat",
+        0.25
+      ],
+      [
+        1.0,
+        "clap",
+        0.85
+      ],
+      [
+        1.0,
+        "closed_hat",
+        0.5
+      ],
+      [
+        1.0,
+        "snare",
+        0.5
+      ],
+      [
+        1.5,
+        "closed_hat",
+        0.35
+      ],
+      [
+        1.5,
+        "shaker",
+        0.3
+      ],
+      [
+        1.8,
+        "kick",
+        0.7
+      ],
+      [
+        2.0,
+        "closed_hat",
+        0.5
+      ],
+      [
+        2.3,
+        "rim",
+        0.3
+      ],
+      [
+        2.5,
+        "closed_hat",
+        0.35
+      ],
+      [
+        2.5,
+        "kick",
+        0.8
+      ],
+      [
+        2.5,
+        "shaker",
+        0.3
+      ],
+      [
+        2.8,
+        "closed_hat",
+        0.25
+      ],
+      [
+        3.0,
+        "clap",
+        0.85
+      ],
+      [
+        3.0,
+        "closed_hat",
+        0.5
+      ],
+      [
+        3.0,
+        "snare",
+        0.5
+      ],
+      [
+        3.5,
+        "open_hat",
+        0.35
+      ],
+      [
+        3.5,
+        "shaker",
+        0.3
+      ],
+      [
+        3.8,
+        "rim",
+        0.3
+      ],
+      [
+        4.0,
+        "closed_hat",
+        0.5
+      ],
+      [
+        4.0,
+        "kick",
+        0.95
+      ],
+      [
+        4.5,
+        "closed_hat",
+        0.35
+      ],
+      [
+        4.5,
+        "shaker",
+        0.3
+      ],
+      [
+        4.8,
+        "closed_hat",
+        0.25
+      ],
+      [
+        5.0,
+        "clap",
+        0.85
+      ],
+      [
+        5.0,
+        "closed_hat",
+        0.5
+      ],
+      [
+        5.0,
+        "snare",
+        0.5
+      ],
+      [
+        5.5,
+        "closed_hat",
+        0.35
+      ],
+      [
+        5.5,
+        "rim",
+        0.3
+      ],
+      [
+        5.5,
+        "shaker",
+        0.3
+      ],
+      [
+        5.8,
+        "kick",
+        0.65
+      ],
+      [
+        6.0,
+        "closed_hat",
+        0.5
+      ],
+      [
+        6.5,
+        "closed_hat",
+        0.35
+      ],
+      [
+        6.5,
+        "kick",
+        0.8
+      ],
+      [
+        6.5,
+        "shaker",
+        0.3
+      ],
+      [
+        6.8,
+        "closed_hat",
+        0.25
+      ],
+      [
+        6.8,
+        "rim",
+        0.3
+      ],
+      [
+        7.0,
+        "clap",
+        0.85
+      ],
+      [
+        7.0,
+        "closed_hat",
+        0.3
+      ],
+      [
+        7.0,
+        "snare",
+        0.5
+      ],
+      [
+        7.167,
+        "closed_hat",
+        0.34
+      ],
+      [
+        7.3,
+        "kick",
+        0.55
+      ],
+      [
+        7.333,
+        "closed_hat",
+        0.38
+      ],
+      [
+        7.5,
+        "closed_hat",
+        0.42
+      ],
+      [
+        7.5,
+        "shaker",
+        0.3
+      ],
+      [
+        7.667,
+        "closed_hat",
+        0.46
+      ],
+      [
+        7.833,
+        "closed_hat",
+        0.5
+      ]
+    ]
+  },
+  "apply": {
+    "params": {
+      "track": {
+        "type": "track",
+        "about": "the drum track (a kit)"
+      },
+      "from_bar": {
+        "type": "number",
+        "optional": true
+      },
+      "bars": {
+        "type": "number",
+        "optional": true
+      }
+    },
+    "steps": [
+      {
+        "op": "pattern",
+        "input": {
+          "track": "$track",
+          "from_bar": "$from_bar",
+          "bars": "$bars"
+        }
+      }
+    ]
+  }
+}

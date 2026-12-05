@@ -1,8 +1,8 @@
 {
   "style": "shoegaze",
-  "about": "shoegaze (My Bloody Valentine, Slowdive, Ride): a roomy live kit on a straight rock beat set back in the wash, a round finger bass on the roots, a wall of fuzzed guitar chords held and warped (the 'glide guitar' pitch wobble), a soft airy voice buried in the mix, a glassy pad and a clean guitar arpeggio under it all; 90-130 BPM, loud but soft-edged, everything drowned in long reverb",
+  "about": "shoegaze (My Bloody Valentine, Slowdive, Ride): a wall of fuzzed guitar chords held and warped by the 'glide' pitch wobble, open add9 chords in a major key, a roomy live kit on a driving straight beat set back in the wash, a round bass pulsing eighths on the roots, a clean chiming guitar melody and arpeggio half-buried, breathy voices as a texture rather than a lead; 85-130 BPM, loud but soft-edged, everything drowned in long reverb",
   "tempo": [
-    90,
+    85,
     130
   ],
   "parts": {
@@ -19,8 +19,15 @@
       "sound": "GeneralUser GS/Finger Bass",
       "range": [
         28,
-        48
+        45
       ],
+      "rhythm": "x.x.x.x.x.x.x.x.",
+      "hit_beats": 0.45,
+      "velocity": 0.7,
+      "tone": {
+        "low_cut": 30,
+        "high_cut": 2000
+      },
       "level_db": -11
     },
     "chords": {
@@ -33,31 +40,32 @@
       "velocity": 0.7,
       "level_db": -12,
       "add": {
-        "major": "I:4 bVII:4 IV:4 I:4",
+        "major": "Iadd9:4 bVII:4 IVadd9:4 Iadd9:4",
         "minor": "i:4 VI:4 III:4 VII:4"
       }
     },
     "lead": {
+      "sound": "GeneralUser GS/Clean Guitar 2",
+      "range": [
+        62,
+        84
+      ],
+      "phrase_bars": 8,
+      "velocity": 0.55,
+      "level_db": -16
+    }
+  },
+  "layers": [
+    {
+      "name": "Shoegaze Voices",
+      "kind": "pad",
       "sound": "GeneralUser GS/Voice Oohs",
       "range": [
         60,
         79
       ],
-      "velocity": 0.5,
-      "level_db": -17
-    }
-  },
-  "layers": [
-    {
-      "name": "Shoegaze Sweep",
-      "kind": "pad",
-      "sound": "GeneralUser GS/Sweep Pad",
-      "range": [
-        55,
-        79
-      ],
       "velocity": 0.4,
-      "level_db": -18
+      "level_db": -20
     },
     {
       "name": "Shoegaze Glide",
@@ -65,11 +73,11 @@
       "sound": "GeneralUser GS/Clean Guitar",
       "pattern": "x..x..x.x..x..x.",
       "range": [
-        60,
-        84
+        55,
+        79
       ],
       "velocity": 0.45,
-      "level_db": -20
+      "level_db": -21
     }
   ],
   "master": "a wall of sound: every part washed in long reverb, the guitars fuzzed and warped, the voice buried; warm, full low mids, a soft rolled-off top, loud but never harsh",
@@ -187,26 +195,40 @@
     "pad": [
       {
         "device": "DattorroReverb",
-        "says": "endless wash",
+        "says": "buried voices, endless wash",
         "settings": {
           "decay": 0.95,
-          "damping": 0.4,
-          "preDelay": 30,
-          "wet": -6,
-          "dry": 0
+          "damping": 0.45,
+          "preDelay": 40,
+          "wet": -4,
+          "dry": -6
         }
       }
     ],
     "lead": [
       {
-        "device": "DattorroReverb",
-        "says": "buried voice",
+        "device": "Delay",
+        "says": "glide warble",
         "settings": {
-          "decay": 0.95,
+          "delayMusical": "Off",
+          "preSyncTimeLeft": "Off",
+          "delayMillis": 12,
+          "feedback": 0,
+          "lfoSpeed": 0.6,
+          "lfoDepth": 5,
+          "wet": -6,
+          "dry": 0
+        }
+      },
+      {
+        "device": "DattorroReverb",
+        "says": "half-buried in the wash",
+        "settings": {
+          "decay": 0.92,
           "damping": 0.4,
-          "preDelay": 40,
-          "wet": -4,
-          "dry": -6
+          "preDelay": 30,
+          "wet": -5,
+          "dry": -3
         }
       }
     ],
@@ -232,6 +254,22 @@
           "attack": 20,
           "release": 150,
           "automakeup": 1
+        }
+      }
+    ],
+    "other": [
+      {
+        "device": "Delay",
+        "says": "glide warble",
+        "settings": {
+          "delayMusical": "Off",
+          "preSyncTimeLeft": "Off",
+          "delayMillis": 15,
+          "feedback": 0,
+          "lfoSpeed": 0.5,
+          "lfoDepth": 6,
+          "wet": -6,
+          "dry": 0
         }
       }
     ]

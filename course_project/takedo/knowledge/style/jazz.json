@@ -1,15 +1,16 @@
 {
   "style": "jazz",
-  "about": "small-combo swing jazz: a soft swung ride and snare on a jazz kit, an upright bass walking low, a grand piano comping 7th and 9th chords in the middle, a vibraphone carrying the melody on top; 100-160 BPM, warm, dry and dynamic, played softly",
+  "about": "small-combo swing jazz: a swung spang-a-lang ride with the hi-hat foot on 2 and 4 and a feathered kick, an upright bass four to the bar, a grand piano comping 7th/9th chords on the Charleston rhythm through ii-V-I turnarounds, a vibraphone carrying the melody; 100-180 BPM, warm, dry, dynamic and played softly",
+  "key": "Bb major",
   "tempo": [
     100,
-    160
+    180
   ],
   "parts": {
     "drums": {
       "sound": "GeneralUser GS/Jazz Kit",
-      "groove": "pattern/gmd-jazz-beat-1",
-      "level_db": -10
+      "groove": "pattern/jazz-swing-ride",
+      "level_db": -11
     },
     "bass": {
       "sound": "GeneralUser GS/Acoustic Bass",
@@ -17,6 +18,8 @@
         28,
         50
       ],
+      "rhythm": "x...x...x...o...",
+      "hit_beats": 0.85,
       "velocity": 0.7,
       "level_db": -9
     },
@@ -26,10 +29,12 @@
         50,
         72
       ],
+      "rhythm": "x.....x...........x.....x.......",
+      "hit_beats": 0.5,
       "velocity": 0.5,
       "level_db": -15,
       "add": {
-        "major": "ii7:4 V7:4 Imaj7:8",
+        "major": "ii7:4 V9:4 Imaj7:4 VI7:4",
         "minor": "iim7b5:4 V7:4 i7:8"
       }
     },
@@ -39,33 +44,34 @@
         60,
         81
       ],
+      "phrase_bars": 8,
       "velocity": 0.65,
       "level_db": -14
     }
   },
   "layers": [
     {
-      "name": "Jazz Strings",
-      "kind": "pad",
-      "sound": "GeneralUser GS/Slow Strings",
-      "range": [
-        55,
-        79
-      ],
-      "velocity": 0.4,
-      "level_db": -24
-    },
-    {
       "name": "Jazz Guitar",
       "kind": "arp",
       "sound": "GeneralUser GS/Jazz Guitar",
-      "pattern": "x.....x.....x...",
+      "pattern": "x...x...x...x...",
       "range": [
         55,
-        76
+        72
       ],
-      "velocity": 0.45,
-      "level_db": -24
+      "velocity": 0.4,
+      "level_db": -26
+    },
+    {
+      "name": "Jazz Horn Backgrounds",
+      "kind": "pad",
+      "sound": "GeneralUser GS/Baritone Sax",
+      "range": [
+        48,
+        67
+      ],
+      "velocity": 0.35,
+      "level_db": -27
     }
   ],
   "master": "transparent and natural: a small room, light bus compression at most, full dynamics kept; nothing distorted, pumped or brightened",
@@ -129,6 +135,19 @@
           "ratio": 1.5,
           "attack": 30,
           "release": 250,
+          "automakeup": 1
+        }
+      }
+    ],
+    "bass": [
+      {
+        "device": "Compressor",
+        "says": "even upright, gently",
+        "settings": {
+          "threshold": -18,
+          "ratio": 2,
+          "attack": 20,
+          "release": 150,
           "automakeup": 1
         }
       }

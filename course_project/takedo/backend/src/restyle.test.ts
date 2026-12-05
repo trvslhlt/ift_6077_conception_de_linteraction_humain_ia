@@ -8,7 +8,7 @@ import {DelayTimes, effectSteps, roleOf, type Space} from "./mixProfiles.ts"
 import {genresIn} from "./soundStyles.ts"
 import {type CatalogParameter, loadCatalog} from "./catalog.ts"
 import {loadKnowledge} from "./knowledge.ts"
-import {addRule, arpeggio, harmonize, held, intoRange, roleFor, stacked, leadLine, learnPart, levelOf, loadRules, loadTemplates, restyleMoves, rulesFor, templateRoles, TemplateRoles, withoutRejected} from "./restyle.ts"
+import {addRule, arpeggio, harmonize, held, onRhythm, intoRange, roleFor, stacked, leadLine, learnPart, levelOf, loadRules, loadTemplates, restyleMoves, rulesFor, templateRoles, TemplateRoles, withoutRejected} from "./restyle.ts"
 import {loadSamples} from "./samples.ts"
 
 // Style templates (restyle.ts) on the lofi scenario's starting project (01_good_base: a TR-808 loop and a Cubed acid line,
@@ -97,6 +97,10 @@ describe("style templates", () => {
     it("moves notes by octaves into a range, a chord as a whole", () => {
         assert.deepEqual(intoRange([[0, 76, 1, 0.5], [0, 79, 1, 0.5], [1, 28, 1, 0.5]], [50, 74]),
             [[0, 64, 1, 0.5], [0, 67, 1, 0.5], [1, 52, 1, 0.5]])
+    })
+    it("strikes held notes on a rhythm of sixteenths: x a hit, X an accent, o an octave up (a disco bass)", () => {
+        assert.deepEqual(onRhythm([[0, 36, 3.95, 0.7]], 4, "x.o.X...", 0.25),
+            [[0, 36, 0.25, 0.7], [0.5, 48, 0.25, 0.7], [1, 36, 0.25, 0.9], [2, 36, 0.25, 0.7], [2.5, 48, 0.25, 0.7], [3, 36, 0.25, 0.9]])
     })
     it("holds chords until the next different one, repeats merged", () => {
         const choppy: Array<[number, number, number, number]> = [[0, 60, 0.25, 0.8], [0, 64, 0.25, 0.8], [1, 60, 0.25, 0.8], [1, 64, 0.25, 0.8], [4, 62, 0.25, 0.8], [4, 65, 0.25, 0.8]]

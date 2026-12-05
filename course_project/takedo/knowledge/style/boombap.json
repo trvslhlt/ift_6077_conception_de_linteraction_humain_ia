@@ -1,6 +1,6 @@
 {
   "style": "boombap",
-  "about": "90s boom bap hip hop: SP-1200 drums with a hard kick and snare on 2 and 4 and swung 8th hats, an upright jazz bass on the roots with the kick, jazzy seventh chords chopped on a dusty piano, a piano phrase on top, brighter than the chords (the producer, 2026-12-04; never a muted trumpet); 85-95 BPM, gritty, dry and head-nodding",
+  "about": "90s boom bap hip hop (Pete Rock, DJ Premier, Tribe): hard SP-1200 drums, kick on 1 and the and of 2 and 3 (the boom), a cracking snare on 2 and 4 (the bap), swung 8th hats; an upright jazz bass struck with the kick on the chord roots; jazzy minor seventh chords chopped on a dusty piano like a sampled loop, a soul string bed and a vibraphone under it, a piano phrase on top, brighter than the chords (the producer, 2026-12-04; never a muted trumpet); 85-95 BPM, gritty, dry and head-nodding",
   "tempo": [
     85,
     95
@@ -49,7 +49,9 @@
         28,
         48
       ],
-      "level_db": -9
+      "level_db": -9,
+      "rhythm": "x.....x...x.....",
+      "hit_beats": 1
     },
     "chords": {
       "sound": "GeneralUser GS/Grand Piano",
@@ -64,9 +66,11 @@
         "high_cut": 8000
       },
       "add": {
-        "major": "ii7:8 V7:8",
+        "major": "ii7:4 V7:4 Imaj7:4 vi7:4",
         "minor": "i7:8 iv7:8"
-      }
+      },
+      "rhythm": "x.....x.........",
+      "hit_beats": 1.5
     },
     "lead": {
       "sound": "GeneralUser GS/Bright Grand Piano",
@@ -88,16 +92,16 @@
         79
       ],
       "velocity": 0.4,
-      "level_db": -22
+      "level_db": -24
     },
     {
-      "name": "Boom Bap Harp",
+      "name": "Boom Bap Vibes",
       "kind": "arp",
-      "sound": "GeneralUser GS/Orchestral Harp",
-      "pattern": "x...x...x...x...",
+      "sound": "GeneralUser GS/Vibraphone",
+      "pattern": "x.....x.....x...",
       "range": [
-        64,
-        86
+        62,
+        84
       ],
       "velocity": 0.45,
       "level_db": -22
@@ -167,14 +171,15 @@
       },
       {
         "device": "Compressor",
-        "says": "punchy drums",
+        "says": "punchy drums, a slow attack so the transients crack",
         "settings": {
           "threshold": -14,
           "ratio": 4,
           "attack": 10,
           "release": 80,
           "automakeup": 1
-        }
+        },
+        "attack": 20
       }
     ],
     "chords": [

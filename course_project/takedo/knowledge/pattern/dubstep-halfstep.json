@@ -1,0 +1,71 @@
+{
+  "key": "pattern/dubstep-halfstep",
+  "kind": "pattern",
+  "summary": "UK dubstep half-step, 2 bars at 138-142: kick on 1, snare and clap together on 3 (a 70 BPM feel), shuffled garage hats, soft rims answering; bar 2 adds a syncopated second kick and a ghost snare",
+  "tags": [
+    "dubstep",
+    "uk dubstep",
+    "half-step",
+    "halftime",
+    "140",
+    "drums",
+    "dark"
+  ],
+  "devices": [],
+  "links": [],
+  "checked": {
+    "how": "written",
+    "by": "claude (style research)",
+    "date": "2026-12-05",
+    "opendaw": "652e6ca"
+  },
+  "sources": [
+    {
+      "title": "soundonsound.com: dubstep-drums",
+      "url": "https://www.soundonsound.com/techniques/dubstep-drums"
+    },
+    {
+      "title": "edmprod.com: how-to-make-dubstep",
+      "url": "https://www.edmprod.com/how-to-make-dubstep/"
+    },
+    {
+      "title": "blog.native-instruments.com: how-to-make-dubstep",
+      "url": "https://blog.native-instruments.com/how-to-make-dubstep/"
+    }
+  ],
+  "body": [
+    "The half-step from 2-step garage: the kick starts each bar, the snare (a clap layered on it) lands on 3, so the 140 tempo feels like 70 while the hats run at full speed with a garage shuffle (about 60%). Deep UK dubstep prefers claps and rims to huge snares, and leaves space for the sub."
+  ],
+  "pattern": {
+    "type": "drums",
+    "bars": 2,
+    "swing": 0.6,
+    "mini": "[<[bd:0.95 ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~] [bd:0.95 ~ ~ ~ ~ ~ ~ ~ ~ ~ bd:0.7 ~ ~ ~ ~ ~]>, ~ ~ [sd:0.9, cp:0.75] ~, <~ [~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ sd:0.3]>, [hh:0.45 ~ hh:0.28 hh:0.2]*4, [~ ~ ~ ~ ~ ~ rim:0.35 ~ ~ ~ ~ ~ ~ ~ rim:0.3 ~], <~ [~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ oh:0.35 ~]>]"
+  },
+  "apply": {
+    "params": {
+      "track": {
+        "type": "track",
+        "about": "the drum track (a kit)"
+      },
+      "from_bar": {
+        "type": "number",
+        "optional": true
+      },
+      "bars": {
+        "type": "number",
+        "optional": true
+      }
+    },
+    "steps": [
+      {
+        "op": "pattern",
+        "input": {
+          "track": "$track",
+          "from_bar": "$from_bar",
+          "bars": "$bars"
+        }
+      }
+    ]
+  }
+}

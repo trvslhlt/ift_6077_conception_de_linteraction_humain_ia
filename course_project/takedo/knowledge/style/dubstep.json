@@ -1,10 +1,11 @@
 {
   "style": "dubstep",
-  "about": "dubstep (UK, 140 halftime): sparse dry drums with the kick on 1 and a big snare on 3 under shuffled hats, a heavy square sub bass that is the loudest thing in the mix, a dark minor pad held low, an eerie square lead used sparingly; 138-142 BPM felt at 70, dark and spacious",
+  "about": "dubstep (UK, 140 half-step, the Croydon/DMZ sound, not brostep): sparse dry drums with the kick on 1 and a clap-and-snare on 3 under shuffled garage hats and rims, a heavy sub bass that is the loudest thing in the mix, held long with a slow triplet wobble and space after the snare; dark minor harmony moving little (often E or F minor), a dark pad held low, an eerie square lead used sparingly, dub echoes on the rest; 138-142 BPM felt at 70, dark and spacious",
   "tempo": [
     138,
     142
   ],
+  "key": "E minor",
   "parts": {
     "drums": {
       "kit": {
@@ -44,7 +45,7 @@
           }
         ]
       },
-      "groove": "pattern/halftime-shuffle",
+      "groove": "pattern/dubstep-halfstep",
       "level_db": -7
     },
     "bass": {
@@ -53,7 +54,9 @@
         28,
         43
       ],
-      "level_db": -8
+      "level_db": -8,
+      "rhythm": "x.........x.....",
+      "hit_beats": 1.5
     },
     "chords": {
       "sound": "openDAW/Oberheim B3",
@@ -63,14 +66,14 @@
       ],
       "rhythm": "hold",
       "velocity": 0.5,
-      "level_db": -17,
+      "level_db": -18,
       "tone": {
         "low_cut": 120,
         "high_cut": 5000
       },
       "add": {
-        "major": "vi:8 IV:8",
-        "minor": "i:8 VI:8"
+        "major": "vi:8 IV:4 V:4",
+        "minor": "i:8 VI:4 VII:4"
       }
     },
     "lead": {
@@ -79,36 +82,37 @@
         60,
         79
       ],
-      "velocity": 0.7,
-      "level_db": -15
+      "velocity": 0.65,
+      "level_db": -16,
+      "phrase_bars": 8
     }
   },
   "layers": [
     {
       "name": "Dubstep Pad",
       "kind": "pad",
-      "sound": "openDAW/Ice.Galaxy",
+      "sound": "GeneralUser GS/Goblin",
       "range": [
-        55,
-        79
+        52,
+        74
       ],
-      "velocity": 0.4,
-      "level_db": -22
+      "velocity": 0.35,
+      "level_db": -24
     },
     {
-      "name": "Dubstep Arp",
+      "name": "Dubstep Chime",
       "kind": "arp",
-      "sound": "openDAW/Zelda",
-      "pattern": "x.x.x.x.x.x.x.x.",
+      "sound": "GeneralUser GS/Synth Chime",
+      "pattern": "......x.......x.",
       "range": [
-        64,
-        86
+        67,
+        84
       ],
-      "velocity": 0.45,
+      "velocity": 0.4,
       "level_db": -24
     }
   ],
-  "master": "sub-heavy and dark with room to breathe: a mono sub under 60 Hz, dry drums against long dub-style reverb and delay on the rest, no lofi roll-off",
+  "master": "sub-heavy and dark with room to breathe: a mono sub under 60 Hz the loudest thing, dry drums against long dub-style reverb and delay on the rest, no lofi roll-off",
   "space": {
     "summary": "a big dark space, the drums dry, the lead in a dark quarter echo",
     "reverb": {
@@ -153,9 +157,9 @@
         "delay": -16
       },
       "other": {
-        "pan": 0,
-        "reverb": -18,
-        "delay": -60
+        "pan": -0.3,
+        "reverb": -12,
+        "delay": -12
       }
     }
   },
@@ -183,12 +187,21 @@
         }
       },
       {
-        "device": "Waveshaper",
-        "says": "growl",
+        "device": "Tidal",
+        "says": "slow triplet wobble",
         "settings": {
-          "inputGain": 8,
-          "outputGain": -4.0,
-          "mix": 0.3
+          "rate": "1/6",
+          "depth": 0.4,
+          "symmetry": 0.5
+        }
+      },
+      {
+        "device": "Waveshaper",
+        "says": "a little growl",
+        "settings": {
+          "inputGain": 6,
+          "outputGain": -3.0,
+          "mix": 0.2
         }
       }
     ],
@@ -242,6 +255,19 @@
         "says": "loud",
         "settings": {
           "threshold": -3
+        }
+      }
+    ],
+    "other": [
+      {
+        "device": "Delay",
+        "says": "dub echo",
+        "settings": {
+          "delayMusical": "3/8",
+          "feedback": 0.5,
+          "filter": -0.4,
+          "wet": -14,
+          "dry": 0
         }
       }
     ]
