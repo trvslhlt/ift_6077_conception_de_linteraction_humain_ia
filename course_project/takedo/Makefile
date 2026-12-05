@@ -90,7 +90,8 @@ sounds-probe: build $(TYPES_DIR)/packages ## Drive the Sounds tab headless: audi
 
 template-review: ## Keep the producer's version of the open song and review their edits to the team's style (templateReview.ts; SESSION= a session folder)
 	@$(COMPOSE) exec -T backend node -e "fetch('http://127.0.0.1:8787/review', {method: 'POST'}).then(r => r.text()).then(t => console.log(t))"
-	@cd backend && node src/templateReview.ts ../sessions $(SESSION)
+	@# Read in the container: the Mac's copy of a session's log can lag the container's (2026-12-05: the review read the session before).
+	@$(COMPOSE) exec -T backend node src/templateReview.ts ../sessions $(SESSION)
 
 style-example: ## Keep the producer's version from a session (the newest kept, or SESSION=) as an example of its style the agents can read (styleExamples.ts)
 	@cd backend && node src/styleExamples.ts ../sessions ../knowledge $(SESSION)
