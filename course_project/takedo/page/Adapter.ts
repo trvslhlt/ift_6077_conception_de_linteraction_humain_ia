@@ -269,7 +269,11 @@ export class Adapter implements Terminable {
             const dialog = [...document.querySelectorAll<HTMLElement>("dialog, [role=dialog]")]
                 .find(element => element.innerText?.startsWith("Audio-Engine Error"))
             const position = project.engine.position.getValue(), playing = project.engine.isPlaying.getValue()
-            stuck = playing && position === last ? stuck + 1 : 0
+            // A hidden tab draws no frames, so openDAW's frame loop stops reading the engine's state and the playhead
+            // stands still while the audio plays on: not a stall (2026-12-05, session d4535772: the tab hidden for 30 s
+            // was told to the producer as seven stalls, each "repair" moving the playhead on and the next 3 s stalling it).
+            const hidden = document.visibilityState === "hidden"
+            stuck = playing && position === last && !hidden ? stuck + 1 : 0
             if (stuck <= 1) {audioAtStuck = audio.currentTime}
             last = position
             const cpu = `CPU load ${Math.round(project.engine.cpuLoad.getValue())}%; ${asleep === null ? "the engine wasn't put to sleep" : `the engine put to sleep at ${asleep}`}`
@@ -280,7 +284,7 @@ export class Adapter implements Terminable {
                 send("stalled", `playhead stuck at ${this.#pos(position)} while playing for ${stuck} s (${cpu}; the audio context ${audio.state}, its clock moved ${(audio.currentTime - audioAtStuck).toFixed(1)} s meanwhile; the engine's state channel ${channel ?? "unknown"}${channel === "read" ? ": the engine stopped writing its state" : ""}${repaired !== null ? `; ${repaired}` : ""})`)
             }
             else if (dialog === undefined && state === "stalled" && stuck >= StallSeconds) {unstick()}
-            else if (dialog === undefined && state !== "ok" && playing && stuck === 0) {send("recovered", `playing again at ${this.#pos(position)}`)}
+            else if (dialog === undefined && state !== "ok" && playing && stuck === 0 && !hidden) {send("recovered", `playing again at ${this.#pos(position)}`)}
         }, 1000)
         this.#terminator.own({terminate: () => clearInterval(timer)})
     }
