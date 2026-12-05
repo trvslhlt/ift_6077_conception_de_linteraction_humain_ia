@@ -642,8 +642,15 @@ export const loadKnowledge = (dir: string, catalog: Catalog, warn: (text: string
             says: `${name}: a new kit track (${resolved.map(pad => pad.name).join(", ")})${notes === null ? ""
                 : `, ${String(notes.name)} ${startText(notes)}`}${swapped.length > 0 ? `; the producer rejected some samples, so ${swapped.join(", ")}` : ""}`}
     }
+    // A part's bars, run on to the loop's end when it stops short (melodicNotes); later: one starting after the loop's start too.
+    const fillLoop = (snapshot: Snapshot, from: number | null, bars: number, later: boolean): number => {
+        const loop = snapshot.playback.loop
+        const [loopFrom, loopTo] = [Number(loop.from.split(".")[0]), Number(loop.to.split(".")[0])]
+        const starts = from !== null && (from <= loopFrom || later && from < loopTo)
+        return loop.on && !jamming(snapshot) && starts && from! + bars < loopTo ? loopTo - from! : bars
+    }
     // Notes as written ([beat, pitch, beats, velocity 0..1], looping every loop_bars) or a pattern entry's; null for none.
-    const melodicNotes = (input: Record<string, unknown>, snapshot: Snapshot, owner: Entry | null, name: string): Record<string, unknown> | null | string => {
+    const melodicNotes = (input: Record<string, unknown>, snapshot: Snapshot, owner: Entry | null, name: string, newTrack = true): Record<string, unknown> | null | string => {
         if (isRecord(input.notes) && Array.isArray(input.notes.notes)) {
             const given = input.notes, loopBars = typeof given.loop_bars === "number" && given.loop_bars > 0 ? given.loop_bars : 1
             const span = defaultSpan(snapshot, null, loopBars)
@@ -652,10 +659,8 @@ export const loadKnowledge = (dir: string, catalog: Catalog, warn: (text: string
             // A part in the loop that stops short of its end (2026-12-04, scenario members: a 4-bar lead in an 8-bar loop,
             // silent half of every pass) repeats to the end; one placed to come in later keeps its start, and runs on too
             // (2026-12-05, scenario staged-name: parts from bar 4 written for their 8-bar fade, silent in the loop's bar 12).
-            const loop = snapshot.playback.loop
-            const loopTo = Number(loop.to.split(".")[0])
-            if (loop.on && !jamming(snapshot) && from !== null && from < loopTo && from + bars < loopTo) {bars = loopTo - from}
-            return {from_bar: from, bars, loop_bars: loopBars, name, notes: given.notes}
+            // On an existing track only from the loop's start: a later stretch rewritten leaves the bars after it.
+            return {from_bar: from, bars: fillLoop(snapshot, from, bars, newTrack), loop_bars: loopBars, name, notes: given.notes}
         }
         return wantsNotes(input, owner) ? notesOf(input.notes, null, owner, snapshot) : null
     }
@@ -752,7 +757,7 @@ export const loadKnowledge = (dir: string, catalog: Catalog, warn: (text: string
         if (track === null) {return `no track ${String(input.track)}`}
         if (track.kind !== "notes") {return `${track.name} is an ${track.kind} track, not a notes one`}
         const name = typeof input.name === "string" && input.name !== "" ? input.name : track.name
-        const notes = melodicNotes(input, snapshot, null, name)
+        const notes = melodicNotes(input, snapshot, null, name, false)
         if (notes === null) {return "no notes to write (give notes or chords)"}
         if (typeof notes === "string") {return notes}
         return {code: helper("pattern", {track: track.ref, notes})!,
@@ -783,9 +788,9 @@ export const loadKnowledge = (dir: string, catalog: Catalog, warn: (text: string
         if (isRecord(input.notes) && Array.isArray(input.notes.notes)) {
             // Notes as written: [beat, pitch, beats, velocity 0..1], looping every loop_bars.
             const given = input.notes, loopBars = typeof given.loop_bars === "number" && given.loop_bars > 0 ? given.loop_bars : 1
-            const span = defaultSpan(snapshot, null, loopBars)
-            notes = {from_bar: fromBar(given.from_bar, span),
-                bars: typeof given.bars === "number" && given.bars > 0 ? given.bars : span.bars, loop_bars: loopBars, name, notes: given.notes}
+            const span = defaultSpan(snapshot, null, loopBars), from = fromBar(given.from_bar, span)
+            notes = {from_bar: from, bars: fillLoop(snapshot, from, typeof given.bars === "number" && given.bars > 0 ? given.bars : span.bars, true),
+                loop_bars: loopBars, name, notes: given.notes}
         } else if (wantsNotes(input, owner)) {
             const written = notesOf(input.notes, null, owner, snapshot)
             if (typeof written === "string") {return written}

@@ -119,6 +119,10 @@ describe("music", () => {
         const short = withSamples.soundfont({sound: "GeneralUser GS/Vibraphone", name: "Lead", notes: {...notes, from_bar: 4}}, looped)
         if (typeof short === "string") {assert.fail(short)}
         assert.deepEqual([args(short.code).notes.from_bar, args(short.code).notes.bars], [4, 5])
+        // A later stretch of an existing track rewritten leaves the bars after it.
+        const rewrite = knowledge.part({track: "t2", notes: {...notes, from_bar: 4, bars: 2}}, looped)
+        if (typeof rewrite === "string") {assert.fail(rewrite)}
+        assert.equal(args(rewrite.code).notes.bars, 2)
     })
     it("parses keys", () => {
         assert.deepEqual(parseKey("G major"), {tonic: 7, mode: "major", name: "G major"})
