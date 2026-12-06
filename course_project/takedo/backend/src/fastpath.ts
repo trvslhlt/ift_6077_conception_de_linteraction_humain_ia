@@ -4,7 +4,7 @@ import type {Triage} from "./triage.ts"
 import {playing} from "./blend.ts"
 import {hitOf, morphNotes} from "./generate.ts"
 import {rolesOf, vary} from "./variants.ts"
-import {padsOf} from "./analysis.ts"
+import {isDrums, padsOf} from "./analysis.ts"
 import {padRoleOf} from "./knowledge.ts"
 
 // The mix fast path (2026-11-25): a producer's message that Jev judges to be one mixer move on one part (triage.ts) is
@@ -37,11 +37,15 @@ const PadWords: Array<[RegExp, string[], string]> = [
     [/\bshakers?\b|\bmaracas?\b|\btambourines?\b/i, ["shaker"], "shaker"]]
 export const namedPads = (message: string, track: Snapshot["tracks"][number]):
     { word: string, pads: ReadonlyArray<{ note: number, name: string, volume?: number, mute?: boolean }> } | null => {
-    const pads = padsOf(track)
-    const named = PadWords.find(([words]) => words.test(message))
-    if (pads === null || named === undefined) {return null}
-    const [, roles, word] = named
-    return {word, pads: pads.filter(pad => roles.includes(padRoleOf(pad.name) ?? ""))}
+    // Every drum it names ("the snare and kick"), an open or closed hat before the hats as a whole.
+    let named = PadWords.filter(([words]) => words.test(message))
+    if (named.some(([, , word]) => word === "open hat" || word === "closed hat")) {named = named.filter(([, , word]) => word !== "hats")}
+    if (named.length === 0 || !isDrums(track)) {return null}
+    const roles = named.flatMap(([, list]) => list)
+    const word = named.map(([, , word]) => word).join(" and ")
+    // A General MIDI kit on a soundfont has no pads to move (2026-12-06, session c5df7dc9: "lower the hi hats" on a
+    // Jazz Kit took the whole kit down 4 dB): none, so the Team Lead finds another way (the hats' notes softer).
+    return {word, pads: (padsOf(track) ?? []).filter(pad => roles.includes(padRoleOf(pad.name) ?? ""))}
 }
 
 // previous: each mix control's value before its latest change (a ref such as t1.mix.volume → its from), for "back".

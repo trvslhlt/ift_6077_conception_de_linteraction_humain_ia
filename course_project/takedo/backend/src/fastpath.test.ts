@@ -197,4 +197,15 @@ describe("a kit's named drums", () => {
         assert.equal(fastMix(judged("t2", "pan_left"), "pan the hats left", song), null)
         assert.deepEqual(fastMix(judged("t2", "quieter"), "the drums are too loud", song)?.step.plan, {op: "ramp", ref: "t2.mix.volume", to: -15, beats: 2})
     })
+    it("moves every drum named, and leaves a General MIDI kit's (no pads) to the Team Lead", () => {
+        const both = fastMix(judged("t2", "louder"), "raise the kick and hats", song)
+        assert.deepEqual([both?.step, ...both?.also ?? []].map(step => step?.plan.op === "ramp" ? step.plan.ref : null), ["t2.pad36.volume", "t2.pad42.volume", "t2.pad46.volume"])
+        assert.equal(both?.drums, "hats and kick")
+        // Session c5df7dc9: "lower the hi hats" on a Jazz Kit soundfont took the whole kit down.
+        const gm: Track = {...track("t3", "Jazz Drums", -4), instrument: "Soundfont", device: {key: "Soundfont", name: "Jazz Kit", enabled: true, drums: true}}
+        const jazz: Snapshot = {...snapshot, tracks: [gm]}
+        assert.equal(fastMix(judged("t3", "quieter"), "lower the hi hats", jazz), null)
+        assert.equal(fastMix(judged("t3", "louder"), "raise the snare and kick", jazz), null)
+        assert.deepEqual(fastMix(judged("t3", "quieter"), "lower the drums", jazz)?.step.plan, {op: "ramp", ref: "t3.mix.volume", to: -8, beats: 2})
+    })
 })

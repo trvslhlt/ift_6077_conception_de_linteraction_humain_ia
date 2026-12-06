@@ -1,0 +1,6 @@
+{"//": "A named drum on a General MIDI kit (2026-12-06, session c5df7dc9: 'lower the hi hats' on a Jazz Kit soundfont took the whole kit down 4 dB, and 'raise the snare and kick' the whole kit up). A soundfont kit has no pads: the Team Lead lowers the hats themselves (their notes softer), the kit's level stays.",
+ "project": "01_good_base.odb", "mode": "compose", "messages": [
+  {"text": "create a jazz song"},
+  {"wait_ms": 30000},
+  {"text": "lower the hi hats"},
+  {"wait_ms": 45000}]}
