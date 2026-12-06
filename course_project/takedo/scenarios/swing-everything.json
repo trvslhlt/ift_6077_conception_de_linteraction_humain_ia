@@ -1,0 +1,6 @@
+{"//": "Swing on everything, drums included (2026-12-06, session 3a24bb8b: the performer left the drums' Zeitgeist at 50% as already swung; 50% is straight). Every part's groove ends above straight.",
+ "project": "01_good_base.odb", "mode": "compose", "messages": [
+  {"text": "create a jazz song"},
+  {"wait_ms": 30000},
+  {"text": "we need some swing on everything. this is too stiff"},
+  {"wait_ms": 60000}]}

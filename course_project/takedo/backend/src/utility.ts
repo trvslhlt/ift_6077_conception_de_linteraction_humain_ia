@@ -166,18 +166,23 @@ const NewSoundLine = `- A new part's sound: pick a sampled instrument first: the
 // A sound's character (2026-12-06, the producer: "many of the issues i hear in each template is that the sounds have no
 // character (off the shelf midi sounds)"): a stock preset as it comes is half a sound.
 const CharacterLine = `- A new or swapped sound isn't done as the bare preset: in the same piece give it its character, one or two effects that fit the sound and the style, entering mild (apply_knowledge a chain: a guitar through chain/amp, an organ chain/leslie, keys chain/tape-wobble or chain/saturate, a clav or guitar chain/flanger, strings chain/ensemble, a sampled part chain/sampler-grit, bells and pads chain/shimmer or chain/lush-hall, a pluck chain/autopan). Not when the piece asks for it plain or dry, or for a part a style's template made (its own character comes with it by code).`
+// Swing's scale (2026-12-06, session 3a24bb8b: "swing on everything", and the performer left the drums' Zeitgeist at
+// 50% as already swung; 50% is straight, so all but the drums swung).
+const SwingLine = `- Swing on a part is its Zeitgeist's groove amount (a MIDI effect; the drums get one on their strip): 50% is dead straight, not swing; about 58% a light lilt, 62-67% a jazz or shuffle swing, 85% a heavy shuffle. A part at 50% isn't swung yet: raise it with the rest.`
 const Bass808Line = `- An 808 bass (trap, drill, modern hip hop) is make_sampler: a long TR-808 kick played as notes (sound/808-bass), roots in the key around the kick, long notes with gaps.`
 const NewTrackLine = `- A new named track with a bar of notes: const {audioUnitBox, trackBox, instrumentBox} = api.createInstrument(lib.adapters.InstrumentFactories.Vaporisateur); instrumentBox.label.setValue("Lead"); const region = api.createNoteRegion({trackBox, position: 0, duration: bar, name: "Lead"}); api.createNoteEvent({owner: region, position: 0, duration: lib.dsp.PPQN.Quarter, pitch: 60, velocity: 0.8});`
 const NoAdapterYetLine = `- A track made in this script has no adapter yet (ref and audioUnits.adapters() don't find it until the edit ends): set its level with audioUnitBox.volume.setValue(dB) and its instrument's settings on instrumentBox's fields (instrumentBox.cutoff.setValue(2200)), with the names namedParameter shows on a track of that instrument. Every field has a range (the box schema's constraints; a parameter's valueMapping); a value outside it can crash the audio engine, so TakeDo brings it back in and the result lists what it corrected.`
 const ParameterObjectsLine = `- Always set parameter values through openDAW's parameter objects like this (namedParameter, or an effect's parameter adapters), never a box's field directly: when the producer records, only those writes become automation. Structural edits (regions, notes, devices) are unaffected.`
 
 const KindNotes: Record<PieceKind, string> = {
-    drums: `${EvolveNotesLine}
+    drums: `${SwingLine}
+${EvolveNotesLine}
 ${LoopedNotesLine}
 - A change to a part's own notes (busier, sparser, ghost notes, more or less swing, half or double time, a fill, harder or softer) is evolve_notes's tweak with an amount, made by code from the notes there; write a new groove only for a new style.
 - Grooves as one line of mini-notation, code writes the hits: make_kit's drums, write_part's drums, evolve_notes's to_drums (\"[bd ~ ~ bd ~ ~ bd ~, ~ sd ~ sd, hh*8]\"; sd:0.4 a ghost note, <sd cp> a different one each bar with bars 2).
 ${StyleKitLine}`,
-    notes: `${Restyle}
+    notes: `${SwingLine}
+${Restyle}
 ${ProducersSoundsLine}
 ${NewSoundLine}
 ${CharacterLine}
