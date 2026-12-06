@@ -4378,6 +4378,26 @@
    ],
    "note": "",
    "t": 1795700307731
+  },
+  "GeneralUser GS/Muted Trumpet": {
+   "verdict": "rejected",
+   "roles": [
+    "lead",
+    "brass"
+   ],
+   "tuning": {
+    "level_db": -6,
+    "octave": 0,
+    "register": null,
+    "tone": {
+     "low_cut": 20,
+     "high_cut": 20000
+    },
+    "effect": null
+   },
+   "tags": [],
+   "note": "sounds like a harsh, artificial harmonica (boom bap 2026-11-26, jazz 2026-12-06); rejected for every style",
+   "t": 1796582214586
   }
  },
  "drums": {}
