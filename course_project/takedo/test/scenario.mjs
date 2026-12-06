@@ -220,11 +220,12 @@ try {
             continue
         }
         if (step.screenshot !== undefined) {
-            // The team view as it looks now: {"screenshot": "<name>"} saves <name>.png with the run.
+            // The team view as it looks now: {"screenshot": "<name>"} saves <name>.png with the run; "whole": true the window.
             const shots = join(dirname(file), "runs", `${run.started.replace(/[:.]/g, "-")}_${name}`)
             mkdirSync(shots, {recursive: true})
-            await page.getByTestId("takedo-column-team").screenshot({path: join(shots, `${step.screenshot}.png`)})
-                .catch(() => page.screenshot({path: join(shots, `${step.screenshot}.png`)}))
+            const path = join(shots, `${step.screenshot}.png`)
+            await (step.whole === true ? page.screenshot({path})
+                : page.getByTestId("takedo-column-team").screenshot({path}).catch(() => page.screenshot({path})))
             console.log(`> (screenshot ${step.screenshot})`)
             continue
         }

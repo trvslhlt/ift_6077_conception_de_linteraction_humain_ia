@@ -1,0 +1,5 @@
+{"//": "The TakeDo view's layout and theme (2026-12-06, the producer): it covers everything below openDAW's header (navigation and transport), the robot on top of it; no Team and Sounds buttons, the three columns the full height, the Sounds bench behind a small link in the activity column; the robot and the Team and Chat columns inverted, light on the dark view.",
+ "project": "01_good_base.odb", "messages": [
+  {"text": "add a rhodes playing the chords"},
+  {"wait_ms": 40000},
+  {"screenshot": "view", "whole": true}]}

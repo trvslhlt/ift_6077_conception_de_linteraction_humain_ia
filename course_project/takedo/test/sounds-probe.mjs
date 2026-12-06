@@ -1,4 +1,4 @@
-// The Sounds tab (page/SoundBench.tsx), driven headless: the library loads, a sound auditions on a track the agents
+// The Sounds bench (page/SoundBench.tsx, behind the activity column's Sounds link), driven headless: the library loads, a sound auditions on a track the agents
 // don't see, a tuning knob remakes it, keep writes the producer's entry, forget clears it. Run: make sounds-probe.
 import {chromium} from "playwright"
 import {readFileSync} from "node:fs"

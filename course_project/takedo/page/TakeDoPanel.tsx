@@ -680,26 +680,30 @@ input.takedo-dial:active::-webkit-slider-thumb { cursor: grabbing; background: r
         <div style={{fontSize: "10px", letterSpacing: "0.08em", textTransform: "uppercase", opacity: "0.6"}}>{text}</div>
     )
     const column = {display: "flex", flexDirection: "column", rowGap: "0.6em", minHeight: "0", minWidth: "0"}
-    // Two tabs: the team view, and the Sounds tab where the producer filters, tunes and tags instruments (SoundBench).
+    // The team and the chat are the view's focus (2026-12-06, the producer: "invert takedo theme ... it should be clear
+    // that those are the focus of the UI"): their columns' values inverted, light on the dark view, each member's hue kept.
+    const focus = {background: "rgb(22, 25, 29)", filter: "invert(1) hue-rotate(180deg)", borderRadius: "8px", padding: "0.8em"}
+    // The Sounds bench (SoundBench: the producer filters, tunes and tags instruments) behind a small link in the activity
+    // column, the view's full height for its three columns (2026-12-06, the producer: no Team and Sounds buttons).
     const bench = SoundBench({lifecycle, connection, adapter: () => handle.adapter})
-    const tab = (name: string): HTMLButtonElement => <button data-testid={`takedo-tab-${name.toLowerCase()}`} style={{fontSize: "11px",
-        padding: "0.2em 0.8em", borderRadius: "4px", border: "1px solid #555", cursor: "pointer"}}>{name}</button>
-    const teamTab = tab("Team"), soundsTab = tab("Sounds")
+    const link = (testId: string, text: string): HTMLButtonElement => <button data-testid={testId} style={{fontSize: "10px",
+        padding: "0", border: "none", background: "transparent", color: "#7fb0c8", cursor: "pointer", textDecoration: "underline"}}>{text}</button>
+    const soundsTab = link("takedo-tab-sounds", "Sounds"), teamTab = link("takedo-tab-team", "← Back to the team")
     const teamView: HTMLElement = (
         <div data-testid="takedo-panel"
              style={{flex: "1 0 0", display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-                 columnGap: "1em", padding: "1em", minHeight: "0", fontSize: "13px"}}>
-            <div data-testid="takedo-column-activity" style={{...column, overflow: "auto"}}>
-                {heading("Activity")}
+                 columnGap: "1em", padding: "0.8em 1em 1em", minHeight: "0", fontSize: "13px"}}>
+            <div data-testid="takedo-column-activity" style={{...column, overflow: "auto", padding: "0.8em 0"}}>
+                <div style={{display: "flex", alignItems: "baseline", justifyContent: "space-between"}}>{heading("Activity")}{soundsTab}</div>
                 {status}
                 {overview.element}
                 {activityList}
             </div>
-            <div data-testid="takedo-column-team" style={{...column, overflow: "auto"}}>
+            <div data-testid="takedo-column-team" style={{...column, ...focus, overflow: "auto"}}>
                 {heading("Team")}
                 {cards}
             </div>
-            <div data-testid="takedo-column-chat" style={column}>
+            <div data-testid="takedo-column-chat" style={{...column, ...focus}}>
                 {heading("Chat")}
                 {gate.label}
                 {gate.picker}
@@ -711,16 +715,16 @@ input.takedo-dial:active::-webkit-slider-thumb { cursor: grabbing; background: r
     const showTab = (sounds: boolean): void => {
         teamView.style.display = sounds ? "none" : "grid"
         bench.element.style.display = sounds ? "flex" : "none"
-        teamTab.style.background = sounds ? "transparent" : "#2a3a40"
-        soundsTab.style.background = sounds ? "#2a3a40" : "transparent"
+        back.style.display = sounds ? "flex" : "none"
         bench.show(sounds)
     }
     teamTab.onclick = () => showTab(false)
     soundsTab.onclick = () => showTab(true)
+    const back: HTMLElement = <div style={{padding: "0.6em 1em 0"}}>{teamTab}</div>
     showTab(false)
     return (
         <div style={{flex: "1 0 0", display: "flex", flexDirection: "column", minHeight: "0"}}>
-            <div style={{display: "flex", columnGap: "0.4em", padding: "0.6em 1em 0"}}>{teamTab}{soundsTab}</div>
+            {back}
             {teamView}
             {bench.element}
         </div>
