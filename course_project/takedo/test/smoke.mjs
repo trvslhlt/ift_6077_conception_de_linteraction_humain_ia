@@ -168,7 +168,7 @@ try {
     check("a message through the Team Lead: drums turned down during playback", drumsAfter < drumsBefore - 0.5,
         `${drumsBefore} → ${drumsAfter.toFixed(1)} dB in ${Date.now() - start} ms: "${reply}"`)
     check("engine kept playing", await page.evaluate(() => window.opendaw.engine.isPlaying()))
-    const speakers = await page.evaluate(() => [...new Set([...document.querySelectorAll("[data-testid=takedo-chat] li")]
+    const speakers = await page.evaluate(() => [...new Set([...document.querySelectorAll("[data-testid=takedo-chat] li[data-from]")]
         .map(line => line.dataset.from).filter(from => from !== "user"))])
     // The Team Lead and the team's members (team.ts) speak; never the utility or an unnamed worker.
     const team = ["team_lead", "composer", "performer", "sound_designer", "mix_engineer", "conductor"].map(name => `agent:${name}`)

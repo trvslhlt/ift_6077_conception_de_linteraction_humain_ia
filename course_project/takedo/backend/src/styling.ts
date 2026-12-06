@@ -211,7 +211,7 @@ export class Styling {
         const said: Array<[MemberName, string]> = []
         const offer = (member: MemberName, controls: Array<Omit<Control, "owner">>, line: string) => {
             if (controls.length === 0) {return}
-            const results = controls.map(control => this.#c.offerControl(memberActor(member), control))
+            const results = controls.map(control => this.#c.offerControl(memberActor(member), {...control, direction: direction.id}))
             if (results[0]?.startsWith(Offered)) {said.push([member, line])} else {this.#host.log.write("tweak_dial", {member, said: results[0]})}
         }
         const drums = fresh.find(track => moves.some(move => move.role === "drums" && move.name === track.name)) ?? fresh.find(isDrums)
@@ -238,7 +238,7 @@ export class Styling {
         // After the Team Lead's reply on what was built (2026-12-05, edb70adb: the conductor's drums switch was the first
         // line of a new trap beat, before anything said what the beat was).
         if (said.length > 0) {await this.#host.captain.turnsDone()}
-        said.forEach(([member, line]) => this.#c.say(memberActor(member), line))
+        said.forEach(([member, line]) => this.#c.say(memberActor(member), line, direction.id))
     }
 
     // One template part: its new track made, then (crossfading) faded up while its old part fades down, the old parked.

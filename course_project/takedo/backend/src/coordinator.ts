@@ -99,6 +99,7 @@ export class Coordinator {
         this.#log = log
         this.#notebooks = notebooks
         this.board = new Board(data => this.#log.write("board", data))
+        this.board.listen(card => this.#send({type: "direction", card}))
         const team = createTeam(catalog)
         this.#knowledge = knowledge
         const utility = new Utility(team, catalog, source, knowledge)
@@ -209,6 +210,9 @@ export class Coordinator {
                 return
             case "control_done":
                 void this.#deck.controlDone(message.ref, message.keep).catch(error => this.#log.write("error", {where: "control_done", error: String(error)}))
+                return
+            case "direction_done":
+                this.#directionDone(message.id, message.keep)
                 return
             case "library":
             case "audition":
@@ -357,7 +361,8 @@ export class Coordinator {
             this.#log.write("status", status)
             return Promise.resolve(status)
         }
-        const request: Apply = {id, from: agent, plan, when, seq, reason, decided}
+        const card = belongs === undefined ? undefined : this.board.root(belongs.direction)
+        const request: Apply = {id, from: agent, plan, when, seq, reason, decided, ...(card !== undefined ? {direction: card} : {})}
         return this.#keepStart().then(() => new Promise<Status>(resolve => {
             this.#log.write("request", request)
             this.#requests.set(id, status => {
@@ -441,8 +446,10 @@ export class Coordinator {
             `${snapshot.tracks.length} tracks at ${snapshot.timeline.bpm} BPM. A snapshot, notes included.`, JSON.stringify(snapshot))
     }
 
-    say(agent: Actor, text: string): void {
-        const line = {id: randomUUID(), t: Date.now(), from: agent, to: "user" as Actor, text}
+    // direction: the direction it's about; the line goes in its request's card.
+    say(agent: Actor, text: string, direction?: string): void {
+        const card = direction === undefined ? undefined : this.board.root(direction)
+        const line = {id: randomUUID(), t: Date.now(), from: agent, to: "user" as Actor, text, ...(card !== undefined ? {direction: card} : {})}
         this.#remember(agent, text)
         this.#log.write("chat", line)
         this.#send({type: "chat", line})
@@ -495,6 +502,16 @@ export class Coordinator {
     // ---------- the activity ledger (ledger.ts) ----------
 
     get ledger(): Ledger {return this.#ledger}
+
+    // The producer's ✓ on a request's card: done, its controls off the cards, the project as it is. ✗ (taking its work
+    // back) is still to come; for now it changes nothing.
+    #directionDone(id: string, keep: boolean): void {
+        const card = this.board.card(id)
+        this.#log.write("board", {event: "direction_done", id, keep, known: card !== undefined})
+        if (card === undefined || card.state !== "open" || !keep) {return}
+        this.#deck.dropDirection(id)
+        this.board.mark(id, "accepted")
+    }
 
     #recordActivity(request: Apply, status: Status, activity: Activity | undefined): void {
         const touched = touchedBy(request.plan, status)
@@ -680,25 +697,27 @@ export class Coordinator {
             : mixed !== null ? memberActor("mix_engineer")
             : single !== null ? memberActor(this.#effectMember(message, judged.effect))
             : member !== undefined && (MemberNames as readonly string[]).includes(member) ? memberActor(member as MemberName) : "agent:team_lead"
-        const dialed = mixed !== null && this.#mixDial(agent, [mixed.step, ...mixed.also ?? []].map(step => step.plan), snapshot, mixed.drums)
-        this.say(agent, dialed ? `${fast.says} A dial for it is in the Mix panel on my card.` : fast.says)
+        // Its own direction on the board, so the edit is owned (the ledger) and an effect it adds gets its knob (#effectKnob);
+        // its card named by what was done.
+        const direction = this.board.direction(message)
+        this.board.title(direction.id, fast.says.replace(/[.!]+$/, ""))
+        const dialed = mixed !== null && this.#mixDial(agent, [mixed.step, ...mixed.also ?? []].map(step => step.plan), snapshot, direction.id, mixed.drums)
+        this.say(agent, dialed ? `${fast.says} A dial for it is in the Mix panel on my card.` : fast.says, direction.id)
         // The Team Lead's session never saw this exchange (its conversation is only its own turns), so a follow-up
         // ("more", "again", "too much") would reach it without what it follows (2026-12-03, session 04ff53b7: "turn the
         // piano down" done here, then "more" read as more chords).
         this.#captain.notice(`The producer said "${message}" and code did it at once, in ${agent.replace("agent:", "")}'s name: "${fast.says}". A follow-up ("more", "again", "less", "too much") continues this.`)
-        // Its own direction on the board, so the edit is owned (the ledger) and an effect it adds gets its knob (#effectKnob).
-        const direction = this.board.direction(message)
         if (single === null && full !== null) {void this.#tweakDial(agent, judged, message, full, direction.id).catch(error => this.#log.write("tweak_dial", {error: String(error)}))}
         for (const step of fast.steps) {
             void performStep(this, agent, {...step, decided: {by: "jev", ms: judged.ms}, activity: {direction: direction.id}}, message).then(result => {
-                if (notDone(result)) {this.say(agent, `That didn't land: ${result.replace(/^.*?: not done/, "not done")}.`)}
-            }, error => this.say(agent, `That didn't land: ${String(error)}.`))
+                if (notDone(result)) {this.say(agent, `That didn't land: ${result.replace(/^.*?: not done/, "not done")}.`, direction.id)}
+            }, error => this.say(agent, `That didn't land: ${String(error)}.`, direction.id))
         }
         // A strip device moved (an EQ's tone, a compressor's squash) gets its panel on the mover's card, to ride from there.
         const panel = single?.panel
         if (panel !== undefined) {
             const tempo = snapshot.timeline.bpm
-            setTimeout(() => void this.#offerPanel(agent, panel).catch(error => this.#log.write("tweak_dial", {error: String(error)})), 3 * 60000 / tempo)
+            setTimeout(() => void this.#offerPanel(agent, panel, direction.id).catch(error => this.#log.write("tweak_dial", {error: String(error)})), 3 * 60000 / tempo)
         }
         return true
     }
@@ -712,7 +731,7 @@ export class Coordinator {
     // The mix engineer's panel of level and pan dials.
     static readonly MixPanel = "Mix"
 
-    #mixDial(agent: Actor, plans: ReadonlyArray<Plan>, snapshot: Snapshot, drums?: string): boolean {
+    #mixDial(agent: Actor, plans: ReadonlyArray<Plan>, snapshot: Snapshot, direction: string, drums?: string): boolean {
         // Each a ramp of one part's level or pan, or of its kit's named drums' pads (drums: "hats"), bound together.
         const moves = plans.flatMap(plan => {
             const found = plan.op === "ramp" ? /^(t\d+|master)\.(?:mix|pad\d+)\.(volume|pan)$/.exec(plan.ref) : null
@@ -730,7 +749,7 @@ export class Coordinator {
         if (panel.some(control => control.ref === ref)) {this.removeControl(agent, ref)}
         else if (panel.length >= MaxGroup) {this.removeControl(agent, panel[0].ref)}
         const dB = (value: number) => `${value > 0 ? "+" : ""}${Math.round(value)} dB`
-        const said = this.offerControl(agent, {ref, kind: "direct", widget: "dial", group: Coordinator.MixPanel,
+        const said = this.offerControl(agent, {ref, kind: "direct", widget: "dial", group: Coordinator.MixPanel, direction,
             label: (volume ? name : `${name} pan`).slice(0, 30), low: volume ? dB(first.from) : "left", high: volume ? dB(first.to) : "right",
             meaning: `The ${name}'s ${volume ? "level" : "pan"}, set by hand`, value: (moves[0].to - first.from) / (first.to - first.from),
             bind: moves.map(move => ({ref: move.ref, ...span(move.to)}))})
@@ -752,11 +771,11 @@ export class Coordinator {
         if (judged.tweak === "swing_more" || judged.tweak === "straighten") {this.removeControl(this.#captain.agent, `${Starter}${track.ref}_swing`)}
         const value = Math.min(0.85, 0.4 + 0.15 * Math.round(judged.amount))
         const said = this.offerControl(agent, {ref, kind: "intent", widget: "dial", label: `${word}: ${track.name}`.slice(0, 30),
-            low: "as it was", high: `more ${word.toLowerCase()}`.slice(0, 30), meaning: `How ${word.toLowerCase()} the ${track.name} plays: ${Tweaks[judged.tweak as keyof typeof Tweaks]}`, value})
+            low: "as it was", high: `more ${word.toLowerCase()}`.slice(0, 30), meaning: `How ${word.toLowerCase()} the ${track.name} plays: ${Tweaks[judged.tweak as keyof typeof Tweaks]}`, value, direction})
         if (!said.startsWith(Offered)) {return this.#log.write("tweak_dial", {ref, said})}
         this.ledger.dial(ref, direction)
         await this.keepTake(ref, 0, BeforeTake, Promise.resolve(before))
-        this.say(agent, `There's a ${word.toLowerCase()} dial for the ${track.name} on my card.`)
+        this.say(agent, `There's a ${word.toLowerCase()} dial for the ${track.name} on my card.`, direction)
     }
 
     // Jev's guess at who a message lands with and the control it merits (triage.ts), for the Team Lead's turn on it;
@@ -880,11 +899,11 @@ export class Coordinator {
         await new Promise(resolve => setTimeout(resolve, 1.5 * 60000 / tempo))
         // On the card of the member the request landed with (a reverb the mix engineer's, a crusher the sound designer's):
         // a panel of the settings it's ridden by and a bypass switch (panels.ts), one slot on the card.
-        await this.#offerPanel(memberActor(this.#effectMember(asked ?? "", this.#landsWith?.judged.effect ?? "other")), added.ref)
+        await this.#offerPanel(memberActor(this.#effectMember(asked ?? "", this.#landsWith?.judged.effect ?? "other")), added.ref, activity?.direction)
     }
 
     // A device's panel on a member's card, and they say so (or, already there, the card has it).
-    async #offerPanel(knobOwner: Actor, ref: string): Promise<void> {
+    async #offerPanel(knobOwner: Actor, ref: string, direction?: string): Promise<void> {
         const snapshot = await this.snapshot()
         if (snapshot === null) {return}
         const devices = [...snapshot.tracks.map(track => ({where: track.name, effects: track.effects})), {where: "the master", effects: snapshot.master.effects}]
@@ -895,10 +914,10 @@ export class Coordinator {
         const panel = effectPanel(device, where)
         // Already on the card (a second "darker"): it's there to ride, nothing to say.
         if (panel.length === 0 || panel.every(control => this.controls().some(mine => mine.ref === control.ref && mine.owner === knobOwner))) {return}
-        const said = panel.map(control => this.offerControl(knobOwner, control))
+        const said = panel.map(control => this.offerControl(knobOwner, {...control, ...(direction !== undefined ? {direction} : {})}))
         if (said[0]?.startsWith(Offered)) {
             const dials = panel.filter(control => control.widget === "dial").map(control => control.label.toLowerCase())
-            this.say(knobOwner, `The ${plainName(device)} has its own panel on my card: ${dials.length > 0 ? `${dials.join(", ")}, and ` : ""}an on/off switch.`)
+            this.say(knobOwner, `The ${plainName(device)} has its own panel on my card: ${dials.length > 0 ? `${dials.join(", ")}, and ` : ""}an on/off switch.`, direction)
         } else {this.#log.write("tweak_dial", {panel: panel[0]?.group, said: said[0]})}
     }
 

@@ -1,7 +1,7 @@
 import type {MemberName} from "./team.ts"
 import {randomUUID} from "node:crypto"
 import {readFileSync, writeFileSync} from "node:fs"
-import type {Actor, Snapshot, Status} from "../../shared/protocol.ts"
+import {DirectionColors, type Actor, type DirectionCard, type DirectionState, type Snapshot, type Status} from "../../shared/protocol.ts"
 
 // The board (ARCHITECTURE.md, "The team's structure"): the team's shared state as data, kept by code, read and
 // written by agents through their tools. First piece (2026-11-22): directions, for now one per producer message or
@@ -15,7 +15,11 @@ import type {Actor, Snapshot, Status} from "../../shared/protocol.ts"
 // restart the page says which requests are still waiting (they keep waiting through it), so the board knows what's
 // still coming, what landed meanwhile and what was lost, and the resumed agent is told rather than planning it again.
 
-export type Direction = { id: string, text: string, t: number, control: boolean }
+// parent: the producer's request a control's move or ✗ belongs to (the control's direction): the producer sees one card
+// per request (2026-12-06, the producer: "a direction is a single request from a user"), its dial moves within it.
+// title, color, state: its card's (DirectionCards): a request's own, never a control move's.
+export type Direction = { id: string, text: string, t: number, control: boolean, parent?: string,
+    title?: string, color?: string, state?: DirectionState }
 // What a step does, as data, so it can be carried out later (and, later still, kept with the project): one of the
 // members' fixed operations with its input, or a script.
 export type Action = { op: string, input: Record<string, unknown> } | { script: string, description: string }
@@ -59,8 +63,12 @@ export class Board {
     #steps: Step[] = []
     #jobs: Job[] = []
     #file: string | null = null
+    #listener: (card: DirectionCard) => void = () => {}
 
     constructor(log: (data: object) => void) {this.#log = log}
+
+    // Told of each card's change (the coordinator sends it to the page).
+    listen(listener: (card: DirectionCard) => void): void {this.#listener = listener}
 
     // The open project's board, from its file (none: an empty board, kept in memory).
     open(file: string | null): void {
@@ -88,12 +96,63 @@ export class Board {
         return committed
     }
 
-    direction(text: string, control = false): Direction {
-        const direction = {id: randomUUID(), text, t: Date.now(), control}
+    // A producer's request has a card: a title (its words, until the Team Lead names it), a colour, a state. A control's
+    // move or ✗ (parent: the control's direction) has none: it's within its request's.
+    direction(text: string, control = false, parent?: string): Direction {
+        const root = parent === undefined ? undefined : this.root(parent)
+        const card = !control && root === undefined
+        const colors = [...this.#directions.values()].filter(candidate => candidate.color !== undefined).length
+        const direction: Direction = {id: randomUUID(), text, t: Date.now(), control, ...(root !== undefined ? {parent: root} : {}),
+            ...(card ? {title: provisionalTitle(text), color: DirectionColors[colors % DirectionColors.length], state: "open" as const} : {})}
         this.#directions.set(direction.id, direction)
         this.#log({event: "direction", ...direction})
         this.#save()
+        this.#told(direction)
         return direction
+    }
+
+    // The request a direction belongs to: its own id for a request, its parent's for a control's move; undefined for
+    // one with no card (a control move whose control came from no request: a session's starters).
+    root(id: string): string | undefined {
+        const direction = this.#directions.get(id)
+        if (direction === undefined) {return undefined}
+        if (direction.parent !== undefined) {return direction.parent}
+        return direction.color !== undefined ? direction.id : undefined
+    }
+
+    card(id: string): DirectionCard | undefined {
+        const direction = this.#directions.get(id)
+        return direction === undefined ? undefined : cardOf(direction)
+    }
+
+    cards(): DirectionCard[] {return [...this.#directions.values()].flatMap(direction => {
+        const card = cardOf(direction)
+        return card === undefined ? [] : [card]
+    })}
+
+    // The Team Lead's short name for a request (its reply's title), shown on the card.
+    title(id: string, title: string): void {
+        const direction = this.#directions.get(id)
+        const named = title.trim().slice(0, MaxTitle)
+        if (direction === undefined || direction.color === undefined || named === "" || direction.title === named) {return}
+        direction.title = named
+        this.#log({event: "direction_title", id, title: named})
+        this.#save()
+        this.#told(direction)
+    }
+
+    mark(id: string, state: DirectionState): void {
+        const direction = this.#directions.get(id)
+        if (direction === undefined || direction.color === undefined || direction.state === state) {return}
+        direction.state = state
+        this.#log({event: "direction_state", id, state})
+        this.#save()
+        this.#told(direction)
+    }
+
+    #told(direction: Direction): void {
+        const card = cardOf(direction)
+        if (card !== undefined) {this.#listener(card)}
     }
 
     textOf(id: string): string | undefined {return this.#directions.get(id)?.text}
@@ -299,3 +358,15 @@ export const commitAnchor = (anchor: Anchor, now: Snapshot, bound: number | null
     const phrase = Phrase * step
     return {...anchor, played: anchor.played + (bound >= least ? bound : bound + Math.ceil((least - bound) / phrase) * phrase)}
 }
+
+const MaxTitle = 32
+// Until the Team Lead names it: the producer's first few words.
+export const provisionalTitle = (text: string): string => {
+    const words = text.trim().replace(/\s+/g, " ").split(" ")
+    const short = words.slice(0, 5).join(" ")
+    return (short.length > MaxTitle ? short.slice(0, MaxTitle - 1) : short) + (words.length > 5 || short.length > MaxTitle ? "…" : "")
+}
+
+const cardOf = (direction: Direction): DirectionCard | undefined =>
+    direction.color === undefined ? undefined : {id: direction.id, title: direction.title ?? provisionalTitle(direction.text),
+        text: direction.text, color: direction.color, state: direction.state ?? "open", t: direction.t}

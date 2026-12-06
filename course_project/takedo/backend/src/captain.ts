@@ -227,7 +227,8 @@ export class Captain {
         if (this.#sessionId !== null) {context.notebook?.setAgentState({session: this.#sessionId, pending})}
         // The producer's turns start a direction; the team's own news continue the one it's about.
         const direction = "direction" in turn && turn.direction !== undefined ? turn.direction
-            : context.board.direction(turn.text, turn.kind === "control_moved")
+            : context.board.direction(turn.text, turn.kind === "control_moved",
+                turn.kind === "control_moved" ? context.controls().find(control => (turn.controls ?? []).includes(control.ref))?.direction : undefined)
         if (!this.#anchors.has(direction.id)) {remembered(this.#anchors, direction.id, anchorOf(snapshot))}
         if (turn.kind === "control_moved") {(turn.controls ?? []).forEach(ref => context.ledger.dial(ref, direction.id))}
         if (turn.kind === "control_moved" && turn.voice !== undefined && turn.voice !== this.agent) {remembered(this.#voices, direction.id, turn.voice)}
@@ -272,7 +273,7 @@ export class Captain {
             // control each ended with the word, and the producer read "silent" in the chat).
             const quiet = isSilent(result)
             const said = current.said !== undefined && !isSilent(current.said) ? current.said : current.said === undefined && (producers || reports) && !quiet ? asChatLine(result) : ""
-            if (said !== "") {context.say(voice, said)}
+            if (said !== "") {context.say(voice, said, direction.id)}
             const jobs = context.board.running()
             context.card({agent: this.agent, name: this.name, doing: jobs.length > 0 ? `${jobs.length} job${jobs.length > 1 ? "s" : ""} running` : "idle"})
         } catch (error) {
@@ -485,7 +486,7 @@ export class Captain {
                             input.bind = [...binds, ...own.map(param => ({ref: param.ref, from: -60, to: param.value}))].slice(0, 16)
                         }
                     }
-                    let said = current.context.offerControl(owner, {ref, kind, widget, label: String(input.label), low: String(input.low ?? ""),
+                    let said = current.context.offerControl(owner, {ref, kind, widget, label: String(input.label), low: String(input.low ?? ""), direction: current.direction.id,
                         ...(typeof input.group === "string" && input.group.trim() !== "" ? {group: input.group} : {}),
                         high: String(input.high ?? ""), meaning: String(input.meaning), value: Number(input.value),
                         ...(input.options !== undefined ? {options: (input.options as string[]).map(String)} : {}),
@@ -575,9 +576,11 @@ export class Captain {
                 }), {annotations: {readOnlyHint: true}}),
             tool("forget", "Delete a notebook entry.", {key: z.string()}, handler((current, input) =>
                 current.context.notebook?.delete(String(input.key)) === true ? `Forgot "${String(input.key)}".` : `No entry "${String(input.key)}".`)),
-            tool("reply", "What the producer reads in the chat: one or two short, plain sentences.", {text: z.string()},
+            tool("reply", "What the producer reads in the chat: one or two short, plain sentences.", {text: z.string(),
+                title: z.string().optional().describe("For the producer's message: its card's title, 2 to 4 words naming what they asked for (\"Dub version\", \"Brighter piano\", \"Slower ending\")")},
                 handler((current, input) => {
                     const said = String(input.text).trim()
+                    if (current.turn.kind === "producer_message" && typeof input.title === "string") {current.context.board.title(current.direction.id, input.title)}
                     const problem = replyProblem(said)
                     if (problem !== null) {return `Not sent: ${problem}. Call reply again.`}
                     // A control's move answered with nothing done (2026-11-27: "The TR-808 now plays noticeably shuffled", a

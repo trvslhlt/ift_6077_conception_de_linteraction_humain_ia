@@ -46,8 +46,9 @@ page.on("console", message => {
     if (kept && consoleLines.length < 300) {consoleLines.push({t: Date.now(), type: message.type(), text: message.text().slice(0, 300)})}
 })
 
-const agentLines = () => page.evaluate(() => [...document.querySelectorAll("[data-testid=takedo-chat] li")]
-    .map(line => ({from: line.dataset.from, shown: line.dataset.shown, text: line.lastElementChild?.textContent ?? ""})))
+// In the order they came (a request's card gathers its lines, so the page's order isn't theirs): data-seq.
+const agentLines = () => page.evaluate(() => [...document.querySelectorAll("[data-testid=takedo-chat] li[data-from]")]
+    .sort((a, b) => Number(a.dataset.seq) - Number(b.dataset.seq)).map(line => ({from: line.dataset.from, shown: line.dataset.shown, text: line.lastElementChild?.textContent ?? ""})))
 const full = () => page.evaluate(() => window.takedo.adapter.snapshot("full"))
 // Still going: edits waiting or under way, or the Team Lead with jobs running or a turn in progress (workers plan in the
 // background after the captain has replied, and their edits only show once they've planned).
@@ -229,6 +230,23 @@ try {
             console.log(`> (screenshot ${step.screenshot})`)
             continue
         }
+        if (step.card !== undefined) {
+            // ✓ (keep: true) or ✗ on a request's card: {"card": "<words of its title, or \"\" for the last>", "keep": true}.
+            const title = await page.evaluate(([words, keep]) => {
+                const cards = [...document.querySelectorAll("[data-testid=takedo-direction]")]
+                    .filter(card => words === "" || (card.querySelector("[data-testid=takedo-direction-tag]")?.textContent ?? "").toLowerCase().includes(words.toLowerCase()))
+                const card = cards.at(-1)
+                const button = card?.querySelector(`[data-testid=takedo-direction-${keep ? "keep" : "undo"}]`)
+                if (button === undefined || button === null) {return null}
+                button.click()
+                return card.querySelector("[data-testid=takedo-direction-tag]")?.textContent ?? ""
+            }, [step.card, step.keep === true])
+            text = title === null ? "(no card for ✓/✗)" : `(${step.keep ? "✓" : "✗"} on the card "${title}")`
+            console.log(`> ${text}`)
+            await page.waitForTimeout(title === null ? 0 : 8000)
+            run.messages.push({text, control: true, replyMs: 0, settledMs: title === null ? 0 : 8000, settled: true, replies: []})
+            continue
+        }
         if (step.done !== undefined) {
             // ✓ (keep: true) or ✗ on a control, or on the panel it's in: {"done": "<ref, or \"\" for the first>", "keep": true}.
             const selector = `[data-testid=takedo-control]${step.done === "" ? "" : `[data-ref="${step.done}"]`}` +
@@ -294,7 +312,7 @@ try {
             replies = restartReplies
         }
         // A dial moved between its two takes is played by code, with no reply: waited for briefly, then its edits.
-        await page.waitForFunction(([seen, replies]) => document.querySelectorAll("[data-testid=takedo-chat] li").length > seen + replies,
+        await page.waitForFunction(([seen, replies]) => document.querySelectorAll("[data-testid=takedo-chat] li[data-from]").length > seen + replies,
             [seen, replies], {timeout: step.control !== undefined ? ControlReplyMs : ReplyMs}).catch(() => {})
         const replyMs = Date.now() - start
         // Replies can keep coming while the utility works; wait for its edits to land.
@@ -308,8 +326,17 @@ try {
         run.messages.push({text, ...(step.control !== undefined ? {control: true} : {}), ...(restartAfter !== undefined ? {restartAfterMs: restartAfter, restartReplies} : {}), replyMs, settledMs: Date.now() - start, settled: quiet >= 3, replies: lines})
         console.log(`> ${text}\n${lines.map(line => `  ${line.shown ?? line.from}: ${line.text}`).join("\n")}\n  (${(replyMs / 1000).toFixed(1)} s to reply, ${((Date.now() - start) / 1000).toFixed(1)} s to settle)`)
     }
+    // The requests' cards, each with how many lines, controls and activity rows carry its tag.
+    run.directions = await page.evaluate(() => [...document.querySelectorAll("[data-testid=takedo-direction]")].map(card => {
+        const id = card.dataset.direction
+        const tagged = scope => document.querySelectorAll(`${scope} [data-direction-tag="${id}"]`).length
+        return {title: card.querySelector("[data-testid=takedo-direction-tag]")?.textContent ?? "", state: card.dataset.state,
+            text: card.querySelector("[data-testid=takedo-direction-tag]")?.title ?? "", lines: card.querySelectorAll("li[data-from]").length,
+            controls: tagged("[data-testid=takedo-control]"), activity: tagged("[data-testid=takedo-activity] li")}
+    }))
     run.controls = await page.evaluate(() => [...document.querySelectorAll("[data-testid=takedo-control]")].map(control => ({
         ref: control.dataset.ref, label: (control.querySelector("[data-role=label]") ?? control.firstElementChild).textContent, widget: control.dataset.widget,
+        direction: control.querySelector("[data-testid=takedo-direction-tag]")?.textContent ?? undefined,
         value: control.querySelector("input") !== null ? Number(control.querySelector("input").value) / 100
             : Math.max(0, [...control.querySelectorAll("button")].findIndex(button => button.dataset.on === "true"))})))
     run.after = await full()

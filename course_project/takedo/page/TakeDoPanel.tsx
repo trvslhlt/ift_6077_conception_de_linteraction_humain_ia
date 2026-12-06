@@ -9,7 +9,7 @@ import type {Activity, Adapter as AdapterType} from "./Adapter"
 import {Adapter} from "./Adapter"
 import {type CatalogResult, generateCatalog} from "./Catalog"
 import {Connection, type ConnectionState} from "./Connection"
-import type {Actor, BackendToPage, ChatLine, Control, MemberCard, Playback, SessionMode, TeamMember} from "@/takedo_shared/protocol"
+import type {Actor, BackendToPage, ChatLine, Control, DirectionCard, MemberCard, Playback, SessionMode, TeamMember} from "@/takedo_shared/protocol"
 import {MentionInput, withMentions} from "./Mentions"
 import {SoundBench} from "./SoundBench"
 
@@ -248,10 +248,24 @@ export const TakeDoPanel = ({lifecycle, service, visible}: Construct): HTMLEleme
     // Agents the producer sees as another (the utility as the Team Lead): shown under that name and in its card.
     let aliases: Record<string, string> = {}
     const shown = (actor: string): string => aliases[actor] ?? actor
+    let lineSeq = 0
     const addLine = (line: ChatLine): void => {
         const fromUser = line.from === "user"
+        const seq = String(++lineSeq)
+        const card = line.direction === undefined ? undefined : directionCards.get(line.direction)
+        if (card !== undefined) {
+            card.body.append(
+                <li data-from={line.from} data-shown={shown(line.from)} data-seq={seq} style={{padding: "0.3em 0.5em", fontSize: "15px", lineHeight: "1.45",
+                    borderLeft: `3px solid ${memberColor(shown(line.from))}`}}>
+                    <div style={{fontSize: "11px", marginBottom: "2px", fontWeight: "bold", color: memberColor(shown(line.from))}}>{speaker(shown(line.from))}</div>
+                    <div>{withMentions(line.text, team)}</div>
+                </li>
+            )
+            if (pinned) {toNewest()}
+            return
+        }
         chat.append(
-            <li data-from={line.from} data-shown={shown(line.from)} style={{alignSelf: fromUser ? "flex-end" : "flex-start", maxWidth: "80%",
+            <li data-from={line.from} data-shown={shown(line.from)} data-seq={seq} style={{alignSelf: fromUser ? "flex-end" : "flex-start", maxWidth: "80%",
                 padding: "0.5em 0.75em", borderRadius: "8px", fontSize: "15px", lineHeight: "1.45",
                 borderLeft: fromUser ? "none" : `3px solid ${memberColor(shown(line.from))}`,
                 background: fromUser ? "rgba(36, 65, 74, 0.95)" : "rgba(42, 47, 53, 0.95)"}}>
@@ -261,6 +275,61 @@ export const TakeDoPanel = ({lifecycle, service, visible}: Construct): HTMLEleme
             </li>
         )
         if (fromUser) {pinned = true}
+        if (pinned) {toNewest()}
+    }
+    // A producer's request as a card (2026-12-06, the producer: the team's replies to a request in a card with a short
+    // title, a colour, and ✓/✗; its controls and activity carry the colour). Its tag (the title on its colour) is the
+    // link: the same tag on the card, on each of its controls, and on each of its activity rows.
+    const directions = new Map<string, DirectionCard>()
+    const directionCards = new Map<string, { element: HTMLElement, body: HTMLElement }>()
+    const StateWords: Record<DirectionCard["state"], string> = {open: "", accepted: "✓ done", rejected: "✗ taken back"}
+    const directionTag = (id: string | undefined, size: "card" | "small"): HTMLElement | null => {
+        const direction = id === undefined ? undefined : directions.get(id)
+        if (direction === undefined) {return null}
+        return <span data-testid="takedo-direction-tag" data-direction-tag={direction.id} title={`From your request: "${direction.text}"`}
+            style={{display: "inline-block", background: direction.color, color: "#16191d", borderRadius: "4px", fontWeight: "bold",
+                whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", verticalAlign: "middle", cursor: "default",
+                maxWidth: size === "card" ? "100%" : "11em", padding: size === "card" ? "0.1em 0.5em" : "0 0.35em",
+                fontSize: size === "card" ? "12px" : "10px"}}>{direction.title}</span>
+    }
+    const showDirection = (direction: DirectionCard): void => {
+        directions.set(direction.id, direction)
+        document.querySelectorAll<HTMLElement>(`[data-direction-tag="${direction.id}"]`).forEach(tag => {
+            tag.textContent = direction.title
+            tag.style.background = direction.color
+        })
+        const button = (text: string, keep: boolean, title: string): HTMLButtonElement => {
+            const element: HTMLButtonElement = <button data-testid={`takedo-direction-${keep ? "keep" : "undo"}`} title={title}
+                style={{fontSize: "12px", lineHeight: "1", padding: "0.2em 0.45em", cursor: "pointer", borderRadius: "4px",
+                    border: "1px solid #555", color: keep ? "#8fd18f" : "#e08a8a", background: "rgba(40, 44, 50, 0.95)"}}>{text}</button>
+            element.onclick = () => connection.send({type: "direction_done", id: direction.id, keep})
+            return element
+        }
+        const head: HTMLElement = (
+            <div data-role="head" style={{display: "flex", alignItems: "center", columnGap: "0.4em"}}>
+                {directionTag(direction.id, "card")}
+                <span data-testid="takedo-direction-state" style={{fontSize: "11px", opacity: "0.7"}}>{StateWords[direction.state]}</span>
+                {direction.state === "open" ? <span style={{display: "inline-flex", columnGap: "0.25em", marginLeft: "auto"}}>
+                    {button("✓", true, "Done: keep it as it is, and take its controls off")}</span> : null}
+            </div>
+        )
+        const existing = directionCards.get(direction.id)
+        if (existing !== undefined) {
+            existing.element.dataset.state = direction.state
+            existing.element.style.opacity = direction.state === "open" ? "1" : "0.75"
+            existing.element.querySelector("[data-role=head]")?.replaceWith(head)
+            return
+        }
+        const body: HTMLElement = <ol style={{listStyle: "none", margin: "0", padding: "0", display: "flex", flexDirection: "column", rowGap: "0.35em"}}/>
+        const element: HTMLElement = (
+            <li data-testid="takedo-direction" data-direction={direction.id} data-state={direction.state}
+                style={{alignSelf: "stretch", padding: "0.45em 0.55em", borderRadius: "8px", border: `2px solid ${direction.color}`,
+                    background: "rgba(42, 47, 53, 0.95)", display: "flex", flexDirection: "column", rowGap: "0.4em"}}>
+                {head}{body}
+            </li>
+        )
+        directionCards.set(direction.id, {element, body})
+        chat.append(element)
         if (pinned) {toNewest()}
     }
     // A member's controls, drawn from the data the backend sends with widgets the page owns (INTERACTION.md's A2UI
@@ -330,7 +399,7 @@ export const TakeDoPanel = ({lifecycle, service, visible}: Construct): HTMLEleme
              data-idle={control.idle ?? ""} title={control.idle !== undefined ? `${control.idle}: not heard now. ${control.meaning}` : control.meaning}
              style={{opacity: control.idle !== undefined ? "0.45" : "1", display: "flex", flexDirection: "column"}}>
             <div data-role="head" style={{display: "flex", alignItems: "center", columnGap: "0.2em", fontWeight: "bold"}}>
-                <span data-role="label">{control.label}</span>{movesIcon(control)}{control.idle !== undefined ? <span style={{fontWeight: "normal",
+                {directionTag(control.direction, "small")}<span data-role="label">{control.label}</span>{movesIcon(control)}{control.idle !== undefined ? <span style={{fontWeight: "normal",
                 fontStyle: "italic"}}> · {control.idle}</span> : null}{control.group === undefined ? doneButtons(control) : null}</div>
             {body}
             {ends ? <div style={{display: "flex", justifyContent: "space-between", columnGap: "0.4em", opacity: "0.6", fontSize: "10px"}}>
@@ -594,6 +663,14 @@ input.takedo-dial:active::-webkit-slider-thumb { cursor: grabbing; background: r
             default: return ["🐢", "a model (an agent's turn) decided this"]
         }
     }
+    // Outside the inverted columns: the tag inverted as they are, so it looks the same here as on the card.
+    const activityTag = (id: string | undefined): HTMLElement | null => {
+        const tag = directionTag(id, "small")
+        if (tag === null) {return null}
+        tag.style.filter = "invert(1) hue-rotate(180deg)"
+        tag.style.marginLeft = "0.35em"
+        return tag
+    }
     const showActivity = (activity: Activity): void => {
         const agent = shown(activity.request.from)
         if (cards.querySelector(`[data-agent="${agent}"]`) === null) {
@@ -605,7 +682,7 @@ input.takedo-dial:active::-webkit-slider-thumb { cursor: grabbing; background: r
                 data-decided={activity.request.decided?.by ?? "model"}>
                 <span title={decidedBy(activity)[1]} style={{cursor: "default"}}>{decidedBy(activity)[0]}</span>{" "}
                 <span style={{color, fontWeight: "bold"}}>●</span> <span style={{color: memberColor(agent)}}>{speaker(agent)}</span>
-                {" · "}{activity.label}: <span style={{color}}>{text}</span>
+                {" · "}{activity.label}: <span style={{color}}>{text}</span>{activityTag(activity.request.direction)}
             </li>
         )
         const existing = activityList.querySelector(`[data-request="${activity.request.id}"]`)
@@ -618,6 +695,7 @@ input.takedo-dial:active::-webkit-slider-thumb { cursor: grabbing; background: r
     const overview = OverviewBox(lifecycle, connection, () => handle.adapter)
     lifecycle.own(connection.subscribeMessages(message => {
         if (message.type === "chat") {addLine(message.line)}
+        if (message.type === "direction") {showDirection(message.card)}
         if (message.type === "card") {showCard(message.card)}
         if (message.type === "controls") {
             const owners = new Set([...controlBoxes.keys(), ...message.controls.map(control => shown(control.owner))])

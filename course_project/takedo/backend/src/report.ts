@@ -13,7 +13,8 @@ type Run = {
     scenario: string, project: string, session?: string, sessions?: string[], started: string, clock?: { start: Tick, end?: Tick }, playing?: boolean, stoppedAtBar?: number, problems: string[]
     recording?: Array<{ start?: number, stop?: number }>
     before?: Snapshot, after?: Snapshot
-    controls?: Array<{ ref: string, label: string, value: number }>
+    controls?: Array<{ ref: string, label: string, value: number, direction?: string }>
+    directions?: Array<{ title: string, state: string, text: string, lines: number, controls: number, activity: number }>
     messages: Array<{ text: string, set?: { ref: string, value: number, ok: boolean }, control?: boolean, transport?: boolean, restartAfterMs?: number, restartReplies?: number, replyMs: number, settledMs: number, settled: boolean, replies: Line[] }>
 }
 type Tick = { t: number, played: number }
@@ -365,7 +366,15 @@ if (before === undefined || after === undefined) {
             }
             check(replied && edits > 0, `moving ${move.ref} to ${move.value}: ${replied ? "a reply" : "no reply"} and ${edits} edits after it`)
         }
-        if (run.controls !== undefined) {out.push(`- Controls at the end: ${run.controls.map(control => `${control.label} ${control.value}`).join(", ") || "none"}`)}
+        if (run.controls !== undefined) {out.push(`- Controls at the end: ${run.controls.map(control => `${control.label} ${control.value}${control.direction !== undefined ? ` [${control.direction}]` : ""}`).join(", ") || "none"}`)}
+        // The producer's requests as cards (2026-12-06): each message typed has its card, each card its replies.
+        if (run.directions !== undefined) {
+            out.push(`- Cards: ${run.directions.map(card => `"${card.title}" (${card.state}; ${card.lines} lines, ${card.controls} controls, ${card.activity} activity rows)`).join(", ") || "none"}`)
+            const typed = run.messages.filter(message => message.control !== true && message.set === undefined && message.transport !== true && !message.text.startsWith("("))
+            const carded = typed.filter(message => run.directions!.some(card => card.text === `From your request: "${message.text}"`))
+            check(carded.length === typed.length, `each message has its card: ${carded.length} of ${typed.length}`)
+            check(run.directions.every(card => card.lines > 0), `each card holds the team's reply: ${run.directions.filter(card => card.lines > 0).length} of ${run.directions.length}`)
+        }
     }
     // The producer's own changes (set steps): kept at the end, within a dB or a few percent of where they put them.
     for (const {set} of run.messages) {

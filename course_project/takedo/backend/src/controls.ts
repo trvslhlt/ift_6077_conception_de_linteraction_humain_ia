@@ -155,10 +155,12 @@ export class ControlDeck {
         if (bind !== undefined && (bind.length === 0 || (widget !== "dial" && widget !== "switch"))) {
             return "Not offered: a direct control is a dial or a switch, bound to at least one parameter (t2.mix.volume, t3.fx1.wet, t1.mfx1.groove/amount) with its from and to."
         }
+        // The request it came from: the first offer's, kept when it's offered again.
+        const direction = existing?.direction ?? (offered.direction === undefined ? undefined : this.#c.board.root(offered.direction))
         const control: Control = {ref: offered.ref, owner, kind, widget, label: offered.label, low: offered.low, high: offered.high,
             meaning: offered.meaning, value: settled(widget, existing?.widget === widget ? existing.value : offered.value, options),
             ...(group !== undefined ? {group} : {}), ...(options !== undefined ? {options} : {}),
-            origin: existing?.origin ?? offered.value, ...(bind !== undefined ? {bind} : {}),
+            origin: existing?.origin ?? offered.value, ...(bind !== undefined ? {bind} : {}), ...(direction !== undefined ? {direction} : {}),
             ...(existing?.transitions !== undefined ? {transitions: existing.transitions} : {})}
         this.setControls(existing === undefined ? [...controls, control]
             : controls.map(candidate => candidate.ref === control.ref ? control : candidate))
@@ -186,13 +188,13 @@ export class ControlDeck {
             return this.#c.say(control.owner, `Keeping ${name} as it is; I've taken it off my card.`)
         }
         const bypass = panel.flatMap(candidate => candidate.bind ?? []).find(({ref}) => /\.fx\d+\.enabled$/.test(ref))
-        const direction = this.#c.board.direction(`✗ ${name}`, true)
+        const direction = this.#c.board.direction(`✗ ${name}`, true, control.direction)
         const step = (plan: Plan, says: string) => performStep(this.#c, control.owner, {plan, when: {at: "asap"}, says, decided: {by: "code"},
             activity: {direction: direction.id}}, `the producer's ✗ on ${name}`)
         if (bypass !== undefined) {
             drop()
             const effect = bypass.ref.replace(/\.enabled$/, "")
-            this.#c.say(control.owner, `Taking the ${name} out.`)
+            this.#c.say(control.owner, `Taking the ${name} out.`, direction.id)
             await step({op: "remove_effect", ref: effect}, `${name} out`)
             return
         }
@@ -202,7 +204,7 @@ export class ControlDeck {
         const ends = this.#host.takes().ends(control.ref)
         if (panel.length === 1 && (control.widget === "dial" || control.widget === "switch") && control.kind === "intent" && ends !== null
             && ends.lo.label === BeforeTake) {
-            this.#c.say(control.owner, `Taking ${name} back to how it was before.`)
+            this.#c.say(control.owner, `Taking ${name} back to how it was before.`, direction.id)
             await this.#host.blend(control.ref, ends.lo.value)
             drop()
             return
@@ -210,7 +212,7 @@ export class ControlDeck {
         const direct = panel.filter(candidate => candidate.kind === "direct" && candidate.bind !== undefined)
         if (direct.length === panel.length) {
             drop()
-            this.#c.say(control.owner, `Putting ${name} back where it was.`)
+            this.#c.say(control.owner, `Putting ${name} back where it was.`, direction.id)
             await Promise.all(direct.flatMap(candidate => (candidate.bind ?? []).map(({ref, from, to}) => {
                 const at = from + (to - from) * (candidate.origin ?? candidate.value)
                 return /\.mix\.mute$/.test(ref) || candidate.widget === "switch"
@@ -230,6 +232,15 @@ export class ControlDeck {
                 text: `The producer pressed ✗ on your control "${control.label}" (${control.ref}, on ${control.owner.replace("agent:", "")}'s card): undo what it did, back to how the project was before its direction, and the control is gone. ${before
                     ? "" : "There's no take of the project before its direction to recall: assign the piece that undoes it (a part it added taken out, a part it changed written as it was). "}It meant: ${control.meaning}`}, snapshot}
         }).catch(error => this.#c.say("agent:team_lead", `Something went wrong: ${String(error)}`))
+    }
+
+    // A request's controls off the cards (the producer's ✓ on its card).
+    dropDirection(direction: string): void {
+        const controls = this.controls()
+        const gone = controls.filter(control => control.direction === direction)
+        if (gone.length === 0) {return}
+        this.#host.log.write("board", {event: "direction_controls_gone", direction, controls: gone.map(control => control.ref)})
+        this.setControls(controls.filter(control => control.direction !== direction))
     }
 
     removeControl(owner: Actor, ref: string): string {

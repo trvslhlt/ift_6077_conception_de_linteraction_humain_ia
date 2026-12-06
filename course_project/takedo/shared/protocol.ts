@@ -153,7 +153,8 @@ export type Plan = RampPlan | SetPlan | ModulatePlan | AutomatePlan | AddEffectP
 // Who decided an edit (2026-11-25, the activity view's icons): a model's turn, Jev (a fast judgment, code filling it
 // in), or code alone (a rule: a dial's blend, a recall). Every edit is carried out by code; this is what chose it.
 export type Decided = { by: "model" | "jev" | "code", ms?: number }
-export type Apply = { id: string, from: Actor, plan: Plan, when: When, seq: number, reason?: string, decided?: Decided }
+export type Apply = { id: string, from: Actor, plan: Plan, when: When, seq: number, reason?: string, decided?: Decided,
+    direction?: string }   // the producer's request it's part of (its card), for the activity's colour
 
 // What a plan changes, for claims: a parameter, an effect, or a track's effect chain (adding to it).
 export const target = (plan: Plan): string =>
@@ -180,8 +181,15 @@ export type ChangeEvent = { seq: number, t: number, pos: string, playing: boolea
     request?: string, changes: Change[] }
 
 // The team view.
-export type ChatLine = { id: string, t: number, from: Actor, to?: Actor, text: string }
+export type ChatLine = { id: string, t: number, from: Actor, to?: Actor, text: string, direction?: string }   // direction: the card it's in
 export type MemberCard = { agent: Actor, name: string, doing: string }
+// A producer's request as a card in the chat (2026-12-06, the producer: a direction card holds the team's replies, a short
+// title that names it across the view, a colour its controls and activity share, and ✓/✗). open: its work is the
+// team's; accepted: the producer's ✓ (done: its controls are gone); rejected: their ✗ (its work taken back).
+export type DirectionState = "open" | "accepted" | "rejected"
+export type DirectionCard = { id: string, title: string, text: string, color: string, state: DirectionState, t: number }
+// Distinct from the members' colours (the page's MemberColors), each readable on the chat's dark background.
+export const DirectionColors = ["#ff6b6b", "#4dd4ff", "#ffd23f", "#a3e635", "#ff8fd0", "#ffa94d", "#9d8cff", "#2ee6a6"] as const
 // A member's control on its card (TAKEDO_API.md, "Controls"; INTERACTION.md's A2UI note): data only, drawn by the page
 // with a widget of its own, so no agent writes UI. Not everything is a slider (2026-11-25):
 // - widget: a dial (a range between low and high), a switch (one of two states, low or high: value 0 or 1), a choice
@@ -201,7 +209,8 @@ export type Control = { ref: string, owner: Actor, kind: "intent" | "direct", wi
     origin?: number                                             // where it was first offered: ✗ puts a direct control back there
     options?: string[]                                          // choice: its options, in order
     bind?: Array<{ ref: string, from: number, to: number }>     // direct: the parameters it sets (t2.mix.volume, t3.fx1.wet)
-    transitions?: Record<string, "handover" | "crossfade"> }   // per track ref, how a part in one end only comes and goes (blend.ts)
+    transitions?: Record<string, "handover" | "crossfade">     // per track ref, how a part in one end only comes and goes (blend.ts)
+    direction?: string }                                        // the producer's request it came from (its card's colour)
 // Who's on the team, for the team view (mentions, autocomplete). role: the @name.
 export type TeamMember = { role: string, name: string, area: string }
 // The project overview (FEATURES.md, "Project overview"): labelled lines from the Team Lead's model; the page adds the
@@ -224,6 +233,8 @@ export type PageToBackend =
     // The producer's ✓ (keep: the setting stays, the control goes) or ✗ (undo what it did, and the control goes), on a
     // control or a whole panel (any of its refs).
     | { type: "control_done", ref: string, keep: boolean }
+    // The producer's ✓ (done: the direction's controls go) or ✗ (take its work back) on a direction's card.
+    | { type: "direction_done", id: string, keep: boolean }
     | { type: "library" }                                  // the Sounds tab asks for the sound library
     | { type: "library_set", id: string, entry: LibraryEntry | null }   // the producer's verdict and tuning for a sound
     | { type: "audition", id: string, role: SoundRole, tuning: SoundTuning }   // the Sounds tab wants to hear a sound
@@ -258,6 +269,7 @@ export type BackendToPage =
     | { type: "apply", request: Apply }
     | { type: "cancel", request: string }                 // take back a request still waiting for its bar
     | { type: "chat", line: ChatLine }
+    | { type: "direction", card: DirectionCard }         // a request's card, new or changed (before its first line)
     | { type: "card", card: MemberCard }
     | { type: "controls", controls: Control[] }            // every member's controls, replacing those shown
     // aliases: agents the producer sees as another (the utility appears as the Team Lead; FEATURES.md, "The team")

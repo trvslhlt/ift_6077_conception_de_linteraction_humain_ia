@@ -1,0 +1,11 @@
+{"//": "Direction cards (2026-12-06, the producer: each request a card in the chat holding the team's reply, with a short title and a colour that its controls and activity share; ✓ is done and clears its controls). A request for the Team Lead, a mixer move by code (its Mix dial), then ✓ on the mixer move's card: its dial goes, the other request's controls stay.",
+ "project": "01_good_base.odb", "mode": "compose", "messages": [
+  {"text": "add a soft pad under the chords, with a control for how present it is"},
+  {"wait_ms": 20000},
+  {"text": "turn the drums down a bit"},
+  {"wait_ms": 8000},
+  {"screenshot": "cards", "whole": true},
+  {"card": "", "keep": true},
+  {"screenshot": "accepted", "whole": true}
+ ]
+}

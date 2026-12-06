@@ -424,7 +424,7 @@ export class Utility implements Member {
                         if (unknown.length > 0) {return `Not offered: ${unknown.join(", ")} ${unknown.length > 1 ? "aren't sounds" : "isn't a sound"} in the library; use ids sounds gave you.`}
                     }
                     current.offered = true
-                    const said = current.context.offerControl(this.agent, {ref, kind: "intent", widget: "choice", label: String(input.label), low: "", high: "", value: 0, options,
+                    const said = current.context.offerControl(this.agent, {ref, kind: "intent", widget: "choice", label: String(input.label), low: "", high: "", value: 0, options, direction: current.direction.id,
                         meaning: `${String(input.meaning)}${sounds === null ? "" : ` Sounds: ${options.map((option, index) => `${option} = ${sounds[index]}`).join("; ")}.`}`})
                     if (current.context.controls().some(control => control.ref === ref)) {current.context.ledger.dial(ref, current.direction.id)}
                     return said
