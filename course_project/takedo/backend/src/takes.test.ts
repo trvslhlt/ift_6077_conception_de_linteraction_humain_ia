@@ -13,6 +13,7 @@ const track = (ref: string, name: string, extra: Partial<Track> = {}): Track => 
     device: {key: "Vaporisateur", name: "Vaporisateur", enabled: true}, midiEffects: [], effects: [], mix: {volume: -6, pan: 0, mute: false, solo: false}, bars: {from: 1, to: 5}, lanes: [],
     regions: [{ref: `r${ref}`, name, from: "1.1.1", to: "5.1.1", muted: false, loop: 1, kind: "notes", notes: [["1.1.1", 40, 4, 100]]}], ...extra})
 
+const none = (): Touched => ({values: [], notes: [], regions: [], tracks: [], effects: [], switches: []})
 const snapshot = (tracks: Track[], bpm = 120): Snapshot => ({at: {t: 0, pos: "1.1.1", seq: 0, revision: 0}, detail: "full", playing: true,
     playback: {playing: true, pos: "1.1.1", bar: 1, loop: {on: true, from: "1.1.1", to: "5.1.1"}, position: 0, played: 0},
     timeline: {bpm, signature: [4, 4], length: "17.1.1"}, tracks, master: {volume: 0, effects: []}})
@@ -45,6 +46,23 @@ describe("recalling a take", () => {
         assert.deepEqual(recall.regions, [{track: "t1", from_bar: 1, bars: 4, loop_bars: 1, name: "Bass", notes: [[0, 40, 1, 0.787]], says: "Bass's notes as they were"}])
         assert.equal(recall.scripts.some(script => script.code.includes("rnew")), false, "the new region isn't muted: writing back clears it")
         assert.deepEqual(recall.missing, [])
+    })
+    it("takes back a send's level: one the take hadn't to silence, one it had to its level, another's left alone", () => {
+        const take = snapshot([track("t1", "Harp", {sends: [{bus: "Reverb", gain: -20, pan: 0}]})])
+        const now = snapshot([track("t1", "Harp", {sends: [{bus: "Reverb", gain: -8, pan: 0}, {bus: "Delay", gain: -4, pan: 0}]})])
+        const entries: Entry[] = [{request: "a", t: 1, agent: "agent:mix_engineer", says: "", op: "ramp", direction: "d1",
+            touched: {...none(), values: [{ref: "t1.send.Delay.gain", from: -96, to: -4}, {ref: "t1.send.Reverb.gain", from: -20, to: -8}]}}]
+        const recall = recallOf(take, now, scopeOf({id: "k", control: "d:d1", value: 0, t: 0, label: "", snapshot: take}, entries, ["d1"]))
+        assert.deepEqual(recall.values.map(({ref, to}) => [ref, to]), [["t1.send.Reverb.gain", -20], ["t1.send.Delay.gain", -60]])
+        assert.deepEqual(recallOf(take, now, scopeOf({id: "k", control: "d:d2", value: 0, t: 0, label: "", snapshot: take}, entries, ["d2"])).values, [])
+    })
+    it("switches off an effect added since on a parked part coming back, the bar after it's unmuted (the page turns it back on)", () => {
+        const take = snapshot([track("t1", "Harp")])
+        const now = snapshot([track("t1", "Harp", {mix: {volume: -60, pan: 0, mute: true, solo: false},
+            effects: [{key: "Delay", name: "Delay", enabled: false, ref: "t1.fx1", params: []}]})])
+        const recall = recallOf(take, now)
+        assert.deepEqual(recall.scripts.map(script => [script.bar, script.code]), [[2, 'ref("t1.fx1").enabledField.setValue(false)']])
+        assert.deepEqual(recall.values.map(({ref, to, bar}) => [ref, to, bar]), [["t1.mix.mute", 0, 1], ["t1.mix.volume", -6, 1]])
     })
     it("brings a parked part back: devices on, at silence, then faded in", () => {
         const reverb = {key: "DattorroReverb", name: "Reverb", enabled: true, ref: "t1.fx1", params: []}

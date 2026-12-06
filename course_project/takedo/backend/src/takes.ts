@@ -161,11 +161,18 @@ export const recallOf = (take: Snapshot, now: Snapshot, scope: Scope = everythin
                 stage === RecallBars ? `tempo back to ${Math.round(tempo)} BPM` : "")
         }
     }
-    const effects = (name: string, was: ReadonlyArray<Device>, is: ReadonlyArray<Device>, lanes: ReadonlyArray<string>) => {
+    // returning: a parked part coming back. The page switched its effects off when it parked and switches those back on
+    // when it's unmuted (Adapter #watchParking), one added since among them: that one is switched off again the bar after
+    // (2026-12-06, session 0158e0cd: the harp's Delay from a dub request taken back came back on with the harp).
+    const effects = (name: string, was: ReadonlyArray<Device>, is: ReadonlyArray<Device>, lanes: ReadonlyArray<string>, returning = false) => {
         is.forEach(effect => {
             if (effect.ref === undefined) {return}
             const kept = was.find(candidate => candidate.ref === effect.ref && candidate.key === effect.key)
             const enabled = kept?.enabled ?? false
+            if (returning && kept === undefined && scope.owns(`effect ${effect.ref}`)) {
+                line(2, `ref(${JSON.stringify(effect.ref)}).enabledField.setValue(false)`, `${name}'s ${effect.name} off`)
+                return
+            }
             if (enabled !== effect.enabled && scope.owns(kept === undefined ? `effect ${effect.ref}` : `switch ${effect.ref}`)) {
                 line(enabled ? 1 : end, `ref(${JSON.stringify(effect.ref)}).enabledField.setValue(${enabled})`,
                     `${name}'s ${effect.name} ${enabled ? "back on" : "off"}`)
@@ -225,7 +232,19 @@ export const recallOf = (take: Snapshot, now: Snapshot, scope: Scope = everythin
         const kept = take.tracks.find(candidate => candidate.ref === track.ref)
         const leaving = mix(track, kept)
         if (kept === undefined) {return}
-        if (!leaving) {effects(track.name, kept.effects, track.effects, track.lanes)}
+        const returning = !kept.mix.mute && track.mix.mute && mutes(track.ref)
+        if (!leaving) {effects(track.name, kept.effects, track.effects, track.lanes, returning)}
+        // Its sends' levels: one the take hasn't (a style's echo on a part it kept, 2026-12-06 session 0158e0cd: the
+        // harp's new Delay send stayed at -4 dB after its request was taken back) goes to silence.
+        if (!leaving) {(track.sends ?? []).forEach(send => {
+            const key = `value ${track.ref}.send.${send.bus}.gain`
+            if (!scope.owns(key) || laned(track.lanes, `${track.ref}.send.${send.bus}.gain`)) {return}
+            const was = kept.sends?.find(candidate => candidate.bus === send.bus)
+            const to = was === undefined ? Silence : scope.value(key, was.gain)
+            if (differs(to, send.gain, 0.1) && !(was === undefined && send.gain <= Silence)) {
+                ramp(`${track.ref}.send.${send.bus}.gain`, to, `${track.name}'s ${send.bus} send ${was === undefined ? "out" : "as it was"}`)
+            }
+        })}
         const owned = scope.owns(`regions ${track.ref}`) || scope.owns(`notes ${track.ref}`)
         const back = owned ? kept.regions.filter(region => region.kind === "notes" && region.notes !== undefined && !region.muted
             && !track.regions.some(candidate => candidate.ref === region.ref) && barOf(region.to) > barOf(region.from)) : []
