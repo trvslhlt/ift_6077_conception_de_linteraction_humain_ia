@@ -235,6 +235,9 @@ export class Styling {
         const character = [...fresh, ...sounding.filter(track => !fresh.includes(track))].map(track => paneled(
             touched(track.effects, before.tracks.find(old => old.ref === track.ref)?.effects ?? []), track.name)).find(panel => panel.length > 0) ?? []
         offer("sound_designer", character, `The ${character[0]?.group ?? "character"} has a panel on my card.`)
+        // After the Team Lead's reply on what was built (2026-12-05, edb70adb: the conductor's drums switch was the first
+        // line of a new trap beat, before anything said what the beat was).
+        if (said.length > 0) {await this.#host.captain.turnsDone()}
         said.forEach(([member, line]) => this.#c.say(memberActor(member), line))
     }
 
