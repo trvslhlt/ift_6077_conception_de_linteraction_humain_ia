@@ -1,0 +1,6 @@
+{"//": "Syncopation isn't swing (2026-12-06, session 3a24bb8b: 'a little more syncopation on the piano' took the fast path's swing tweak, 'Grand Piano with more swing'). It goes to the Team Lead, and the composer moves notes off the beat.",
+ "project": "01_good_base.odb", "mode": "compose", "messages": [
+  {"text": "create a jazz song"},
+  {"wait_ms": 30000},
+  {"text": "a little more syncopation on the piano"},
+  {"wait_ms": 50000}]}

@@ -300,6 +300,9 @@ export const fastTweak = (judged: Triage, message: string, full: Snapshot, scrip
     // A tweak of the notes is the composer's or the performer's: "add some space on the lead" (2026-11-26) was judged
     // sparser, but the mix engineer's (a reverb), and the lead lost notes.
     if (!["composer", "performer"].includes(judged.member) && judged.memberP >= 0.5) {return null}
+    // Syncopation isn't swing (2026-12-06, session 3a24bb8b: "a little more syncopation on the piano" was judged
+    // swing_more, and the piano's off-beats were pushed late): notes moved off the beat are the composer's, by a model.
+    if (/syncopat|off-?beats?\b|anticipat/i.test(message) && /swing|straight/.test(judged.tweak)) {return null}
     const track = full.tracks.find(candidate => candidate.ref === judged.part)
     const region = track === undefined ? null : playing(track, full)
     if (track === undefined || region === null || region.notes === undefined) {return null}

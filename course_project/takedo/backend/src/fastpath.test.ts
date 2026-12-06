@@ -106,6 +106,9 @@ describe("the musical fast path", () => {
         assert.equal(fastTweak(tweak({}), "drop the bass an octave at bar 9", full, script), null)
         assert.equal(fastTweak(tweak({when: "later"}), "drop the bass an octave next section", full, script), null)
         assert.equal(fastTweak(tweak({path: "mix"}), "bass down", full, script), null)
+        // Syncopation isn't swing (session 3a24bb8b): to the composer, by a model.
+        assert.equal(fastTweak(tweak({tweak: "swing_more", member: "performer"}), "a little more syncopation on the bass", full, script), null)
+        assert.ok(fastTweak(tweak({tweak: "swing_more", member: "performer"}), "more swing on the bass", full, script) !== null)
         assert.equal(fastTweak(tweak({tweak: "none"}), "make it trap", full, script), null)
         assert.equal(fastTweak(tweak({tweak: "fill"}), "a fill on the bass", full, script), null)     // a fill is for drums
         assert.equal(fastTweak(tweak({member: "mix_engineer", memberP: 0.7}), "add some space on the bass", full, script), null)
