@@ -680,7 +680,7 @@ export class Coordinator {
             : mixed !== null ? memberActor("mix_engineer")
             : single !== null ? memberActor(this.#effectMember(message, judged.effect))
             : member !== undefined && (MemberNames as readonly string[]).includes(member) ? memberActor(member as MemberName) : "agent:team_lead"
-        const dialed = mixed !== null && this.#mixDial(agent, mixed.step.plan, snapshot)
+        const dialed = mixed !== null && this.#mixDial(agent, [mixed.step, ...mixed.also ?? []].map(step => step.plan), snapshot, mixed.drums)
         this.say(agent, dialed ? `${fast.says} A dial for it is in the Mix panel on my card.` : fast.says)
         // The Team Lead's session never saw this exchange (its conversation is only its own turns), so a follow-up
         // ("more", "again", "too much") would reach it without what it follows (2026-12-03, session 04ff53b7: "turn the
@@ -712,23 +712,28 @@ export class Coordinator {
     // The mix engineer's panel of level and pan dials.
     static readonly MixPanel = "Mix"
 
-    #mixDial(agent: Actor, plan: Plan, snapshot: Snapshot): boolean {
-        if (plan.op !== "ramp") {return false}
-        const found = /^(t\d+|master)\.mix\.(volume|pan)$/.exec(plan.ref)
-        if (found === null) {return false}
-        const [, part, what] = found
-        const name = part === "master" ? "Master" : snapshot.tracks.find(track => track.ref === part)?.name ?? part
+    #mixDial(agent: Actor, plans: ReadonlyArray<Plan>, snapshot: Snapshot, drums?: string): boolean {
+        // Each a ramp of one part's level or pan, or of its kit's named drums' pads (drums: "hats"), bound together.
+        const moves = plans.flatMap(plan => {
+            const found = plan.op === "ramp" ? /^(t\d+|master)\.(?:mix|pad\d+)\.(volume|pan)$/.exec(plan.ref) : null
+            return found === null || plan.op !== "ramp" ? [] : [{ref: plan.ref, to: plan.to, part: found[1], what: found[2]}]
+        })
+        if (moves.length === 0 || moves.length !== plans.length || moves.some(move => move.part !== moves[0].part || move.what !== moves[0].what)) {return false}
+        const {part, what} = moves[0]
+        const track = part === "master" ? "Master" : snapshot.tracks.find(candidate => candidate.ref === part)?.name ?? part
+        const name = drums === undefined ? track : `${track} ${drums}`
         const volume = what === "volume"
-        const from = volume ? Math.max(-60, plan.to - 12) : -1, to = volume ? Math.min(6, plan.to + 12) : 1
-        const ref = `c:mix_${part}_${what}`
+        const span = (at: number) => volume ? {from: Math.max(-60, at - 12), to: Math.min(6, at + 12)} : {from: -1, to: 1}
+        const first = span(moves[0].to)
+        const ref = `c:mix_${part}_${drums === undefined ? "" : `${drums.replace(/\W+/g, "_")}_`}${what}`
         const panel = this.controls().filter(control => control.owner === agent && control.group === Coordinator.MixPanel)
         if (panel.some(control => control.ref === ref)) {this.removeControl(agent, ref)}
         else if (panel.length >= MaxGroup) {this.removeControl(agent, panel[0].ref)}
         const dB = (value: number) => `${value > 0 ? "+" : ""}${Math.round(value)} dB`
         const said = this.offerControl(agent, {ref, kind: "direct", widget: "dial", group: Coordinator.MixPanel,
-            label: (volume ? name : `${name} pan`).slice(0, 30), low: volume ? dB(from) : "left", high: volume ? dB(to) : "right",
-            meaning: `The ${name}'s ${volume ? "level" : "pan"}, set by hand`, value: (plan.to - from) / (to - from),
-            bind: [{ref: plan.ref, from, to}]})
+            label: (volume ? name : `${name} pan`).slice(0, 30), low: volume ? dB(first.from) : "left", high: volume ? dB(first.to) : "right",
+            meaning: `The ${name}'s ${volume ? "level" : "pan"}, set by hand`, value: (moves[0].to - first.from) / (first.to - first.from),
+            bind: moves.map(move => ({ref: move.ref, ...span(move.to)}))})
         if (!said.startsWith(Offered)) {this.#log.write("tweak_dial", {ref, said})}
         return said.startsWith(Offered)
     }

@@ -1,4 +1,5 @@
 import type {Activity} from "./ledger.ts"
+import {padsOf} from "./analysis.ts"
 import type Anthropic from "@anthropic-ai/sdk"
 import {type Actor, type Decided, type Device, type ParamState, type Plan, type Snapshot, type Status, target, type When} from "../../shared/protocol.ts"
 import type {Catalog} from "./catalog.ts"
@@ -115,6 +116,9 @@ export const projectFor = (snapshot: Snapshot, withParams: boolean) => ({
     tracks: snapshot.tracks.map(track => ({
         ref: track.ref, name: track.name, instrument: track.instrument, ...(track.device?.sound !== undefined ? {sound: track.device.sound} : {}), bars: track.bars,
         volume_db: Number(track.mix.volume.toFixed(1)), pan: Number(track.mix.pan.toFixed(2)), muted: track.mix.mute,
+        // A kit's drums, each with its own level, pan and mute (tN.padNOTE.volume): "the hats down" is theirs, not the kit's.
+        ...(padsOf(track) !== null ? {drums: padsOf(track)!.map(pad => ({ref: `${track.ref}.pad${pad.note}`, name: pad.name,
+            ...(pad.volume !== undefined ? {volume_db: Number(pad.volume.toFixed(1))} : {}), ...(pad.mute === true ? {muted: true} : {})}))} : {}),
         ...(track.kind === "bus" ? {return_bus: true} : {}), ...(track.sends !== undefined && track.sends.length > 0 ? {sends: track.sends.map(send => ({...send, ref: `${track.ref}.send.${send.bus}.gain`}))} : {}),
         effects: track.effects.map(effect => ({ref: effect.ref, device: effect.key, name: effect.name,
             ...(withParams ? {params: effect.params?.map(param => ({ref: param.ref, name: param.name, value: param.value,

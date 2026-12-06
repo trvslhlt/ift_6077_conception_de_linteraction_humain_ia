@@ -174,3 +174,24 @@ describe("an answer to the Team Lead's question", () => {
         assert.ok(!answersQuestion([{from: "team_lead", text: "Done: the bass is down 4 dB."}]))
     })
 })
+
+describe("a kit's named drums", () => {
+    // 2026-12-06, session b31ee64f: "lower the hihats" turned the whole Techno 909 down 4 dB.
+    const kit: Track = {...track("t2", "Techno 909", -11), instrument: "Playfield", device: {key: "Playfield", name: "Playfield", enabled: true,
+        content: {pads: [{note: 36, name: "Kick (RolandTR909 BD)", volume: 0}, {note: 42, name: "Closed Hat (RolandTR909 CH)", volume: -3},
+            {note: 46, name: "Open Hat (RolandTR909 OH)", volume: 0}]}}}
+    const song: Snapshot = {...snapshot, tracks: [kit]}
+    it("moves the hats' own pads, not the kit", () => {
+        const fast = fastMix(judged("t2", "quieter"), "lower the hihats", song)
+        assert.deepEqual([fast?.step, ...fast?.also ?? []].map(step => step?.plan),
+            [{op: "ramp", ref: "t2.pad42.volume", to: -7, beats: 2}, {op: "ramp", ref: "t2.pad46.volume", to: -4, beats: 2}])
+        assert.equal(fast?.says, "Techno 909's hats down 4 dB.")
+        assert.equal(fast?.drums, "hats")
+        assert.deepEqual(fastMix(judged("t2", "mute"), "mute the open hat", song)?.step.plan, {op: "set", ref: "t2.pad46.mute", to: 1})
+    })
+    it("leaves a drum the kit hasn't, or a pan of one, to the Team Lead; the kit as a whole is still the kit", () => {
+        assert.equal(fastMix(judged("t2", "quieter"), "lower the snare", song), null)
+        assert.equal(fastMix(judged("t2", "pan_left"), "pan the hats left", song), null)
+        assert.deepEqual(fastMix(judged("t2", "quieter"), "the drums are too loud", song)?.step.plan, {op: "ramp", ref: "t2.mix.volume", to: -15, beats: 2})
+    })
+})

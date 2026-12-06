@@ -1,0 +1,11 @@
+{
+  "//": "A drum named in a mix move is its own pad, not the kit (2026-12-06, session b31ee64f, techno: 'lower the hihats' turned the whole Techno 909 down 4 dB; the producer: 'when i ask the hihats to be turned down, the mix engineer should do that but also give me a control so i can be more precise'). The TR-808's closed and open hats down, the kit's level unchanged, and a dial in the Mix panel bound to both hats; moving it sets them.",
+  "project": "01_good_base.odb",
+  "mode": "compose",
+  "messages": [
+    {"text": "lower the hihats"},
+    {"wait_ms": 6000},
+    {"control": "c:mix_t1_hats_volume", "value": 0.2},
+    {"wait_ms": 4000}
+  ]
+}

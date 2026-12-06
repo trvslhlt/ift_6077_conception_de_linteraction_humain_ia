@@ -33,7 +33,7 @@ export type ParamState = { ref: string, name: string, value: number, display: st
 // drums: a soundfont's drum kit (its preset in a drum bank, 120 or 128): its notes are hits, not pitches.
 export type Device = { key: string, name: string, enabled: boolean, ref?: string, params?: ParamState[], sound?: string, drums?: boolean }
 export type Content =                               // what a note triggers
-    | { pads: Array<{ note: number, name: string }> }       // Playfield: MIDI note → sample
+    | { pads: Array<{ note: number, name: string, volume?: number, mute?: boolean }> }   // Playfield: MIDI note → sample (its own level in dB; ref tN.padNOTE.volume)
     | { script: string }                            // a script device: named, not described
 export type Note = [pos: string, pitch: number, sixteenths: number, velocity: number]   // pos relative to the region
 export type Region = {

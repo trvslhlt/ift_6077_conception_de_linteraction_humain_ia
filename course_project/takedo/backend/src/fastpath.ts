@@ -4,6 +4,8 @@ import type {Triage} from "./triage.ts"
 import {playing} from "./blend.ts"
 import {hitOf, morphNotes} from "./generate.ts"
 import {rolesOf, vary} from "./variants.ts"
+import {padsOf} from "./analysis.ts"
+import {padRoleOf} from "./knowledge.ts"
 
 // The mix fast path (2026-11-25): a producer's message that Jev judges to be one mixer move on one part (triage.ts) is
 // done by code, with no Team Lead turn: about 100 ms for Jev, against seconds for a model. Only when Jev is sure of the
@@ -23,7 +25,24 @@ const Smooth = 2                        // beats: a volume or pan move glides, s
 const Fade = 8                          // beats: "gradually", a fade
 
 // also: steps landing with it (a compressor's threshold and ratio); panel: the device whose panel goes on the card after.
-export type FastMix = { step: Step, says: string, also?: Step[], panel?: string }
+export type FastMix = { step: Step, says: string, also?: Step[], panel?: string, drums?: string }   // drums: the kit's drums it moved ("hats")
+
+// The drums a message names, by the kit's pad roles (knowledge.ts, DrumRoles): "lower the hihats" is the hats' own
+// level, not the kit's (2026-12-06, session b31ee64f: the whole Techno 909 went down 4 dB). Null: it names none.
+const PadWords: Array<[RegExp, string[], string]> = [
+    [/\bopen\s*(hi-?\s*)?hats?\b/i, ["open_hat"], "open hat"], [/\bclosed\s*(hi-?\s*)?hats?\b/i, ["closed_hat"], "closed hat"],
+    [/\b(hi-?\s*hats?|hats?)\b/i, ["closed_hat", "open_hat"], "hats"], [/\bkicks?\b|\bbass\s*drum\b/i, ["kick"], "kick"],
+    [/\bsnares?\b/i, ["snare"], "snare"], [/\bclaps?\b/i, ["clap"], "clap"], [/\brim\s*(shots?)?\b|\brims\b/i, ["rim"], "rim"],
+    [/\brides?\b/i, ["ride"], "ride"], [/\bcrash(es)?\b/i, ["crash"], "crash"], [/\btoms?\b/i, ["tom_low", "tom_mid", "tom_high"], "toms"],
+    [/\bshakers?\b|\bmaracas?\b|\btambourines?\b/i, ["shaker"], "shaker"]]
+export const namedPads = (message: string, track: Snapshot["tracks"][number]):
+    { word: string, pads: ReadonlyArray<{ note: number, name: string, volume?: number, mute?: boolean }> } | null => {
+    const pads = padsOf(track)
+    const named = PadWords.find(([words]) => words.test(message))
+    if (pads === null || named === undefined) {return null}
+    const [, roles, word] = named
+    return {word, pads: pads.filter(pad => roles.includes(padRoleOf(pad.name) ?? ""))}
+}
 
 // previous: each mix control's value before its latest change (a ref such as t1.mix.volume → its from), for "back".
 export const fastMix = (judged: Triage, message: string, snapshot: Snapshot,
@@ -38,6 +57,9 @@ export const fastMix = (judged: Triage, message: string, snapshot: Snapshot,
     const level = Math.round(Math.max(0, Math.min(3, judged.amount)))
     const beats = judged.when === "gradual" ? Fade : Smooth
     const step = (plan: Step["plan"], says: string): FastMix => ({step: {plan, when: {at: "asap"}, says}, says})
+    // A kit's named drums (the hats, the kick): their own pads; a pan or "back" on them goes to the Team Lead.
+    const drums = master ? null : namedPads(message, track!)
+    if (drums !== null && !["quieter", "louder", "mute", "unmute"].includes(judged.move)) {return null}
     switch (judged.move) {
         case "back": {
             // The part's control changed last, back to where it was (a glide; a mute is a step).
@@ -49,6 +71,19 @@ export const fastMix = (judged: Triage, message: string, snapshot: Snapshot,
                 `${capital(name)} back to its earlier ${what}.`)
         }
         case "quieter": case "louder": {
+            if (drums !== null) {
+                if (drums.pads.length === 0) {return null}
+                const down = judged.move === "quieter"
+                const moves = drums.pads.map(pad => {
+                    const now = pad.volume ?? 0
+                    const to = level === 3 ? (down ? MinDb : MaxDb) : Math.max(MinDb, Math.min(MaxDb, now + (down ? -1 : 1) * VolumeSteps[level]))
+                    return {plan: {op: "ramp" as const, ref: `${prefix}.pad${pad.note}.volume`, to, beats}, when: {at: "asap" as const}, says: ""}
+                }).filter(({plan}, index) => Math.abs(plan.to - (drums.pads[index].volume ?? 0)) >= 0.5)
+                if (moves.length === 0) {return null}
+                const by = Math.abs(moves[0].plan.to - (drums.pads.find(pad => moves[0].plan.ref.endsWith(`.pad${pad.note}.volume`))?.volume ?? 0))
+                const says = `${capital(name)}'s ${drums.word} ${moves[0].plan.to <= MinDb ? "out" : `${down ? "down" : "up"} ${by.toFixed(0)} dB`}${beats === Fade ? ` over ${Fade} beats` : ""}.`
+                return {step: {...moves[0], says}, says, also: moves.slice(1), drums: drums.word}
+            }
             const now = master ? snapshot.master.volume : track!.mix.volume
             const down = judged.move === "quieter"
             const to = level === 3 ? (down ? MinDb : MaxDb)
@@ -60,6 +95,14 @@ export const fastMix = (judged: Triage, message: string, snapshot: Snapshot,
         }
         case "mute": case "unmute": {
             if (master) {return null}
+            if (drums !== null) {
+                const to = judged.move === "mute" ? 1 : 0
+                const pads = drums.pads.filter(pad => (pad.mute === true) !== (to === 1))
+                if (pads.length === 0) {return null}
+                const says = `${capital(name)}'s ${drums.word} ${to === 1 ? "muted" : "back in"}.`
+                const [first, ...rest] = pads.map(pad => ({plan: {op: "set" as const, ref: `${prefix}.pad${pad.note}.mute`, to}, when: {at: "asap" as const}, says: ""}))
+                return {step: {...first, says}, says, also: rest}
+            }
             const to = judged.move === "mute" ? 1 : 0
             if (track!.mix.mute === (to === 1)) {return null}
             return step({op: "set", ref: `${prefix}.mix.mute`, to}, `${capital(name)} ${to === 1 ? "muted" : "back in"}.`)

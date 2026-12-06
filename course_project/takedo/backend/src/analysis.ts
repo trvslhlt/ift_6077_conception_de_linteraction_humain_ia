@@ -41,7 +41,7 @@ export const findKey = (notes: ReadonlyArray<Note>): DetectedKey | null => {
 }
 
 // A kit's pads (a track whose instrument plays samples on notes: Playfield), or null for a pitched part.
-export const padsOf = (track: Track): ReadonlyArray<{ note: number, name: string }> | null =>
+export const padsOf = (track: Track): ReadonlyArray<{ note: number, name: string, volume?: number, mute?: boolean }> | null =>
     track.device?.content !== undefined && "pads" in track.device.content ? track.device.content.pads : null
 // Or a soundfont's drum kit (2026-12-05: the dub Room Kit's hits were read as off-key notes and as a pitched part).
 export const isDrums = (track: Track): boolean => padsOf(track) !== null || track.device?.drums === true

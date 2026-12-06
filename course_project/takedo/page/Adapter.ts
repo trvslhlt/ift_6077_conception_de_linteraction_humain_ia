@@ -73,7 +73,8 @@ const soundOf = (device: DeviceBoxAdapter): { sound?: string, drums?: boolean } 
 // What a note triggers, where openDAW says: a Playfield's pads (the slot index is the MIDI note).
 const content = (device: DeviceBoxAdapter): { content?: Content } =>
     device instanceof PlayfieldDeviceBoxAdapter
-        ? {content: {pads: device.samples.adapters().map(pad => ({note: pad.indexField.getValue(), name: pad.fileLabel}))}}
+        ? {content: {pads: device.samples.adapters().map(pad => ({note: pad.indexField.getValue(), name: pad.fileLabel,
+            volume: numeric(pad.namedParameter.volume.getValue()), mute: pad.namedParameter.mute.getValue() === true}))}}
         : {}
 // By the field's kind, not its value: a value written as a number into a switch would otherwise make every later write
 // a number too (2026-11-25, found while chasing a stuck mute).
@@ -2075,6 +2076,14 @@ export class Adapter implements Terminable {
                     label: `${label} › ${parameter.name}`, parameter
                 }]
             })), [] as Param[])
+            // A kit's pads, by their note (t2.pad42.volume: the closed hat's own level; 2026-12-06, the producer's "lower the
+            // hihats" turned the whole kit down).
+            const pads = unit.inputAdapter.mapOr(input => input instanceof PlayfieldDeviceBoxAdapter
+                ? input.samples.adapters().flatMap(pad => (["volume", "panning", "mute"] as const).map(name => ({
+                    ref: `${ref}.pad${pad.indexField.getValue()}.${name === "panning" ? "pan" : name}`,
+                    label: `${label} › ${pad.fileLabel} › ${pad.namedParameter[name].name}`,
+                    parameter: pad.namedParameter[name] as AutomatableParameterFieldAdapter
+                }))) : [], [] as Param[])
             // Sends by their return bus's name (t2.send.Reverb.gain): a send a plan makes has that ref before it's made.
             const sends = unit.auxSends.adapters().flatMap(send => {
                 const bus = this.#sendBus(send)
@@ -2086,7 +2095,7 @@ export class Adapter implements Terminable {
                     return {ref: `${ref}.send.${bus}.${name}`, label: `${label} › Send to ${bus} › ${parameter.name}`, parameter: parameter as AutomatableParameterFieldAdapter}
                 })
             })
-            return [...mix, ...effects, ...midi, ...instrument, ...sends]
+            return [...mix, ...effects, ...midi, ...instrument, ...pads, ...sends]
         })
         return this.#params
     }

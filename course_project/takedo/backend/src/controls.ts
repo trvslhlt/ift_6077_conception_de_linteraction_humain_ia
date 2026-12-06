@@ -28,7 +28,7 @@ export const trackOfControl = (control: Control): string | null => {
 const MaxOptions = 6
 const Pressed = -1                                  // a button's "was" in #moved: never its value, so a press is always news
 // A parameter a direct control may set: a track's or the master's mix control, or an effect's parameter.
-const ParamRef = /^(t\d+|master)\.(mix\.(volume|pan|mute|solo)|m?fx\d+\.[A-Za-z0-9_./]+)$/      // mfx: a MIDI effect's (a Zeitgeist's groove)
+const ParamRef = /^(t\d+|master)\.(mix\.(volume|pan|mute|solo)|pad\d+\.(volume|pan|mute)|m?fx\d+\.[A-Za-z0-9_./]+)$/      // mfx: a MIDI effect's (a Zeitgeist's groove)
 // A control's value as its widget has it: a switch on one of its two states, a choice on an option, a button at 0.
 const settled = (widget: Control["widget"], value: number, options?: ReadonlyArray<string>): number => {
     const clamped = Number.isFinite(value) ? value : 0
