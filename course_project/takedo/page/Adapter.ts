@@ -40,6 +40,7 @@ import type {Connection} from "./Connection"
 // Value changes are reported (change events, with who made them).
 
 const StallSeconds = 3            // a playhead stuck this long while playing: the engine has stalled
+const RampWriteMs = 40
 const EngineSettleMs = 3000      // an engine start this soon after the adapter is the project opening, not a restart
 const ParkAfterMs = 2000         // a track muted this long has its instrument and effects switched off (#watchParking)
 const GlideBeats = 0.25          // the shortest change of a continuous value: a sixteenth's glide, never a jump
@@ -263,7 +264,16 @@ export class Adapter implements Terminable {
         const devicesOn = (): number => project.boxGraph.boxes().filter(box => box.name.endsWith("DeviceBox")
             && "enabled" in box && (box.enabled as { getValue(): boolean }).getValue()).length
         let ticks = 0
+        // Each second's dropout time, so the report can tell which edits the audio broke up after (2026-12-06, the producer:
+        // "the audio breaks up when a large direction starts"; a heartbeat's 5 s mixed six new parts with their sends and effects).
+        let dropoutAt = stats === undefined ? 0 : stats.underrunDuration
+        const dropouts: Array<{ t: number, ms: number }> = []
         const timer = setInterval(() => {
+            if (stats !== undefined) {
+                const ms = Math.round((stats.underrunDuration - dropoutAt) * 1000)
+                dropoutAt = stats.underrunDuration
+                if (ms > 0 && dropouts.length < 20) {dropouts.push({t: Date.now(), ms})}
+            }
             // Every few seconds, what the page and the engine's output were doing (Meter.ts), for the session log.
             if (++ticks % HeartbeatSeconds === 0) {
                 this.#connection.send({type: "heartbeat", pos: this.#pos(project.engine.position.getValue()), playing: project.engine.isPlaying.getValue(),
@@ -272,7 +282,8 @@ export class Adapter implements Terminable {
                     latencyMs: stats === undefined ? null : Number((stats.averageLatency * 1000).toFixed(1)),
                     blocks: blocks.count, blocksOver: blocks.over, blockMaxMs: Number(blocks.max.toFixed(2)),
                     blockMeanMs: blocks.count === 0 ? 0 : Number((blocks.sum / blocks.count).toFixed(3)),
-                    updates: this.#revision - revisionAt, boxes: project.boxGraph.boxes().length, devicesOn: devicesOn(), ...beat()})
+                    updates: this.#revision - revisionAt, boxes: project.boxGraph.boxes().length, devicesOn: devicesOn(),
+                    ...(dropouts.length > 0 ? {dropouts: dropouts.splice(0)} : {}), ...beat()})
                 Object.assign(blocks, {count: 0, over: 0, max: 0, sum: 0})
                 revisionAt = this.#revision
             }
@@ -1553,13 +1564,19 @@ export class Adapter implements Terminable {
         const now = (): number => performance.now()
         const startMs = now()
         const durationMs = beats * 60000 / engine.bpm.getValue()
+        let wroteAt = -Infinity
         while (durationMs > 0) {
             if (!mine()) {
                 editing.mark()
                 return false
             }
             const progress = Math.min(1, (now() - startMs) / durationMs)
-            write(sweep(parameter, from, to, progress))
+            // A write each RampWriteMs, not each tick (10 ms): every write is an edit the audio thread applies, and a style
+            // change runs ~30 ramps at once (2026-12-06, the producer: "the audio breaks up when a large direction starts").
+            if (progress >= 1 || now() - wroteAt >= RampWriteMs) {
+                write(sweep(parameter, from, to, progress))
+                wroteAt = now()
+            }
             if (progress >= 1 || this.#held.has(key)) {break}
             await this.#clock.tick()
         }

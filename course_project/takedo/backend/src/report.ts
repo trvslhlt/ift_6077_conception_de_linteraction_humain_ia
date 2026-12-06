@@ -293,6 +293,26 @@ if (before === undefined || after === undefined) {
     check(outOfOrder.length === 0, `${outOfOrder.length} pairs of a part's steps landed in the opposite order to their bars` +
         `${outOfOrder.length > 0 ? `: ${outOfOrder.slice(0, 3).map(([first, second]) => `${label(first)} (bar ${first.when.bar}) / ${label(second)} (bar ${second.when.bar})`).join("; ")}` : ""}`)
     check(run.playing === true, `engine ${run.playing ? "still playing" : "stopped"} at the end`)
+    // The output's dropouts, each second's, credited to the edits that landed in the 1.5 s before it (2026-12-06, the
+    // producer: "the audio breaks up when a large direction starts"), by kind: which edits the audio breaks up after.
+    const dropouts = log.filter(entry => entry.type === "heartbeat").flatMap(entry => (entry.dropouts ?? []) as Array<{ t: number, ms: number }>)
+    if (dropouts.length > 0) {
+        const byId = new Map(requests.map(entry => [entry.id, entry]))
+        const kindOf = (plan: Record<string, any>): string => plan.op === "script"
+            ? /a new track playing/.test(plan.description ?? "") ? "a new part" : `script: ${String(plan.description ?? "").replace(/[:(].*$/, "").slice(0, 40)}`
+            : plan.op === "add_effect" ? `add ${plan.device}` : plan.op
+        const credit = new Map<string, number>()
+        let unexplained = 0
+        dropouts.forEach(({t, ms}) => {
+            const landed = applied.filter(entry => entry.t <= t && entry.t > t - 1500).map(entry => byId.get(entry.request)).filter(entry => entry !== undefined)
+            if (landed.length === 0) {unexplained += ms; return}
+            const kinds = landed.map(entry => kindOf(entry!.plan))
+            kinds.forEach(kind => credit.set(kind, (credit.get(kind) ?? 0) + ms / kinds.length))
+        })
+        const total = dropouts.reduce((sum, {ms}) => sum + ms, 0)
+        out.push(`- Dropouts: ${total} ms over ${dropouts.length} seconds; after ${[...credit].sort((a, b) => b[1] - a[1]).slice(0, 8)
+            .map(([kind, ms]) => `${kind} ${Math.round(ms)} ms`).join(", ") || "nothing"}${unexplained > 0 ? `; ${unexplained} ms with nothing landing` : ""}`)
+    }
     // Pulses played against the clock, at the slower of the two tempos (960 a beat): a stall shows as too few.
     const {start, end} = run.clock ?? {start: undefined, end: undefined}
     if (start !== undefined && end !== undefined && end.t > start.t) {
