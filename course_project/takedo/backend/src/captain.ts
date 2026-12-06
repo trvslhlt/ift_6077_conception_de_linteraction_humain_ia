@@ -433,8 +433,8 @@ export class Captain {
                 high: z.string().max(30).default("").describe("dial, switch: its 1 end or on state (\"dusty tape\")"),
                 options: z.array(z.string().max(24)).max(6).optional().describe("choice: 2 to 6 options, in order (\"verse\", \"chorus\", \"break\")"),
                 bind: z.array(z.object({ref: z.string().describe("A parameter's ref: t2.mix.volume, t3.fx1.wet, master.mix.volume"),
-                    from: z.number().describe("Its value at 0 (or off)"), to: z.number().describe("Its value at 1 (or on)")})).max(8).optional()
-                    .describe("direct: the parameters it sets, each from its from to its to across the control (several make a macro)"),
+                    from: z.number().describe("Its value at 0 (or off)"), to: z.number().describe("Its value at 1 (or on)")})).max(16).optional()
+                    .describe("direct: the parameters it sets, each from its from to its to across the control (several make a macro). A macro over one kind of effect (\"all the reverb\") binds every one the playing parts have: the shared return's level and each part's own (a Dattorro Reverb or Reverb on its chain: its wet), each from dry (-60) to a little past where it is now, its value where they are now"),
                 meaning: z.string().describe("What moving or pressing it should change, for yourself later: what changes, between which settings"),
                 value: z.number().min(0).describe("Where it starts: a dial or switch where the direction you just assigned takes the project once it has landed, not how far it has got yet (asked for a lush lofi beat on a lofi dial: near 1); a choice, its option's index; a button, 0; a direct control, where its parameters are now"),
                 before: z.number().min(0).max(1).optional().describe("An intent dial or switch for a direction you just assigned: where the project was before it, on this control (a lofi dial for a beat that wasn't lofi: 0). Its take is kept there, and moving the dial to it brings that project back: so its low end names what the song was (\"original\", \"acid house\"), never a lighter version of the direction (2026-11-26: a \"Lush\" dial, dry to lush, whose 0 was the song before the lofi change: moved to dry, the old drums came back). Leave it out when the project before isn't a point on the dial's line: a sparse-to-busy dial for a new melody (no melody isn't \"sparse\"); its moves then come to you")},
@@ -455,6 +455,35 @@ export class Captain {
                         && emptySong(await current.before)) {
                         return "Not offered: nothing was playing before this direction, so the dial has no other end to move toward. " +
                             "The parts' own controls (the drums' switch, the panels) are the producer's controls for it; don't mention a dial in your reply."
+                    }
+                    // A bound parameter's ends in its own units (2026-12-06, scenario reverb-macro: three reverbs' wet, in dB from
+                    // -96 to 0, bound from 0 to 0.5, so the dial's "dry" end set them fully wet).
+                    if (kind === "direct" && Array.isArray(input.bind)) {
+                        const snapshot = await current.context.snapshot("full")
+                        const params = snapshot === null ? [] : [...snapshot.tracks.flatMap(track => [...track.effects, ...track.midiEffects]), ...snapshot.master.effects]
+                            .flatMap(device => device.params ?? [])
+                        const wrong = (input.bind as Array<{ ref: string, from: number, to: number }>).flatMap(({ref: bound, from, to}) => {
+                            const param = params.find(candidate => candidate.ref === bound)
+                            const outside = (value: number) => value < param!.min - 1e-6 || value > param!.max + 1e-6
+                            return param === undefined || (!outside(Number(from)) && !outside(Number(to))) ? []
+                                : [`${bound} runs ${param.min} to ${param.max} (now ${param.display || param.value}), not ${from} to ${to}`]
+                        })
+                        if (wrong.length > 0) {return `Not offered: ${wrong.join("; ")}. Bind each in its own units (a wet or gain in dB: dry is -60), then offer it again.`}
+                        // All the reverb is the parts' own too (2026-12-06, session c5df7dc9: "a macro control for all of the
+                        // reveb in the project" moved the shared return alone, and nine parts had a reverb of their own; the
+                        // guidance alone left them off): a dial on the return's level, or on two parts' sends into it, takes
+                        // each playing part's own reverb's wet with it, from dry to where it is now.
+                        const binds = input.bind as Array<{ ref: string, from: number, to: number }>
+                        const returns = snapshot?.tracks.filter(track => track.kind === "bus" && /reverb/i.test(track.name)).map(track => track.ref) ?? []
+                        const whole = binds.some(bind => returns.some(bus => bind.ref === `${bus}.mix.volume`))
+                            || binds.filter(bind => /\.send\.Reverb\.gain$/.test(bind.ref)).length >= 2
+                        if (whole && snapshot !== null) {
+                            const own = snapshot.tracks.filter(track => track.kind !== "bus" && !track.mix.mute).flatMap(track => track.effects
+                                .filter(effect => effect.enabled && (effect.key === "DattorroReverb" || effect.key === "Reverb"))
+                                .flatMap(effect => (effect.params ?? []).filter(param => param.ref === `${effect.ref}.wet`)))
+                                .filter(param => param.value > -60 && !binds.some(bind => bind.ref === param.ref))
+                            input.bind = [...binds, ...own.map(param => ({ref: param.ref, from: -60, to: param.value}))].slice(0, 16)
+                        }
                     }
                     let said = current.context.offerControl(owner, {ref, kind, widget, label: String(input.label), low: String(input.low ?? ""),
                         ...(typeof input.group === "string" && input.group.trim() !== "" ? {group: input.group} : {}),

@@ -1,0 +1,8 @@
+{"//": "A macro over all the reverb (2026-12-06, session c5df7dc9: 'can you set up a macro control for all of the reveb in the project' bound only the shared return's level, -24 to 0 dB; the parts' own reverbs, 9 of them, weren't on it, and its low end wasn't dry). The dial binds the return and each part's own reverb, from dry.",
+ "project": "01_good_base.odb", "mode": "compose", "messages": [
+  {"text": "create a jazz song"},
+  {"wait_ms": 30000},
+  {"text": "can you set up a macro control for all of the reveb in the project"},
+  {"wait_ms": 30000},
+  {"control": "", "widget": "dial", "kind": "direct", "last": true, "value": 0},
+  {"wait_ms": 4000}]}
