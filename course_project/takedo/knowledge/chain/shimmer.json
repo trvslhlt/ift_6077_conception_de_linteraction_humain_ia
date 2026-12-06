@@ -1,0 +1,93 @@
+{
+  "key": "chain/shimmer",
+  "kind": "chain",
+  "summary": "Shimmer: a long, bright, moving reverb wash",
+  "tags": [
+    "shimmer",
+    "wash",
+    "ethereal",
+    "dreamy",
+    "ambient",
+    "huge",
+    "endless",
+    "bloom",
+    "cathedral",
+    "post-rock",
+    "shoegaze"
+  ],
+  "devices": [
+    "DattorroReverb"
+  ],
+  "links": [
+    "chain/lush-hall"
+  ],
+  "checked": {
+    "how": "written",
+    "by": "claude (character chains)",
+    "date": "2026-12-06",
+    "opendaw": "652e6ca"
+  },
+  "body": [
+    "A Dattorro on the part itself, near-endless decay, the tail moving (excursion). amount 0 a halo, 3 drowned."
+  ],
+  "apply": {
+    "params": {
+      "track": {
+        "type": "track",
+        "about": "the part to put it on"
+      },
+      "amount": {
+        "type": "amount"
+      }
+    },
+    "steps": [
+      {
+        "op": "add_effect",
+        "input": {
+          "track": "$track",
+          "effect": "DattorroReverb",
+          "settings": [
+            {
+              "param": "decay",
+              "value": {
+                "dial": [
+                  0.8,
+                  0.97
+                ]
+              }
+            },
+            {
+              "param": "damping",
+              "value": 0.2
+            },
+            {
+              "param": "preDelay",
+              "value": 40
+            },
+            {
+              "param": "excursionRate",
+              "value": 0.5
+            },
+            {
+              "param": "excursionDepth",
+              "value": 0.7
+            },
+            {
+              "param": "wet",
+              "value": {
+                "dial": [
+                  -14,
+                  -3
+                ]
+              }
+            },
+            {
+              "param": "dry",
+              "value": 0
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

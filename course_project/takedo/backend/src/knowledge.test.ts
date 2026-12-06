@@ -66,7 +66,7 @@ describe("loading", () => {
         const lines = knowledge.compact(knowledge.index())
         assert.ok(lines.length < knowledge.size / 2, `${lines.length} lines for ${knowledge.size} entries`)
         // Sent once per agent session (cached after): a few thousand tokens is fine, tens of thousands isn't.
-        assert.ok(JSON.stringify(lines).length < 30000, "the compact index has grown past ~8k tokens")
+        assert.ok(JSON.stringify(lines).length < 32000, `the compact index has grown past ~8k tokens: ${JSON.stringify(lines).length}`)
         assert.ok(lines.some(line => line.startsWith("Groove MIDI drums, funk") && line.includes("pattern/gmd-funk-* = ") && line.includes("fill")))
         assert.ok(lines.includes("chain/tape-dust: Worn-tape character: fewer bits, high end rolled off, a dark dotted-8th echo"))
     })

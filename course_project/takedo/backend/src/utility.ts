@@ -59,7 +59,8 @@ type Work = { done: string[], pending: Promise<string>[], late: string[] }
 type Current = { context: WorkerContext, task: Task, work: Work, calls: number, said?: string, direction: Direction,
     anchor: Anchor | null, applied?: string[], appliedBars?: number, job?: string, ownDrumsShown?: boolean,
     refs?: ReadonlySet<string>, made?: string[], choice?: boolean, offered?: boolean,
-    before?: Promise<Snapshot | null>, silenceTold?: boolean, tracks?: string[] }   // before: the project, fully, as the job began   // refs: the tracks when the job started; made: the parts it made, by name   // job: a worker's piece   // applied: what a knowledge entry's steps said they'd do (the fast route's reply)
+    before?: Promise<Snapshot | null>, silenceTold?: boolean, tracks?: string[],
+    bare?: string[], bareTold?: boolean }   // bare: instruments it made with no effect of their own yet, by name   // before: the project, fully, as the job began   // refs: the tracks when the job started; made: the parts it made, by name   // job: a worker's piece   // applied: what a knowledge entry's steps said they'd do (the fast route's reply)
 const anchored = (when: When, anchor: Anchor | null): When =>
     when.at === "bar" && anchor !== null ? {...when, from: {position: anchor.position, played: anchor.played}} : when
 
@@ -162,6 +163,9 @@ const LoopedNotesLine = `- A region's notes play on every pass of its loop: rewr
 const StyleKitLine = `- A style's drum sound (trap, house, techno, boom-bap, 80s) is a new kit, not new notes on the old one, and the producer's own come first (below). Else apply_knowledge a kit entry (sound/kit-trap-808, kit-house-909, kit-boombap-mpc60, kit-boombap-sp12, kit-synthpop-linndrum) with the style's pattern, or make_kit with samples you pick (samples finds them across 70 drum machines); with replaces naming the old drums, which parks them on the bar the kit comes in. The producer's drums come first, before a knowledge kit: sounds with the role drums (or percussion) and the style lists whole kits they kept (✓; make_instrument it, then write_part its drums, which play General MIDI drum notes), and samples with a role and the style lists drum samples they kept (✓; build a kit with make_kit, each pad's tuning going on by itself). A knowledge kit entry only when neither has one for the style; a rejected sample in it is swapped for a kept one.`
 const ProducersSoundsLine = `- The producer's sound library (kept, rejected, tuned and tagged by ear): call sounds with the part's role and the style the music is going for (lofi, trap, ...); it lists sounds for both first, the producer's kept ones (✓) before unheard ones, each with the styles and moods it's for (the producer's, or guessed). Use one for the style, and its tuning (level, octave, tone, character) goes on with it by itself, so don't set those again. Their words (tags, note) are their judgement: one kept but called cheesy, harsh or thin isn't for a lush or tasteful part. A sound "not for" the style only when nothing for it fits the part, and say so in your reply; a rejected one is refused.`
 const NewSoundLine = `- A new part's sound: pick a sampled instrument first: the knowledge base's \"Sampled instruments\" entries name a genre's usual ones (bass, keys, guitar, strings, pads, brass, leads) with their registers; sounds finds the rest of 300 (GeneralUser GS and openDAW's). make_instrument makes the track with its notes. Set a synth (Vaporisateur, Tubular) by hand only for a sound no sample has or when the producer asks for a synth, and then start from a knowledge sound entry. Play a sampled instrument in its register. A part moved to another sound: make_instrument on the new sound with the part's notes, and the old track replaced; never a Soundfont's preset index set by hand (its numbers aren't the sounds' names: 90 was Polysynth, not the Warm Pad).`
+// A sound's character (2026-12-06, the producer: "many of the issues i hear in each template is that the sounds have no
+// character (off the shelf midi sounds)"): a stock preset as it comes is half a sound.
+const CharacterLine = `- A new or swapped sound isn't done as the bare preset: in the same piece give it its character, one or two effects that fit the sound and the style, entering mild (apply_knowledge a chain: a guitar through chain/amp, an organ chain/leslie, keys chain/tape-wobble or chain/saturate, a clav or guitar chain/flanger, strings chain/ensemble, a sampled part chain/sampler-grit, bells and pads chain/shimmer or chain/lush-hall, a pluck chain/autopan). Not when the piece asks for it plain or dry, or for a part a style's template made (its own character comes with it by code).`
 const Bass808Line = `- An 808 bass (trap, drill, modern hip hop) is make_sampler: a long TR-808 kick played as notes (sound/808-bass), roots in the key around the kick, long notes with gaps.`
 const NewTrackLine = `- A new named track with a bar of notes: const {audioUnitBox, trackBox, instrumentBox} = api.createInstrument(lib.adapters.InstrumentFactories.Vaporisateur); instrumentBox.label.setValue("Lead"); const region = api.createNoteRegion({trackBox, position: 0, duration: bar, name: "Lead"}); api.createNoteEvent({owner: region, position: 0, duration: lib.dsp.PPQN.Quarter, pitch: 60, velocity: 0.8});`
 const NoAdapterYetLine = `- A track made in this script has no adapter yet (ref and audioUnits.adapters() don't find it until the edit ends): set its level with audioUnitBox.volume.setValue(dB) and its instrument's settings on instrumentBox's fields (instrumentBox.cutoff.setValue(2200)), with the names namedParameter shows on a track of that instrument. Every field has a range (the box schema's constraints; a parameter's valueMapping); a value outside it can crash the audio engine, so TakeDo brings it back in and the result lists what it corrected.`
@@ -176,6 +180,7 @@ ${StyleKitLine}`,
     notes: `${Restyle}
 ${ProducersSoundsLine}
 ${NewSoundLine}
+${CharacterLine}
 ${EvolveNotesLine}
 ${LoopedNotesLine}
 ${Bass808Line}
@@ -189,6 +194,7 @@ ${NoAdapterYetLine}`,
     sound: `${Restyle}
 ${ProducersSoundsLine}
 ${NewSoundLine}
+${CharacterLine}
 - A piece about a sound's attack or swell (slow, soft, blooming) or with a dial over it: each note's attack, the instrument's own envelope. Soundfont presets, Neon and Tubular have no attack setting; Vaporisateur has (attack, release, in seconds): play the part on a Vaporisateur set as a pad (two soft oscillators, triangle or saw, the second detuned a few cents, cutoff low, sustain high, attack as asked, release long) unless the piece names the sound. Never a fade of the track's volume for it: that dips the whole part to silence on every pass of the loop.
 - An instrument's settings: ref("t2").inputAdapter.unwrap().namedParameter (e.g. Cubed: cutoff, resonance, envMod, decay, accent; Vaporisateur: cutoff, resonance, attack, decay, sustain, release, …); set them with .setValue(v). A drum machine (Playfield) has none: its sounds are samples by pad.
 ${StyleKitLine}
@@ -198,7 +204,8 @@ ${Bass808Line}
 ${NewTrackLine}
 ${NoAdapterYetLine}
 ${ParameterObjectsLine}`,
-    effects: `- An effect enters mild: bring it in dry and raise it with add_effect's then only to a subtle setting (a wet around -18 dB, a mix around 20-30%, a drive or crush that barely breaks up), even for words like "damage" or "destroy", unless the producer asks for a number or for it all the way; the producer takes it further from its control.
+    effects: `- Character effects are chains to apply_knowledge, each with an amount: chain/amp, leslie, flanger, tape-wobble, sampler-grit, saturate, tape-dust, chorus, ensemble, shimmer, lush-hall, autopan, tremolo-8ths, telephone, wide.
+- An effect enters mild: bring it in dry and raise it with add_effect's then only to a subtle setting (a wet around -18 dB, a mix around 20-30%, a drive or crush that barely breaks up), even for words like "damage" or "destroy", unless the producer asks for a number or for it all the way; the producer takes it further from its control.
 ${ParameterObjectsLine}`,
     mix: `- A level at once: ref("t1").namedParameter.volume.setValue(-12) (dB); for a fade over time, use the volume tool instead.
 ${ParameterObjectsLine}`,
@@ -380,6 +387,14 @@ export class Utility implements Member {
                             return reply(`Not sent: ${lost.join("; ")}. A region's loop lengthened stops it repeating: fill those bars (its pattern copied in), unless your_task asks for them silent; then call reply again, saying what's there.`)
                         }
                     }
+                    // An instrument made as the bare preset (2026-12-06, the producer: "the sounds have no character (off the
+                    // shelf midi sounds)"; the guidance alone left a new organ and guitar dry). Once: a piece that wants it
+                    // plain keeps it so.
+                    if (current.bareTold !== true && (current.bare ?? []).length > 0) {
+                        current.bareTold = true
+                        const names = current.bare!.map(name => JSON.stringify(name)).join(" and ")
+                        return reply(`Not sent: ${names} ${current.bare!.length > 1 ? "are" : "is"} the bare preset. Give ${current.bare!.length > 1 ? "each" : "it"} its character, one or two effects that fit the sound and the style, entering mild (apply_knowledge a chain on it by name: chain/amp for a guitar, leslie an organ, tape-wobble or saturate keys, flanger a clav, ensemble strings, sampler-grit a sampled part, shimmer or lush-hall bells and pads, autopan a pluck), unless your_task asks for it plain or dry; then call reply again.`)
+                    }
                     current.said = text
                     return reply("Sent. End your turn now.")
                 }),
@@ -530,6 +545,7 @@ export class Utility implements Member {
                         current.ownDrumsShown = true
                         return own
                     }
+                    if (String(input.key).startsWith("chain/")) {this.#characterGiven(current, (input.args as Record<string, unknown> | undefined)?.track, snapshot)}
                     return this.#replacing(current, String(input.replaces ?? ""), Number(input.at_bar) || 0, snapshot,
                         bar => this.#applyKnowledge(current, String(input.key), (input.args ?? {}) as Record<string, unknown>, bar))
                 })),
@@ -616,6 +632,7 @@ export class Utility implements Member {
                 bar => this.#run(current, made.says, made.code, bar))
             if (refused(result)) {return result}
             current.made?.push(name)
+            if (kind !== "kit") {current.bare?.push(name)}
             // Staged, it has no ref until it lands (2026-12-03, session 10f89262: a worker aimed its new kit's fades at a guessed
             // t5, which by then was another worker's new bass).
             const fitted = moved > 0 ? `\n${moved} note${moved > 1 ? "s" : ""} outside the project's key moved to the nearest note in it.` : ""
@@ -1015,6 +1032,13 @@ export class Utility implements Member {
         return settle ? finished : Promise.race([early, finished])
     }
 
+    // An effect aimed at an instrument the job made (by its name until it lands, then its ref): it isn't bare any more.
+    #characterGiven(current: Current, track: unknown, snapshot: Snapshot): void {
+        if (current.bare === undefined || typeof track !== "string") {return}
+        const name = snapshot.tracks.find(entry => entry.ref === track)?.name ?? track
+        current.bare = current.bare.filter(made => made !== name)
+    }
+
     // A track ref a job didn't see when it started and didn't make: another worker's new part, or one that doesn't exist yet
     // (a part staged in this plan has no ref until it lands; its name stands for it).
     #guessedTrack(current: Current, input: Record<string, unknown>, snapshot: Snapshot): string | null {
@@ -1036,6 +1060,7 @@ export class Utility implements Member {
         const {context, task, work} = current
         const snapshot = await context.snapshot()
         if (snapshot === null) {return "Not done: no project is open."}
+        if (name === "add_effect") {this.#characterGiven(current, input.track, snapshot)}
         const guessed = sending === undefined ? this.#guessedTrack(current, input, snapshot) : null
         if (guessed !== null) {return `Not done: ${guessed}`}
         const step = owner.step(name, input, snapshot)
@@ -1156,7 +1181,7 @@ export class Utility implements Member {
         const session = this.#session = this.#open(context, snapshot, job.task.kind)
         const work: Work = {done: [], pending: [], late: []}
         const current: Current = {context, task: {message: job.message, piece: job.piece}, work, calls: 0,
-            direction: job.direction, anchor: job.anchor, job: job.id, refs: new Set(snapshot.tracks.map(track => track.ref)), made: [],
+            direction: job.direction, anchor: job.anchor, job: job.id, refs: new Set(snapshot.tracks.map(track => track.ref)), made: [], bare: [],
             ...(job.task.choice === true ? {choice: true} : {}), before: context.snapshot("full"), tracks: job.task.tracks}
         this.#current = current
         this.#handSeen = 0

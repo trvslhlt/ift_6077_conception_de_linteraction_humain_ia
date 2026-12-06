@@ -1,0 +1,109 @@
+{
+  "key": "chain/ensemble",
+  "kind": "chain",
+  "summary": "String ensemble: a wide, slow triple chorus",
+  "tags": [
+    "ensemble",
+    "strings",
+    "string machine",
+    "solina",
+    "lush",
+    "wide",
+    "thick",
+    "section",
+    "disco",
+    "pad"
+  ],
+  "devices": [
+    "Delay"
+  ],
+  "links": [
+    "chain/chorus",
+    "chain/wide"
+  ],
+  "checked": {
+    "how": "written",
+    "by": "claude (character chains)",
+    "date": "2026-12-06",
+    "opendaw": "652e6ca"
+  },
+  "body": [
+    "Longer and slower than chain/chorus, wide (cross). amount 0 a light spread, 3 a big section."
+  ],
+  "apply": {
+    "params": {
+      "track": {
+        "type": "track",
+        "about": "the part to put it on"
+      },
+      "amount": {
+        "type": "amount"
+      }
+    },
+    "steps": [
+      {
+        "op": "add_effect",
+        "input": {
+          "track": "$track",
+          "effect": "Delay",
+          "settings": [
+            {
+              "param": "delayMusical",
+              "value": 0
+            },
+            {
+              "param": "preSyncTimeLeft",
+              "value": 0
+            },
+            {
+              "param": "preSyncTimeRight",
+              "value": 0
+            },
+            {
+              "param": "delayMillis",
+              "value": 18
+            },
+            {
+              "param": "lfoSpeed",
+              "value": 0.3
+            },
+            {
+              "param": "lfoDepth",
+              "value": {
+                "dial": [
+                  2,
+                  6
+                ]
+              }
+            },
+            {
+              "param": "feedback",
+              "value": 0.1
+            },
+            {
+              "param": "cross",
+              "value": 0.7
+            },
+            {
+              "param": "filter",
+              "value": 0
+            },
+            {
+              "param": "wet",
+              "value": {
+                "dial": [
+                  -10,
+                  -3
+                ]
+              }
+            },
+            {
+              "param": "dry",
+              "value": 0
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

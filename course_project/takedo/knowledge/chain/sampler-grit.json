@@ -1,0 +1,76 @@
+{
+  "key": "chain/sampler-grit",
+  "kind": "chain",
+  "summary": "Sampler grit: an old 12-bit sampler's crunch",
+  "tags": [
+    "sampler",
+    "12-bit",
+    "sp-1200",
+    "mpc",
+    "bitcrush",
+    "grit",
+    "dusty",
+    "sampled",
+    "boom bap",
+    "crunchy"
+  ],
+  "devices": [
+    "Crusher"
+  ],
+  "links": [
+    "chain/tape-dust"
+  ],
+  "checked": {
+    "how": "written",
+    "by": "claude (character chains)",
+    "date": "2026-12-06",
+    "opendaw": "652e6ca"
+  },
+  "body": [
+    "Crusher's bits down, its rate untouched (crush 0), blended. amount 0 a 12-bit shade, 3 an 8-bit crunch."
+  ],
+  "apply": {
+    "params": {
+      "track": {
+        "type": "track",
+        "about": "the part to put it on"
+      },
+      "amount": {
+        "type": "amount"
+      }
+    },
+    "steps": [
+      {
+        "op": "add_effect",
+        "input": {
+          "track": "$track",
+          "effect": "Crusher",
+          "settings": [
+            {
+              "param": "bits",
+              "value": {
+                "dial": [
+                  12,
+                  8
+                ]
+              }
+            },
+            {
+              "param": "crush",
+              "value": 0
+            },
+            {
+              "param": "mix",
+              "value": {
+                "dial": [
+                  0.2,
+                  0.6
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

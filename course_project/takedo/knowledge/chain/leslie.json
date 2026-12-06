@@ -1,0 +1,114 @@
+{
+  "key": "chain/leslie",
+  "kind": "chain",
+  "summary": "Rotary speaker (Leslie) on an organ, keys or guitar",
+  "tags": [
+    "leslie",
+    "rotary",
+    "rotating speaker",
+    "organ",
+    "b3",
+    "hammond",
+    "doppler",
+    "vibrato",
+    "swirl",
+    "gospel",
+    "soul"
+  ],
+  "devices": [
+    "Delay"
+  ],
+  "links": [
+    "chain/chorus"
+  ],
+  "checked": {
+    "how": "written",
+    "by": "claude (character chains)",
+    "date": "2026-12-06",
+    "opendaw": "652e6ca"
+  },
+  "body": [
+    "Built from the Delay's LFO (openDAW has no rotary): a short delay swept fast, cross for the spin. amount 0 slow, 3 fast."
+  ],
+  "apply": {
+    "params": {
+      "track": {
+        "type": "track",
+        "about": "the part to put it on"
+      },
+      "amount": {
+        "type": "amount"
+      }
+    },
+    "steps": [
+      {
+        "op": "add_effect",
+        "input": {
+          "track": "$track",
+          "effect": "Delay",
+          "settings": [
+            {
+              "param": "delayMusical",
+              "value": 0
+            },
+            {
+              "param": "preSyncTimeLeft",
+              "value": 0
+            },
+            {
+              "param": "preSyncTimeRight",
+              "value": 0
+            },
+            {
+              "param": "delayMillis",
+              "value": 4
+            },
+            {
+              "param": "lfoSpeed",
+              "value": {
+                "dial": [
+                  1.5,
+                  5
+                ]
+              }
+            },
+            {
+              "param": "lfoDepth",
+              "value": {
+                "dial": [
+                  0.6,
+                  1.5
+                ]
+              }
+            },
+            {
+              "param": "feedback",
+              "value": 0
+            },
+            {
+              "param": "cross",
+              "value": 0.5
+            },
+            {
+              "param": "filter",
+              "value": 0
+            },
+            {
+              "param": "wet",
+              "value": {
+                "dial": [
+                  -8,
+                  -3
+                ]
+              }
+            },
+            {
+              "param": "dry",
+              "value": 0
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "key": "chain/amp",
+  "kind": "chain",
+  "summary": "Guitar amp and cabinet: drive, then a speaker's band",
+  "tags": [
+    "amp",
+    "guitar",
+    "crunch",
+    "overdrive",
+    "cabinet",
+    "cab",
+    "driven",
+    "rock",
+    "indie",
+    "gritty",
+    "edge of breakup"
+  ],
+  "devices": [
+    "Waveshaper",
+    "Revamp"
+  ],
+  "links": [
+    "chain/saturate"
+  ],
+  "checked": {
+    "how": "written",
+    "by": "claude (character chains)",
+    "date": "2026-12-06",
+    "opendaw": "652e6ca"
+  },
+  "body": [
+    "A sampled guitar (or keys, a bass) sounds like a guitar through an amp, not a DI box. amount 0 an edge, 3 crunch. NeuralAmp needs a model file; this needs none."
+  ],
+  "apply": {
+    "params": {
+      "track": {
+        "type": "track",
+        "about": "the part to put it on"
+      },
+      "amount": {
+        "type": "amount"
+      }
+    },
+    "steps": [
+      {
+        "op": "add_effect",
+        "input": {
+          "track": "$track",
+          "effect": "Waveshaper",
+          "settings": [
+            {
+              "param": "inputGain",
+              "value": {
+                "dial": [
+                  6,
+                  18
+                ]
+              }
+            },
+            {
+              "param": "outputGain",
+              "value": {
+                "dial": [
+                  -4,
+                  -10
+                ]
+              }
+            },
+            {
+              "param": "mix",
+              "value": {
+                "dial": [
+                  0.35,
+                  0.8
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "op": "add_effect",
+        "input": {
+          "track": "$track",
+          "effect": "Revamp",
+          "settings": [
+            {
+              "param": "lowPass/enabled",
+              "value": 1
+            },
+            {
+              "param": "lowPass/frequency",
+              "value": 6000
+            },
+            {
+              "param": "midBell/enabled",
+              "value": 1
+            },
+            {
+              "param": "midBell/frequency",
+              "value": 1200
+            },
+            {
+              "param": "midBell/gain",
+              "value": {
+                "dial": [
+                  2,
+                  5
+                ]
+              }
+            },
+            {
+              "param": "midBell/q",
+              "value": 0.8
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

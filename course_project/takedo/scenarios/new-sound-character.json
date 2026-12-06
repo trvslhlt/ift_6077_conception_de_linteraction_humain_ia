@@ -1,0 +1,6 @@
+{"//": "A sound's character (2026-12-06, the producer: 'many of the issues i hear in each template is that the sounds have no character (off the shelf midi sounds)'). A new part asked for outside a style comes with an effect or two that fit it (an organ a rotary, a guitar an amp), not the bare preset.",
+ "project": "01_good_base.odb", "messages": [
+  {"text": "add an organ playing the chords"},
+  {"wait_ms": 45000},
+  {"text": "add a guitar doubling the bass line an octave up"},
+  {"wait_ms": 45000}]}

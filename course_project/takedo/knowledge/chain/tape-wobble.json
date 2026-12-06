@@ -1,0 +1,109 @@
+{
+  "key": "chain/tape-wobble",
+  "kind": "chain",
+  "summary": "Tape wobble: a slow, slight pitch waver",
+  "tags": [
+    "tape",
+    "wobble",
+    "wow",
+    "flutter",
+    "warble",
+    "cassette",
+    "vinyl",
+    "worn",
+    "seasick",
+    "detuned"
+  ],
+  "devices": [
+    "Delay"
+  ],
+  "links": [
+    "chain/tape-dust",
+    "chain/chorus"
+  ],
+  "checked": {
+    "how": "written",
+    "by": "claude (character chains)",
+    "date": "2026-12-06",
+    "opendaw": "652e6ca"
+  },
+  "body": [
+    "A short delay swept slowly, mostly wet, no feedback. amount 0 a hint, 3 seasick."
+  ],
+  "apply": {
+    "params": {
+      "track": {
+        "type": "track",
+        "about": "the part to put it on"
+      },
+      "amount": {
+        "type": "amount"
+      }
+    },
+    "steps": [
+      {
+        "op": "add_effect",
+        "input": {
+          "track": "$track",
+          "effect": "Delay",
+          "settings": [
+            {
+              "param": "delayMusical",
+              "value": 0
+            },
+            {
+              "param": "preSyncTimeLeft",
+              "value": 0
+            },
+            {
+              "param": "preSyncTimeRight",
+              "value": 0
+            },
+            {
+              "param": "delayMillis",
+              "value": 6
+            },
+            {
+              "param": "lfoSpeed",
+              "value": 0.45
+            },
+            {
+              "param": "lfoDepth",
+              "value": {
+                "dial": [
+                  1,
+                  4
+                ]
+              }
+            },
+            {
+              "param": "feedback",
+              "value": 0
+            },
+            {
+              "param": "cross",
+              "value": 0
+            },
+            {
+              "param": "filter",
+              "value": 0
+            },
+            {
+              "param": "wet",
+              "value": {
+                "dial": [
+                  -12,
+                  -3
+                ]
+              }
+            },
+            {
+              "param": "dry",
+              "value": 0
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
