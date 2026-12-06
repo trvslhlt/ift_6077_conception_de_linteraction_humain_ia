@@ -990,7 +990,14 @@ export class Utility implements Member {
         const {context} = current
         const snapshot = await context.snapshot()
         if (snapshot === null) {return "Not applied: no project is open."}
-        let planned = this.#knowledge!.expand(key, args, snapshot)
+        // A chain on a part this job made, by its name until it lands (2026-12-06, session c5df7dc9: a new shoegaze guitar's
+        // chorus took a second job each time, "the track has no ref until it lands"): planned against a stand-in for it.
+        const madeTrack = typeof args.track === "string" && (current.made ?? []).includes(args.track)
+            && !snapshot.tracks.some(track => track.ref === args.track)
+        const planFor: Snapshot = !madeTrack ? snapshot : {...snapshot, tracks: [...snapshot.tracks, {ref: String(args.track), name: String(args.track),
+            kind: "notes", instrument: "", device: null, midiEffects: [], effects: [], mix: {volume: 0, pan: 0, mute: false, solo: false},
+            bars: null, lanes: [], regions: []}]}
+        let planned = this.#knowledge!.expand(key, args, planFor)
         // A chord pattern without a key: the project's, estimated from its notes (analysis.ts), and said so.
         let estimated = ""
         if (typeof planned === "string" && /needs key|needs the project's key|chord pattern needs/.test(planned) && args.key === undefined) {

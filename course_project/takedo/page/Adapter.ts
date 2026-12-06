@@ -688,13 +688,15 @@ export class Adapter implements Terminable {
     }
 
     async #addEffect(request: Apply, plan: AddEffectPlan): Promise<void> {
-        const unit = this.#units().find(unit => this.#trackRef(unit) === this.#named(plan.track))
-        if (unit === undefined) {return this.#status(request, {state: "failed", reason: "unknown_ref", detail: plan.track})}
         const factory = effectFactory(plan.factory)
         if (factory === null) {
             return this.#status(request, {state: "failed", reason: "invalid_args", detail: `no audio effect ${plan.factory}`})
         }
-        if (!(await this.#land(request))) {return}
+        const found = await this.#unitFor(request, plan.track)
+        if (found === "stop") {return}
+        const {unit, landed} = found
+        if (unit === undefined) {return this.#status(request, {state: "failed", reason: "unknown_ref", detail: plan.track})}
+        if (!landed && !(await this.#land(request))) {return}
         const {api, boxAdapters, parameterFieldAdapters} = this.#project
         let limited: string | null = null
         let fadeIn: { parameter: AutomatableParameterFieldAdapter, to: number } | null = null
@@ -758,30 +760,34 @@ export class Adapter implements Terminable {
 
     // A track's send to a return bus (SendPlan): the bus made with its effect if it isn't there, the send made at silence
     // if the track has none to it. The level is ramped afterwards by its ref, so it glides in (no jumps).
-    async #send(request: Apply, plan: SendPlan): Promise<void> {
-        const find = () => this.#units().find(unit => this.#trackRef(unit) === this.#named(plan.track))
+    // A track by its ref, or one the same plan makes on this bar by its name (a replacement taking over the old part's
+    // sends, a new part's character effects, 2026-12-06): landed with it, then waited for until two bars on (stopped, in
+    // compose: a few hundred ticks while the edit making it runs), like a ramp's (#madeBy). "stop": it couldn't land.
+    async #unitFor(request: Apply, track: string): Promise<{ unit: AudioUnitBoxAdapter | undefined, landed: boolean } | "stop"> {
+        const find = () => this.#units().find(unit => this.#trackRef(unit) === this.#named(track))
         let unit = find()
+        if (unit !== undefined || /^(t\d+|master)$/.test(track)) {return {unit, landed: false}}
+        if (!(await this.#land(request))) {return "stop"}
+        const {engine} = this.#project
+        let last = engine.position.getValue(), played = 0
+        for (let tries = 0; unit === undefined && (engine.isPlaying.getValue() ? played < 2 * this.#bar() : tries < 300)
+            && !this.#cancelled.has(request.id); tries++) {
+            await this.#clock.tick()
+            unit = find()
+            const position = engine.position.getValue()
+            played += this.#advance(last, position)
+            last = position
+        }
+        return {unit, landed: true}
+    }
+
+    async #send(request: Apply, plan: SendPlan): Promise<void> {
         if (!/^[A-Za-z][\w -]*$/.test(plan.bus)) {return this.#status(request, {state: "failed", reason: "invalid_args", detail: `bus name ${plan.bus}`})}
         const factory = effectFactory(plan.effect.factory)
         if (factory === null) {return this.#status(request, {state: "failed", reason: "invalid_args", detail: `no audio effect ${plan.effect.factory}`})}
-        // A part the same plan makes on this bar, by its name (a replacement taking over the old part's sends, 2026-12-06):
-        // landed with it, then waited for until two bars on, like a ramp's (#madeBy).
-        let landed = false
-        if (unit === undefined && !/^(t\d+|master)$/.test(plan.track)) {
-            if (!(await this.#land(request))) {return}
-            landed = true
-            const {engine} = this.#project
-            let last = engine.position.getValue(), played = 0
-            // Two bars of playing, or (stopped, in compose) a few hundred ticks while the edit making it runs.
-            for (let tries = 0; unit === undefined && (engine.isPlaying.getValue() ? played < 2 * this.#bar() : tries < 300)
-                && !this.#cancelled.has(request.id); tries++) {
-                await this.#clock.tick()
-                unit = find()
-                const position = engine.position.getValue()
-                played += this.#advance(last, position)
-                last = position
-            }
-        }
+        const found = await this.#unitFor(request, plan.track)
+        if (found === "stop") {return}
+        const {unit, landed} = found
         if (unit === undefined || unit.isOutput || unit.type === AudioUnitType.Aux) {
             return this.#status(request, {state: "failed", reason: "unknown_ref", detail: `${plan.track} is not a track that can send`})
         }
