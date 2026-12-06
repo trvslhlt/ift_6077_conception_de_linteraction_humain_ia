@@ -1,0 +1,12 @@
+{
+  "//": "✗ on a dial with no take of the project before its direction (2026-12-06, session b31ee64f, techno: 'what can we do to make the percussion more interesting', a Percussion dial sparse to busy; moved to sparse, then busy, then ✗: it glided to its sparse take, changed nothing, and the composer said 'Taking Percussion back to how it was before'; the busy pattern stayed). The ✗ goes to the Team Lead when there's no such take, and the drums end as they were before the direction.",
+  "project": "01_good_base.odb",
+  "mode": "compose",
+  "messages": [
+    {"text": "what can we do to make the percussion more interesting but stay in the same style?"},
+    {"wait_ms": 45000},
+    {"control": "", "widget": "dial", "kind": "intent", "last": true, "value": 0}, {"wait_ms": 40000},
+    {"control": "", "widget": "dial", "kind": "intent", "last": true, "value": 1}, {"wait_ms": 40000},
+    {"done": "", "widget": "dial", "kind": "intent"}, {"wait_ms": 45000}
+  ]
+}

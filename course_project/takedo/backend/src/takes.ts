@@ -67,6 +67,9 @@ export class Takes {
 // track at once, where a move between rebuilt it gradually). Notes move a stage a bar (morphNotes), the tempo a step a
 // bar, values ramp across the span; parts leaving fade out and are muted at its end, parts coming back are unmuted at
 // silence first and fade in; effects come back on at its start and go off at its end.
+// The label of a dial's take of the project before its direction (its ✗ glides back to it).
+export const BeforeTake = "the project before this direction"
+
 export const RecallBars = 4
 const Silence = -60
 

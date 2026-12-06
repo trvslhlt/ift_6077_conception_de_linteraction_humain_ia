@@ -6,7 +6,7 @@ import {
 import type {Catalog} from "./catalog.ts"
 import type {Gateway, ModelLog} from "./gateway.ts"
 import {createTeam, notDone, performStep} from "./members.ts"
-import {type Recall, RecallBars, recallOf, type Scope, scopeOf, Takes} from "./takes.ts"
+import {BeforeTake, type Recall, RecallBars, recallOf, type Scope, scopeOf, Takes} from "./takes.ts"
 import {blendOf} from "./blend.ts"
 import {type Activity, Ledger, touchedBy} from "./ledger.ts"
 import type {LogType, SessionLog} from "./sessionLog.ts"
@@ -721,7 +721,7 @@ export class Coordinator {
             low: "as it was", high: `more ${word.toLowerCase()}`.slice(0, 30), meaning: `How ${word.toLowerCase()} the ${track.name} plays: ${Tweaks[judged.tweak as keyof typeof Tweaks]}`, value})
         if (!said.startsWith(Offered)) {return this.#log.write("tweak_dial", {ref, said})}
         this.ledger.dial(ref, direction)
-        await this.keepTake(ref, 0, "the project before this direction", Promise.resolve(before))
+        await this.keepTake(ref, 0, BeforeTake, Promise.resolve(before))
         this.say(agent, `There's a ${word.toLowerCase()} dial for the ${track.name} on my card.`)
     }
 

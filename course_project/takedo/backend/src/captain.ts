@@ -11,6 +11,7 @@ import {asChatLine, isSilent, replyProblem} from "./utility.ts"
 import {modeBrief} from "./knowledge.ts"
 import {genresIn} from "./soundStyles.ts"
 import {ruleLine} from "./restyle.ts"
+import {BeforeTake} from "./takes.ts"
 import {exampleText, loadExamples} from "./styleExamples.ts"
 import {MaxControls, MaxTotalControls, memberActor, type MemberName, MemberNames, Members} from "./team.ts"
 
@@ -471,7 +472,7 @@ export class Captain {
                     // without it at "busy", guessed from its value: turned toward busy, the lead faded out).
                     if (input.before === undefined || !Number.isFinite(Number(input.before))) {return said}
                     const before = Math.min(1, Math.max(0, Number(input.before)))
-                    const id = await current.context.keepTake(ref, before, "the project before this direction", current.before)
+                    const id = await current.context.keepTake(ref, before, BeforeTake, current.before)
                     return id === null ? said : `${said} Kept the project before this direction as take ${id}.`
                 })),
             tool("set_transition", "How a part in only one of a dial's two versions comes and goes as the dial moves between them: handover (one plays until the middle, the other from there, the groove moving across; the default for drums and bass) or crossfade (both play in between, one fading as the other rises; the default for the rest). Use it when the producer asks for a part to blend or switch differently.", {

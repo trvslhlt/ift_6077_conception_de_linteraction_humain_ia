@@ -3,7 +3,7 @@ import type {Coordinator} from "./coordinator.ts"
 import type {Captain} from "./captain.ts"
 import type {SessionLog} from "./sessionLog.ts"
 import {performStep} from "./members.ts"
-import {recallOf, type Takes} from "./takes.ts"
+import {BeforeTake, recallOf, type Takes} from "./takes.ts"
 import {MaxGroup, slots} from "./panels.ts"
 import {MaxControls, MaxTotalControls, Members, memberOf} from "./team.ts"
 
@@ -196,8 +196,12 @@ export class ControlDeck {
             await step({op: "remove_effect", ref: effect}, `${name} out`)
             return
         }
+        // Only when its low end is the project before its direction: a dial with no take of that has only its directions'
+        // landed work, and its lowest isn't "before" (2026-12-06, b31ee64f: ✗ on a Percussion dial, sparse to busy, glided
+        // to its sparse take, changed nothing, and said it had put things back; the busy pattern stayed).
         const ends = this.#host.takes().ends(control.ref)
-        if (panel.length === 1 && (control.widget === "dial" || control.widget === "switch") && control.kind === "intent" && ends !== null) {
+        if (panel.length === 1 && (control.widget === "dial" || control.widget === "switch") && control.kind === "intent" && ends !== null
+            && ends.lo.label === BeforeTake) {
             this.#c.say(control.owner, `Taking ${name} back to how it was before.`)
             await this.#host.blend(control.ref, ends.lo.value)
             drop()
@@ -215,14 +219,16 @@ export class ControlDeck {
             })))
             return
         }
-        // The Team Lead's to undo: a choice, a button, a dial whose work is still landing.
+        // The Team Lead's to undo: a choice, a button, a dial whose work is still landing, one with no take of before.
+        const before = this.#host.takes().lines().some(line => line.includes(`${control.ref} at`) && line.includes(BeforeTake))
         drop()
         const captain = this.#host.captain
         this.#c.card({agent: control.owner, name: memberOf(control.owner) === null ? captain.name : Members[memberOf(control.owner)!].name, doing: `heard: ✗ on ${name}`})
         captain.later(this.#c, async () => {
             const snapshot = await this.#c.snapshot()
             return snapshot === null ? null : {turn: {kind: "control_moved", controls: [control.ref], voice: control.owner,
-                text: `The producer pressed ✗ on your control "${control.label}" (${control.ref}, on ${control.owner.replace("agent:", "")}'s card): undo what it did, back to how the project was before its direction, and the control is gone. It meant: ${control.meaning}`}, snapshot}
+                text: `The producer pressed ✗ on your control "${control.label}" (${control.ref}, on ${control.owner.replace("agent:", "")}'s card): undo what it did, back to how the project was before its direction, and the control is gone. ${before
+                    ? "" : "There's no take of the project before its direction to recall: assign the piece that undoes it (a part it added taken out, a part it changed written as it was). "}It meant: ${control.meaning}`}, snapshot}
         }).catch(error => this.#c.say("agent:team_lead", `Something went wrong: ${String(error)}`))
     }
 
