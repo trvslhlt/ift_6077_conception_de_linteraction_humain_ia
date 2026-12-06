@@ -296,7 +296,9 @@ if (before === undefined || after === undefined) {
     // Pulses played against the clock, at the slower of the two tempos (960 a beat): a stall shows as too few.
     const {start, end} = run.clock ?? {start: undefined, end: undefined}
     if (start !== undefined && end !== undefined && end.t > start.t) {
-        const expected = (end.t - start.t) / 60000 * Math.min(before.timeline.bpm, after.timeline.bpm) * 960
+        // The slowest the run went: a tempo glided down and back (a style taken back) played slower between its ends.
+        const tempos = log.filter(entry => entry.type === "activity").map(entry => Number(entry.touched?.tempo?.to)).filter(bpm => Number.isFinite(bpm) && bpm > 0)
+        const expected = (end.t - start.t) / 60000 * Math.min(before.timeline.bpm, after.timeline.bpm, ...tempos) * 960
         const share = (end.played - start.played) / expected
         check(share >= 0.8, `playhead moved ${Math.round(share * 100)}% as far as the clock says it should (under 80%: the playhead fell behind, from a tempo near 0 or a stalled engine; the run's samples show which, and edits timed by bars bunch up)`)
     }

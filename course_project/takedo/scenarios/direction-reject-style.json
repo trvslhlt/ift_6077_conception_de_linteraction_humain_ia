@@ -1,0 +1,11 @@
+{"//": "✗ on a style change (2026-12-06, the producer's example of a direction: \"make this a dub song\"). In a loop-off Perform jam: the dub template lands, then ✗ on its card brings the song back as it was (its parts back in, dub's parked, the tempo and master back), with no silence on the way.",
+ "project": "01_good_base.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "make this a dub song"},
+  {"wait_ms": 40000},
+  {"card": "", "keep": false},
+  {"wait_ms": 20000},
+  {"screenshot": "rejected", "whole": true}
+ ]
+}
