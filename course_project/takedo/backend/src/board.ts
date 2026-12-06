@@ -40,7 +40,8 @@ export const PieceKinds = {
 } as const
 export type PieceKind = keyof typeof PieceKinds
 // member: who it lands with (team.ts), its worker running as that member.
-export type Piece = { kind: PieceKind, tracks: string[], goal: string, from_bar: number, to_bar: number, steps: number, keep: string, member?: MemberName }
+export type Piece = { kind: PieceKind, tracks: string[], goal: string, from_bar: number, to_bar: number, steps: number, keep: string, member?: MemberName
+    choice?: boolean }   // the producer left a choice: its member picks, and offers its best candidates (offer_choice)
 // The piece in one line, for the board, the cards and the captain's jobs_running.
 export const pieceLine = ({kind, tracks, goal, from_bar, to_bar, steps, member}: Piece): string =>
     `${member !== undefined ? `${member}, ` : ""}${kind}${tracks.length > 0 ? ` on ${tracks.join(", ")}` : ""}: ${goal} (${from_bar <= 0 && to_bar <= 0 ? "now"

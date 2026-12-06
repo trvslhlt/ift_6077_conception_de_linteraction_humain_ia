@@ -1,8 +1,14 @@
 {
-  "//": "A choice left to the team (2026-12-05, session 726bad37, ambient: 'choose a key and scale with a more ambivalent feeling' moved the song to D Dorian, and 'i think we will need an instrument with a slower attack' got one sound, with no way to hear the alternatives; the producer: 'when i ask for a choice to be made, a control with a few of the agent's top choices should be presented'). Each gets a choice of three or four candidates, the pick first; picking another redoes the piece with it. Then the sound's choice is moved to its second option: the chords' sound is swapped.",
+  "//": "A choice left to the team (2026-12-05, session 726bad37, ambient: 'choose a key and scale with a more ambivalent feeling' moved the song to D Dorian, and 'i think we will need an instrument with a slower attack' got one sound, with no way to hear the alternatives; the producer: 'when i ask for a choice to be made, a control with a few of the agent's top choices should be presented'). The song gets piano chords first (the session's had chords). Each gets a choice of three or four candidates, the pick first; picking another redoes the piece with it. Then the sound's choice is moved to its second option: the chords' sound is swapped. The member whose work it is offers the candidates it found (2026-12-05, the producer agreed: the Team Lead had named sounds it never looked up).",
   "project": "01_good_base.odb",
   "mode": "compose",
   "messages": [
+    {
+      "text": "add soft held chords on a piano"
+    },
+    {
+      "wait_ms": 60000
+    },
     {
       "text": "choose a key and scale with a more ambivalent feeling"
     },

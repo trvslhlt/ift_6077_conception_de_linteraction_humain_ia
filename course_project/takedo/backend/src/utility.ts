@@ -57,7 +57,7 @@ type Work = { done: string[], pending: Promise<string>[], late: string[] }
 // on the board, which holds its timed edits until the turn ends.
 type Current = { context: WorkerContext, task: Task, work: Work, calls: number, said?: string, direction: Direction,
     anchor: Anchor | null, applied?: string[], appliedBars?: number, job?: string, ownDrumsShown?: boolean,
-    refs?: ReadonlySet<string>, made?: string[] }   // refs: the tracks when the job started; made: the parts it made, by name   // job: a worker's piece   // applied: what a knowledge entry's steps said they'd do (the fast route's reply)
+    refs?: ReadonlySet<string>, made?: string[], choice?: boolean, offered?: boolean }   // refs: the tracks when the job started; made: the parts it made, by name   // job: a worker's piece   // applied: what a knowledge entry's steps said they'd do (the fast route's reply)
 const anchored = (when: When, anchor: Anchor | null): When =>
     when.at === "bar" && anchor !== null ? {...when, from: {position: anchor.position, played: anchor.played}} : when
 
@@ -120,6 +120,7 @@ Tools:
 - run: change the project with a short script, for what no fixed operation does. It runs inside one edit: one undo step for the producer, rolled back entirely if it throws. It lands on the bar you choose (0: as soon as possible).
 ${KnowledgeSlot}- recall: read a notebook entry. remember: keep what a later piece will need (a part you wrote as notes, a sound's settings).
 - Read, Grep, Glob: openDAW's own source, the version that's running; your working directory is its root (packages/…). Read it for what the notes below don't say: a device's fields and their ranges (box schemas in packages/studio/forge-boxes/src/schema/devices/), step tables (adapters in packages/studio/adapters/src/devices/), how an API call works, the user manual (packages/app/manual/public/).
+- offer_choice: when your_task has choice, or your piece leaves you a choice the producer didn't make (a sound, a key, a kit): make your pick, then offer your three or four best real candidates (sounds you found with sounds, given by their ids; keys that fit the song), yours first, and say so in your reply. Every option meets what the producer asked, only differently (asked for a slow attack: every sound swells in; a darker key: every key is darker), never its opposite.
 - reply: your report to the Team Lead: one or two plain sentences on what you changed or staged and anything you couldn't do (and why). No lists or markdown.
 
 Timing:
@@ -158,7 +159,7 @@ const EvolveNotesLine = `- evolve_notes: a part's notes changing over several ba
 const LoopedNotesLine = `- A region's notes play on every pass of its loop: rewriting them changes every repeat from when it lands.`
 const StyleKitLine = `- A style's drum sound (trap, house, techno, boom-bap, 80s) is a new kit, not new notes on the old one, and the producer's own come first (below). Else apply_knowledge a kit entry (sound/kit-trap-808, kit-house-909, kit-boombap-mpc60, kit-boombap-sp12, kit-synthpop-linndrum) with the style's pattern, or make_kit with samples you pick (samples finds them across 70 drum machines); with replaces naming the old drums, which parks them on the bar the kit comes in. The producer's drums come first, before a knowledge kit: sounds with the role drums (or percussion) and the style lists whole kits they kept (✓; make_instrument it, then write_part its drums, which play General MIDI drum notes), and samples with a role and the style lists drum samples they kept (✓; build a kit with make_kit, each pad's tuning going on by itself). A knowledge kit entry only when neither has one for the style; a rejected sample in it is swapped for a kept one.`
 const ProducersSoundsLine = `- The producer's sound library (kept, rejected, tuned and tagged by ear): call sounds with the part's role and the style the music is going for (lofi, trap, ...); it lists sounds for both first, the producer's kept ones (✓) before unheard ones, each with the styles and moods it's for (the producer's, or guessed). Use one for the style, and its tuning (level, octave, tone, character) goes on with it by itself, so don't set those again. Their words (tags, note) are their judgement: one kept but called cheesy, harsh or thin isn't for a lush or tasteful part. A sound "not for" the style only when nothing for it fits the part, and say so in your reply; a rejected one is refused.`
-const NewSoundLine = `- A new part's sound: pick a sampled instrument first: the knowledge base's \"Sampled instruments\" entries name a genre's usual ones (bass, keys, guitar, strings, pads, brass, leads) with their registers; sounds finds the rest of 300 (GeneralUser GS and openDAW's). make_instrument makes the track with its notes. Set a synth (Vaporisateur, Tubular) by hand only for a sound no sample has or when the producer asks for a synth, and then start from a knowledge sound entry. Play a sampled instrument in its register.`
+const NewSoundLine = `- A new part's sound: pick a sampled instrument first: the knowledge base's \"Sampled instruments\" entries name a genre's usual ones (bass, keys, guitar, strings, pads, brass, leads) with their registers; sounds finds the rest of 300 (GeneralUser GS and openDAW's). make_instrument makes the track with its notes. Set a synth (Vaporisateur, Tubular) by hand only for a sound no sample has or when the producer asks for a synth, and then start from a knowledge sound entry. Play a sampled instrument in its register. A part moved to another sound: make_instrument on the new sound with the part's notes, and the old track replaced; never a Soundfont's preset index set by hand (its numbers aren't the sounds' names: 90 was Polysynth, not the Warm Pad).`
 const Bass808Line = `- An 808 bass (trap, drill, modern hip hop) is make_sampler: a long TR-808 kick played as notes (sound/808-bass), roots in the key around the kick, long notes with gaps.`
 const NewTrackLine = `- A new named track with a bar of notes: const {audioUnitBox, trackBox, instrumentBox} = api.createInstrument(lib.adapters.InstrumentFactories.Vaporisateur); instrumentBox.label.setValue("Lead"); const region = api.createNoteRegion({trackBox, position: 0, duration: bar, name: "Lead"}); api.createNoteEvent({owner: region, position: 0, duration: lib.dsp.PPQN.Quarter, pitch: 60, velocity: 0.8});`
 const NoAdapterYetLine = `- A track made in this script has no adapter yet (ref and audioUnits.adapters() don't find it until the edit ends): set its level with audioUnitBox.volume.setValue(dB) and its instrument's settings on instrumentBox's fields (instrumentBox.cutoff.setValue(2200)), with the names namedParameter shows on a track of that instrument. Every field has a range (the box schema's constraints; a parameter's valueMapping); a value outside it can crash the audio engine, so TakeDo brings it back in and the result lists what it corrected.`
@@ -362,12 +363,39 @@ export class Utility implements Member {
                     const text = String(input.text).trim()
                     const problem = replyProblem(text)
                     if (problem !== null) {return reply(`Not sent: ${problem}. Call reply again.`)}
+                    // A piece that leaves a choice to its member (2026-12-05: the composer named its candidates in its report, and none reached the card).
+                    if (current.choice === true && current.offered !== true) {return reply("Not sent: your_task has choice: call offer_choice with your best candidates first, then reply.")}
                     // A failure the model hasn't heard yet: it would report done what didn't land.
                     const late = current.work.late.splice(0)
                     if (late.length > 0) {return reply(`Not sent: since then, failed: ${late.join("; ")}. Fix it, or say in your reply it didn't land. Call reply again.`)}
                     current.said = text
                     return reply("Sent. End your turn now.")
                 }),
+            // A choice the piece left open, offered by the member who knows the candidates (2026-12-05, the producer: a
+            // choice left to the team gets a control of the agents' top picks; the Team Lead had named sounds it never looked up).
+            tool("offer_choice", "Put a choice on your card: your best candidates for something the producer left to you (a sound, a key, a kit), your pick first, the one you made. Picking another reaches the Team Lead, who has it redone with that one.", {
+                name: z.string().regex(/^[a-z][a-z0-9_]{0,30}$/).describe("A short id, lower case (\"pad_sound\")"),
+                label: z.string().max(30).describe("What the producer reads on it, a word or two (\"Pad sound\", \"Key\")"),
+                options: z.array(z.string().max(24)).min(2).max(4).describe("Your candidates, best first (the one you made), each named as the producer would say it (\"Concert Choir\", \"D Dorian\")"),
+                sounds: z.array(z.string()).optional().describe("A choice of sounds: each option's exact id from sounds, in the options' order (\"GeneralUser GS/Concert Choir\"); \"Vaporisateur\" for one set by hand"),
+                meaning: z.string().describe("What each option is exactly, for redoing it later: a key and its scale, a Vaporisateur's settings, and which track it's on")},
+                handler((current, input) => {
+                    if (current.job === undefined || this.agent === "agent:utility") {return "Not offered: only a member's piece offers a choice."}
+                    const ref = `c:${String(input.name)}`
+                    // Only sounds that exist (2026-12-05: a "Long Pad" offered as openDAW/pad-long-neon, which isn't one, failed when picked).
+                    const options = (input.options as string[]).map(String), sounds = Array.isArray(input.sounds) ? (input.sounds as string[]).map(String) : null
+                    if (sounds !== null) {
+                        if (sounds.length !== options.length) {return `Not offered: ${options.length} options but ${sounds.length} sounds; give one sound per option.`}
+                        const known = new Set((this.#knowledge?.samples?.sounds ?? []).map(sound => sound.id))
+                        const unknown = sounds.filter(sound => sound !== "Vaporisateur" && !known.has(sound))
+                        if (unknown.length > 0) {return `Not offered: ${unknown.join(", ")} ${unknown.length > 1 ? "aren't sounds" : "isn't a sound"} in the library; use ids sounds gave you.`}
+                    }
+                    current.offered = true
+                    const said = current.context.offerControl(this.agent, {ref, kind: "intent", widget: "choice", label: String(input.label), low: "", high: "", value: 0, options,
+                        meaning: `${String(input.meaning)}${sounds === null ? "" : ` Sounds: ${options.map((option, index) => `${option} = ${sounds[index]}`).join("; ")}.`}`})
+                    if (current.context.controls().some(control => control.ref === ref)) {current.context.ledger.dial(ref, current.direction.id)}
+                    return said
+                })),
             tool("look", "Run read-only JavaScript (an async function body, `takedo` in scope) and see what it returns.", {
                 code: z.string()}, handler((current, input) => this.#look(current.context, String(input.code))),
                 {annotations: {readOnlyHint: true}}),
@@ -1116,7 +1144,8 @@ export class Utility implements Member {
         const session = this.#session = this.#open(context, snapshot, job.task.kind)
         const work: Work = {done: [], pending: [], late: []}
         const current: Current = {context, task: {message: job.message, piece: job.piece}, work, calls: 0,
-            direction: job.direction, anchor: job.anchor, job: job.id, refs: new Set(snapshot.tracks.map(track => track.ref)), made: []}
+            direction: job.direction, anchor: job.anchor, job: job.id, refs: new Set(snapshot.tracks.map(track => track.ref)), made: [],
+            ...(job.task.choice === true ? {choice: true} : {})}
         this.#current = current
         this.#handSeen = 0
         session.inbox.push(JSON.stringify({
