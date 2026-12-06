@@ -1,0 +1,14 @@
+{"//": "✗ on a request about a part that an earlier request made, after ✗ on that earlier one (2026-12-06, session 1ac5909c, compose: \"evolve this into a trap beat\", \"lower the strings\", ✗ on \"Trap beat\", then ✗ on \"Slow Strings down 4 dB\" set the parked strings to -56 dB). The second ✗ should say the strings went with the trap beat and change nothing.",
+ "project": "01_good_base.odb", "mode": "compose", "messages": [
+  {"wait_ms": 3000},
+  {"text": "evolve this into a trap beat"},
+  {"wait_ms": 40000},
+  {"text": "lower the strings"},
+  {"wait_ms": 10000},
+  {"card": "trap", "keep": false},
+  {"wait_ms": 15000},
+  {"card": "", "keep": false},
+  {"wait_ms": 10000},
+  {"screenshot": "rejected", "whole": true}
+ ]
+}

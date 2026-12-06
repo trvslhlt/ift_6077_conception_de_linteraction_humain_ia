@@ -541,12 +541,27 @@ export class Coordinator {
             const track = /^(?:value|notes|regions|switch|effect) (t\d+)/.exec(key)?.[1]
             return track !== undefined && scope.owns(`track ${track}`)
         }
-        const recall = recallOf(take.snapshot, now, {owns: key => scope.owns(key) || made(key), value: scope.value, shared: scope.shared})
+        // A part another request made, already taken back, went with it: nothing on it is this one's to bring back
+        // (2026-12-06, session 1ac5909c: ✗ on "Slow Strings down 4 dB" after ✗ on the "Trap beat" that made the strings
+        // set the parked strings to -56 dB, the take's -16 less the take-back's fade out).
+        const gone = new Map<string, string>()
+        this.#ledger.entries().forEach(entry => {
+            const card = this.board.card(this.board.root(entry.direction) ?? "")
+            if (card === undefined || card.state !== "rejected" || family.includes(entry.direction)) {return}
+            entry.touched.tracks.filter(track => track.change === "added").forEach(track => gone.set(track.ref, card.title))
+        })
+        const onGone = (key: string) => gone.has(/^(?:value|notes|regions|switch|effect|track) (t\d+)/.exec(key)?.[1] ?? "")
+        const recall = recallOf(take.snapshot, now, {owns: key => !onGone(key) && (scope.owns(key) || made(key)), value: scope.value, shared: scope.shared})
         this.#log.write("board", {event: "reject_recall", id, take: take.id, scripts: recall.scripts.length, values: recall.values.length,
-            tempo: recall.tempo?.bpm ?? null, conflicts: recall.conflicts, missing: recall.missing})
+            tempo: recall.tempo?.bpm ?? null, conflicts: recall.conflicts, missing: recall.missing, gone: [...gone.keys()]})
         const kept = recall.conflicts.length === 0 ? "" : ` ${recall.conflicts.join(", ")}'s notes stay as they are: a later request changed them too.`
         if (recall.scripts.length === 0 && recall.values.length === 0 && recall.tempo === null && recall.regions.length === 0) {
-            return this.say(agent, `Nothing of "${title}" had landed, so there's nothing to take back.${kept}`, id)
+            // The gone parts this request touched, by name.
+            const touched = this.#ledger.entries().filter(entry => family.includes(entry.direction)).map(entry => JSON.stringify(entry.touched))
+            const went = [...new Set([...gone].filter(([ref]) => touched.some(text => text.includes(`"${ref}.`) || text.includes(`"${ref}"`)))
+                .map(([ref, by]) => `${now.tracks.find(track => track.ref === ref)?.name ?? ref} went with "${by}"`))]
+            return this.say(agent, went.length > 0 ? `Nothing of "${title}" is left to take back: ${went.join(", ")}.${kept}`
+                : `Nothing of "${title}" had landed, so there's nothing to take back.${kept}`, id)
         }
         const says = await this.#sendRecall(agent, recall, now, `taking back "${title}"`, `the producer's ✗ on "${title}"`, {direction: id})
         // By part ("Acid Bass's Revamp High-Shelf Gain back" and the rest: "Acid Bass as it was").
