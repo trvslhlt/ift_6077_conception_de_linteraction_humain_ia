@@ -11,7 +11,7 @@ import {asChatLine, isSilent, replyProblem} from "./utility.ts"
 import {modeBrief} from "./knowledge.ts"
 import {genresIn} from "./soundStyles.ts"
 import {ruleLine} from "./restyle.ts"
-import {BeforeTake} from "./takes.ts"
+import {BeforeTake, DirectionTake} from "./takes.ts"
 import {exampleText, loadExamples} from "./styleExamples.ts"
 import {MaxControls, MaxTotalControls, memberActor, type MemberName, MemberNames, Members} from "./team.ts"
 
@@ -235,6 +235,8 @@ export class Captain {
         const voice = this.#voices.get(direction.id) ?? this.agent
         const current: Current = {context, turn, direction, anchor: this.#anchors.get(direction.id) ?? null, calls: 0,
             ...(turn.kind === "producer_message" ? {before: context.snapshot("full")} : {})}
+        // The project as the request found it: its card's ✗ brings that back.
+        if (current.before !== undefined) {void context.keepTake(`${DirectionTake}${direction.id}`, 0, BeforeTake, current.before)}
         this.#current = current
         const board = this.#boardNote()
         if (board !== "") {this.#unheard.push(board)}
@@ -577,7 +579,7 @@ export class Captain {
             tool("forget", "Delete a notebook entry.", {key: z.string()}, handler((current, input) =>
                 current.context.notebook?.delete(String(input.key)) === true ? `Forgot "${String(input.key)}".` : `No entry "${String(input.key)}".`)),
             tool("reply", "What the producer reads in the chat: one or two short, plain sentences.", {text: z.string(),
-                title: z.string().optional().describe("For the producer's message: its card's title, 2 to 4 words naming what they asked for (\"Dub version\", \"Brighter piano\", \"Slower ending\")")},
+                title: z.string().describe("Answering the producer's message: its card's title, 2 to 4 words naming what they asked for (\"Dub version\", \"Brighter piano\", \"Slower ending\"); otherwise empty")},
                 handler((current, input) => {
                     const said = String(input.text).trim()
                     if (current.turn.kind === "producer_message" && typeof input.title === "string") {current.context.board.title(current.direction.id, input.title)}

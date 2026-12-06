@@ -310,7 +310,7 @@ export const TakeDoPanel = ({lifecycle, service, visible}: Construct): HTMLEleme
                 {directionTag(direction.id, "card")}
                 <span data-testid="takedo-direction-state" style={{fontSize: "11px", opacity: "0.7"}}>{StateWords[direction.state]}</span>
                 {direction.state === "open" ? <span style={{display: "inline-flex", columnGap: "0.25em", marginLeft: "auto"}}>
-                    {button("✓", true, "Done: keep it as it is, and take its controls off")}</span> : null}
+                    {button("✓", true, "Done: keep it as it is, and take its controls off")}{button("✗", false, "Take it back: what's still coming is cancelled, what it changed glides back")}</span> : null}
             </div>
         )
         const existing = directionCards.get(direction.id)

@@ -37,6 +37,15 @@ describe("recalling a take", () => {
         assert.deepEqual(recall.values.map(({ref, to, beats, bar}) => [ref, to, beats, bar]),
             [["t1.mix.volume", -6, 16, 1], ["t2.mix.volume", -60, 16, 1], ["t2.mix.mute", 1, 0, 6]])
     })
+    it("writes back a region a rewrite deleted, over its bars, and doesn't mute the one that replaced it (cleared by that)", () => {
+        const take = snapshot([track("t1", "Bass")])
+        const now = snapshot([track("t1", "Bass", {regions: [{ref: "rnew", name: "Bass", from: "1.1.1", to: "5.1.1", muted: false, loop: 2,
+            kind: "notes", notes: [["1.1.1", 43, 2, 80], ["1.3.1", 45, 2, 80]]}]})])
+        const recall = recallOf(take, now)
+        assert.deepEqual(recall.regions, [{track: "t1", from_bar: 1, bars: 4, loop_bars: 1, name: "Bass", notes: [[0, 40, 1, 0.787]], says: "Bass's notes as they were"}])
+        assert.equal(recall.scripts.some(script => script.code.includes("rnew")), false, "the new region isn't muted: writing back clears it")
+        assert.deepEqual(recall.missing, [])
+    })
     it("brings a parked part back: devices on, at silence, then faded in", () => {
         const reverb = {key: "DattorroReverb", name: "Reverb", enabled: true, ref: "t1.fx1", params: []}
         const take = snapshot([track("t1", "Bass", {effects: [reverb]})])

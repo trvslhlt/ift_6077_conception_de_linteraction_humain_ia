@@ -113,6 +113,15 @@ export class Board {
 
     // The request a direction belongs to: its own id for a request, its parent's for a control's move; undefined for
     // one with no card (a control move whose control came from no request: a session's starters).
+    // A request and its controls' moves.
+    family(id: string): string[] {return [...this.#directions.values()].filter(direction => direction.id === id || direction.parent === id).map(direction => direction.id)}
+
+    // What of these directions hasn't landed: running jobs' ids and open steps' ids (for cancel).
+    unlanded(directions: ReadonlyArray<string>): string[] {
+        return [...this.#jobs.filter(job => job.state === "running" && directions.includes(job.direction)).map(job => job.id),
+            ...this.#steps.filter(step => (step.state === "staged" || Open.includes(step.state)) && directions.includes(step.direction)).map(step => step.id)]
+    }
+
     root(id: string): string | undefined {
         const direction = this.#directions.get(id)
         if (direction === undefined) {return undefined}
@@ -162,8 +171,12 @@ export class Board {
         return this.#steps.filter(step => step.direction === direction && step.bar === bar).length
     }
 
-    // A step for later, or the reason it's refused (its piece was cancelled).
+    // A step for later, or the reason it's refused (its piece was cancelled, or the producer took its request back).
     stage(direction: string, agent: Actor, bar: number, says: string, action: Action, job?: string): { ok: true, step: Step } | { ok: false, reason: string } {
+        const root = this.root(direction)
+        if (root !== undefined && this.#directions.get(root)?.state === "rejected") {
+            return {ok: false, reason: "the producer took this request back (✗ on its card). Stop here: call reply saying so"}
+        }
         if (job !== undefined && this.jobOf(job)?.state === "cancelled") {
             return {ok: false, reason: "the Team Lead cancelled this piece. Stop here: call reply saying so"}
         }

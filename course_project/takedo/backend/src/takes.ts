@@ -15,6 +15,9 @@ export type Take = { id: string, control: string, value: number, t: number, labe
 // Takes kept per dial: the oldest go first. Positions this close count as the same take (the newer replaces it).
 const PerControl = 6
 const Same = 0.05
+// A request's take (its card's ✗ recalls it): "d:<direction id>", the project as the request found it. The latest so many.
+export const DirectionTake = "d:"
+const DirectionTakes = 20
 
 export class Takes {
     readonly #file: string | null
@@ -37,7 +40,9 @@ export class Takes {
         const take: Take = {id: `k${this.#next++}`, control, value, t: snapshot.at.t > 0 ? snapshot.at.t : Date.now(), label, snapshot}
         const others = this.#takes.filter(kept => kept.control !== control)
         const own = this.#takes.filter(kept => kept.control === control && Math.abs(kept.value - value) > Same)
-        this.#takes = [...others, ...own.slice(-(PerControl - 1)), take]
+        const requests = others.filter(kept => kept.control.startsWith(DirectionTake))
+        const dropped = control.startsWith(DirectionTake) ? new Set(requests.slice(0, Math.max(0, requests.length - (DirectionTakes - 1)))) : new Set<Take>()
+        this.#takes = [...others.filter(kept => !dropped.has(kept)), ...own.slice(-(PerControl - 1)), take]
         this.#save()
         return take
     }
@@ -45,9 +50,13 @@ export class Takes {
 
     get(id: string): Take | null {return this.#takes.find(take => take.id === id) ?? null}
 
+    // A request's take: the project before it.
+    ofDirection(direction: string): Take | null {return this.#takes.find(take => take.control === `${DirectionTake}${direction}`) ?? null}
+
     // A dial's two ends (blend.ts): its lowest and highest takes, when they're apart. A move between them is worked
     // out by code; one past them is the Team Lead's to build (and its work, landed, widens the span).
     ends(control: string): { lo: Take, hi: Take } | null {
+        if (control.startsWith(DirectionTake)) {return null}
         const own = this.#takes.filter(take => take.control === control).sort((a, b) => a.value - b.value)
         if (own.length < 2 || own.at(-1)!.value - own[0].value < 0.1) {return null}
         return {lo: own[0], hi: own.at(-1)!}
@@ -55,7 +64,7 @@ export class Takes {
 
     // For the Team Lead, per dial: "k2: 0.90, after its direction's work landed (07:36)".
     lines(): string[] {
-        return this.#takes.map(take => `${take.id}: ${take.control} at ${take.value.toFixed(2)}, ${take.label} (${new Date(take.t).toISOString().slice(11, 16)})`)
+        return this.#takes.filter(take => !take.control.startsWith(DirectionTake)).map(take => `${take.id}: ${take.control} at ${take.value.toFixed(2)}, ${take.label} (${new Date(take.t).toISOString().slice(11, 16)})`)
     }
 
     #save(): void {
@@ -82,6 +91,9 @@ export type Recall = {
     first: Array<{ ref: string, to: number }>
     missing: string[]
     conflicts: string[]     // notes another direction changed too since the take: left as they are, for a worker
+    // Notes regions deleted since (a rewrite clears its bars and writes a new region): written back over their bars on the
+    // next bar line, clearing what's there now, in one edit (kb.pattern), so the part is never gone between the two.
+    regions: Array<{ track: string, from_bar: number, bars: number, loop_bars: number, name: string, notes: number[][], says: string }>
     // In a loop-off jam, the tempo glides back in the tempo lane from the next bar, by kb.tempo (bars: RecallBars), sent at
     // once: stepped a bar at a time with the lane switched off, it jumped (2026-12-05, a Perform session).
     tempo: { bpm: number, says: string } | null
@@ -126,6 +138,8 @@ export const recallOf = (take: Snapshot, now: Snapshot, scope: Scope = everythin
         lines.set(bar, at)
     }
     const values: Recall["values"] = [], first: Recall["first"] = [], missing: string[] = [], conflicts: string[] = []
+    const regions: Recall["regions"] = []
+    const barOf = (position: string) => Number(position.split(".")[0])
     // A value with an automation lane can be recalled in a loop-off jam, where the page writes the change into the lane
     // where it lands; with the loop on (or stopped) the lane would override a set, and the page refuses it (2026-11-25:
     // every agent change in a loop-off jam is a lane, so a trap dial skipped every level and mute after its first move).
@@ -212,9 +226,25 @@ export const recallOf = (take: Snapshot, now: Snapshot, scope: Scope = everythin
         const leaving = mix(track, kept)
         if (kept === undefined) {return}
         if (!leaving) {effects(track.name, kept.effects, track.effects, track.lanes)}
+        const owned = scope.owns(`regions ${track.ref}`) || scope.owns(`notes ${track.ref}`)
+        const back = owned ? kept.regions.filter(region => region.kind === "notes" && region.notes !== undefined && !region.muted
+            && !track.regions.some(candidate => candidate.ref === region.ref) && barOf(region.to) > barOf(region.from)) : []
+        if (back.length > 0 && scope.shared(`notes ${track.ref}`)) {
+            if (!conflicts.includes(`${track.name} (${track.ref})`)) {conflicts.push(`${track.name} (${track.ref})`)}
+        } else {
+            back.forEach(region => {
+                const bars = barOf(region.to) - barOf(region.from)
+                regions.push({track: track.ref, from_bar: barOf(region.from), bars, loop_bars: Math.min(bars, region.loop ?? bars), name: region.name,
+                    notes: region.notes!.map(note => hitOf(note, beatsPerBar)), says: `${track.name}'s notes as they were`})
+            })
+        }
+        // A region now in bars written back is cleared by that (not muted after).
+        const cleared = (region: { from: string, to: string }) => regions.some(restored => restored.track === track.ref
+            && barOf(region.from) < restored.from_bar + restored.bars && barOf(region.to) > restored.from_bar)
         track.regions.forEach(region => {
             const was = kept.regions.find(candidate => candidate.ref === region.ref)
             const muted = was?.muted ?? true
+            if (was === undefined && cleared(region)) {return}
             if (muted !== region.muted && scope.owns(`regions ${track.ref}`)) {
                 line(muted ? end : 1, `ref(${JSON.stringify(region.ref)}).box.mute.setValue(${muted})`,
                     `${track.name}'s ${region.name} ${muted ? "muted" : "back in"}`)
@@ -230,8 +260,8 @@ export const recallOf = (take: Snapshot, now: Snapshot, scope: Scope = everythin
                 .forEach((stage, index) => line(index + 1, `notes(${JSON.stringify(region.ref)}, ${JSON.stringify(stage)})`,
                     index === RecallBars - 1 ? `${track.name}'s notes as they were` : ""))
         })
-        kept.regions.filter(region => !track.regions.some(candidate => candidate.ref === region.ref))
-            .forEach(region => missing.push(`${track.name}'s ${region.name} (deleted since)`))
+        kept.regions.filter(region => !track.regions.some(candidate => candidate.ref === region.ref) && !back.includes(region) && owned)
+            .forEach(region => missing.push(`${track.name}'s ${region.name || "region"} (deleted since)`))
     })
     take.tracks.filter(track => !now.tracks.some(candidate => candidate.ref === track.ref))
         .forEach(track => missing.push(`${track.name} (deleted since)`))
@@ -250,5 +280,5 @@ const notes = (at, hits) => {
 `
     const scripts = [...lines].sort(([a], [b]) => a - b).map(([bar, {code, says}]) =>
         ({bar, code: `${notes ? helper : ""}${code.join("\n")}`, says: says.join(", ")}))
-    return {scripts, values, first, missing, conflicts, tempo: glide}
+    return {scripts, values, first, missing, conflicts, regions, tempo: glide}
 }

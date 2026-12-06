@@ -15,6 +15,22 @@ const now = (played: number, loop = true, pos = "3.2.1"): Snapshot => ({
 const script = {script: "", description: ""}
 
 describe("the board", () => {
+    it("gives each request a card, its controls' moves within it, and refuses a rejected request's steps", () => {
+        const board = new Board(() => {})
+        const cards: string[] = []
+        board.listen(card => cards.push(`${card.title}:${card.state}`))
+        const dub = board.direction("make this a dub song with lots of echo"), move = board.direction("dial moved", true, dub.id)
+        assert.equal(board.root(move.id), dub.id, "a control's move belongs to its request")
+        assert.equal(board.card(move.id), undefined, "and has no card of its own")
+        assert.equal(board.root(board.direction("starter dial moved", true).id), undefined, "a move of a control from no request has none")
+        assert.deepEqual(board.family(dub.id).sort(), [dub.id, move.id].sort())
+        board.title(dub.id, "Dub version")
+        assert.ok(board.stage(move.id, "agent:utility", 3, "echo", script).ok)
+        assert.deepEqual(board.unlanded([dub.id, move.id]).length, 1)
+        board.mark(dub.id, "rejected")
+        assert.equal(board.stage(move.id, "agent:utility", 4, "more echo", script).ok, false, "nothing more of a rejected request")
+        assert.deepEqual(cards, ["make this a dub song…:open", "Dub version:open", "Dub version:rejected"])
+    })
     it("holds a direction's steps until they're taken, then hands them over in bar order, once", () => {
         const board = new Board(() => {})
         const lofi = board.direction("make it lofi"), other = board.direction("louder")

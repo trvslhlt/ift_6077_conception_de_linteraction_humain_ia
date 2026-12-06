@@ -6,7 +6,7 @@ import {
 import type {Catalog} from "./catalog.ts"
 import type {Gateway, ModelLog} from "./gateway.ts"
 import {createTeam, notDone, performStep} from "./members.ts"
-import {BeforeTake, type Recall, RecallBars, recallOf, type Scope, scopeOf, Takes} from "./takes.ts"
+import {BeforeTake, DirectionTake, type Recall, RecallBars, recallOf, type Scope, scopeOf, Takes} from "./takes.ts"
 import {blendOf} from "./blend.ts"
 import {type Activity, Ledger, touchedBy} from "./ledger.ts"
 import type {LogType, SessionLog} from "./sessionLog.ts"
@@ -503,14 +503,59 @@ export class Coordinator {
 
     get ledger(): Ledger {return this.#ledger}
 
-    // The producer's ✓ on a request's card: done, its controls off the cards, the project as it is. ✗ (taking its work
-    // back) is still to come; for now it changes nothing.
+    // The producer's ✓ or ✗ on a request's card (2026-12-06). ✓: done, its controls off the cards, the project as it is.
+    // ✗: what's still coming of it cancelled, and what landed taken back by recalling its take (the project as the request
+    // found it), only what it and its controls' moves changed: a later request's work stays (a level another request
+    // moved too comes back as the take's plus their change), and notes another request rewrote too are left as they are.
     #directionDone(id: string, keep: boolean): void {
         const card = this.board.card(id)
         this.#log.write("board", {event: "direction_done", id, keep, known: card !== undefined})
-        if (card === undefined || card.state !== "open" || !keep) {return}
+        if (card === undefined || card.state !== "open") {return}
+        if (keep) {
+            this.#deck.dropDirection(id)
+            this.board.mark(id, "accepted")
+            return
+        }
+        void this.#rejectDirection(id, card.title).catch(error => {
+            this.#log.write("error", {where: "reject_direction", error: String(error)})
+            this.say(this.#captain.agent, `Something went wrong taking "${card.title}" back: ${String(error)}`, id)
+        })
+    }
+
+    async #rejectDirection(id: string, title: string): Promise<void> {
+        const agent = this.#captain.agent
+        const take = this.#takes.ofDirection(id)
+        if (take === null) {return this.say(agent, `I can't take "${title}" back: there's no copy of the project from before it.`, id)}
+        const family = this.board.family(id)
+        this.board.mark(id, "rejected")     // first: nothing more of it is staged
         this.#deck.dropDirection(id)
-        this.board.mark(id, "accepted")
+        const unlanded = this.board.unlanded(family)
+        if (unlanded.length > 0) {this.#log.write("board", {event: "reject_cancel", id, said: this.cancel(unlanded)})}
+        // Requests on their way to the page when cancelled land or drop within a moment.
+        await new Promise(resolve => setTimeout(resolve, 1500))
+        const now = await this.snapshot("full")
+        if (now === null) {return}
+        const scope = scopeOf(take, this.#ledger.entries(), family)
+        // Everything on a part it made goes with the part.
+        const made = (key: string) => {
+            const track = /^(?:value|notes|regions|switch|effect) (t\d+)/.exec(key)?.[1]
+            return track !== undefined && scope.owns(`track ${track}`)
+        }
+        const recall = recallOf(take.snapshot, now, {owns: key => scope.owns(key) || made(key), value: scope.value, shared: scope.shared})
+        this.#log.write("board", {event: "reject_recall", id, take: take.id, scripts: recall.scripts.length, values: recall.values.length,
+            tempo: recall.tempo?.bpm ?? null, conflicts: recall.conflicts, missing: recall.missing})
+        const kept = recall.conflicts.length === 0 ? "" : ` ${recall.conflicts.join(", ")}'s notes stay as they are: a later request changed them too.`
+        if (recall.scripts.length === 0 && recall.values.length === 0 && recall.tempo === null && recall.regions.length === 0) {
+            return this.say(agent, `Nothing of "${title}" had landed, so there's nothing to take back.${kept}`, id)
+        }
+        const says = await this.#sendRecall(agent, recall, now, `taking back "${title}"`, `the producer's ✗ on "${title}"`, {direction: id})
+        // By part ("Acid Bass's Revamp High-Shelf Gain back" and the rest: "Acid Bass as it was").
+        const parts = [...new Set(says.map(said => {
+            const part = /^(.+?)'s .* back$/.exec(said)?.[1]
+            return part === undefined ? said : `${part} as it was`
+        }))]
+        this.say(agent, `Taking "${title}" back over the next ${RecallBars} bars: ${parts.join(", ")}.${kept}` +
+            (recall.missing.length > 0 ? ` Can't bring back: ${recall.missing.join(", ")}.` : ""), id)
     }
 
     #recordActivity(request: Apply, status: Status, activity: Activity | undefined): void {
@@ -565,7 +610,7 @@ export class Coordinator {
         const conflicts = recall.conflicts.length === 0 ? "" : ` Not brought back, because another direction changed them too since: ` +
             `${recall.conflicts.join(", ")}'s notes. To take this dial's part out of them, assign a piece for each (notes): its notes ` +
             `as they are now, without what this dial's direction did to them, at the dial's new position.`
-        if (recall.scripts.length === 0 && recall.values.length === 0 && recall.tempo === null) {return `Nothing to bring back for this dial: what it changed since take ${id} is as the take has it, or someone else's now.${conflicts}`}
+        if (recall.scripts.length === 0 && recall.values.length === 0 && recall.tempo === null && recall.regions.length === 0) {return `Nothing to bring back for this dial: what it changed since take ${id} is as the take has it, or someone else's now.${conflicts}`}
         const says = await this.#sendRecall(agent, recall, now, `recall take ${id}`, reason, activity)
         return `Recalling take ${id} over the next ${RecallBars} bars, only what this dial's directions changed: ${says.join(", ")}.` +
             (recall.missing.length > 0 ? ` Can't bring back: ${recall.missing.join(", ")}.` : "") + conflicts
@@ -592,7 +637,7 @@ export class Coordinator {
         const wide: Scope = {owns: key => scope.owns(key) || blend.governs.has(key) || made(key), value: scope.value, shared: scope.shared}
         const recall = recallOf(blend.target, now, wide)
         const direction = this.#ledger.directionsOf(ref).at(-1)
-        const says = recall.scripts.length === 0 && recall.values.length === 0 && recall.tempo === null ? []
+        const says = recall.scripts.length === 0 && recall.values.length === 0 && recall.tempo === null && recall.regions.length === 0 ? []
             : await this.#sendRecall(this.controls().find(control => control.ref === ref)?.owner ?? captain.agent, recall, now, `dial ${ref} to ${value.toFixed(2)}`, `dial ${ref}`,
                 direction === undefined ? undefined : {direction}, request => sent.add(request))
         this.#log.write("blend", {ref, value, f, from: lo.id, to: hi.id, says: [...blend.says, ...says], conflicts: recall.conflicts})
@@ -630,9 +675,24 @@ export class Coordinator {
                 this.release(agent, ["project.script"])
             }
         })()]
+        // Notes regions deleted since, written back over their bars on the next bar line (takes.ts, Recall.regions).
+        const restored = recall.regions.map(async ({says, ...notes}) => {
+            const code = this.#knowledge?.script("pattern", {track: notes.track, notes: {from_bar: notes.from_bar, bars: notes.bars,
+                loop_bars: notes.loop_bars, name: notes.name, notes: notes.notes}}) ?? null
+            if (code === null) {return `${says}: not done, no knowledge base`}
+            const claimed = this.claim(agent, ["project.script"], reason)
+            if (!claimed.ok) {return `${says}: not done, ${claimed.holder.replace("agent:", "")} is running a script`}
+            try {
+                const status = await this.request(agent, {op: "script", code, description: `${label}: ${says}`}, at(1), now.at.seq, reason,
+                    track, undefined, activity, {by: "code"})
+                return status.state === "applied" ? says : `${says}: not done (${status.reason}: ${status.detail ?? ""})`
+            } finally {
+                this.release(agent, ["project.script"])
+            }
+        })
         const values = recall.values.map(({ref, to, beats, bar, says}) =>
             performStep(this, agent, {plan: beats > 0 ? {op: "ramp", ref, to, beats} : {op: "set", ref, to}, when: at(bar), says, activity, decided: {by: "code"}}, reason, track))
-        const all = Promise.all([...glide, ...scripts, ...values]).then(results => {
+        const all = Promise.all([...glide, ...scripts, ...restored, ...values]).then(results => {
             const failed = results.filter(result => notDone(result))
             this.#log.write("take", {recalled: label, scripts: recall.scripts.length, values: recall.values.length, failed})
             const real = failed.filter(result => !/cancelled/.test(result))
@@ -701,6 +761,7 @@ export class Coordinator {
         // its card named by what was done.
         const direction = this.board.direction(message)
         this.board.title(direction.id, fast.says.replace(/[.!]+$/, ""))
+        if (full !== null) {void this.keepTake(`${DirectionTake}${direction.id}`, 0, BeforeTake, Promise.resolve(full))}
         const dialed = mixed !== null && this.#mixDial(agent, [mixed.step, ...mixed.also ?? []].map(step => step.plan), snapshot, direction.id, mixed.drums)
         this.say(agent, dialed ? `${fast.says} A dial for it is in the Mix panel on my card.` : fast.says, direction.id)
         // The Team Lead's session never saw this exchange (its conversation is only its own turns), so a follow-up

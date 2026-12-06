@@ -1,0 +1,30 @@
+{
+ "//": "✗ on a request's card (2026-12-06, the producer: a single direction can be cancelled and all of its changes reverted). In a loop: a pad added and the bass line made busier (its notes rewritten), then the drums down; ✗ on the first parks the pad and brings the bass's notes back, and leaves the drums where the second request put them.",
+ "project": "01_good_base.odb",
+ "mode": "perform",
+ "messages": [
+  {
+   "text": "add a soft pad under the chords and make the bass line busier"
+  },
+  {
+   "wait_ms": 30000
+  },
+  {
+   "text": "turn the drums down a bit"
+  },
+  {
+   "wait_ms": 8000
+  },
+  {
+   "card": "bass",
+   "keep": false
+  },
+  {
+   "wait_ms": 15000
+  },
+  {
+   "screenshot": "rejected",
+   "whole": true
+  }
+ ]
+}
