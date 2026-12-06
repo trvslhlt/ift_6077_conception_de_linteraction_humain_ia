@@ -48,7 +48,18 @@
         "low_cut": 25,
         "high_cut": 350
       },
-      "level_db": -15
+      "level_db": -15,
+      "effects": [
+        {
+          "device": "Waveshaper",
+          "says": "a soft, warm low end",
+          "settings": {
+            "inputGain": 4,
+            "outputGain": -3,
+            "mix": 0.2
+          }
+        }
+      ]
     },
     "chords": {
       "sound": "openDAW/Curved Air",
@@ -62,7 +73,20 @@
       "add": {
         "major": "Iadd9:8 IVmaj7:8 vi9:8 IVadd9:8",
         "minor": "i7:16 IV6:16"
-      }
+      },
+      "effects": [
+        {
+          "device": "DattorroReverb",
+          "says": "the synth drowned in a lush hall",
+          "settings": {
+            "decay": 0.9,
+            "damping": 0.3,
+            "preDelay": 30,
+            "wet": -10,
+            "dry": 0
+          }
+        }
+      ]
     },
     "lead": {
       "sound": "GeneralUser GS/Grand Piano",
@@ -72,7 +96,35 @@
       ],
       "phrase_bars": 8,
       "velocity": 0.3,
-      "level_db": -17
+      "level_db": -17,
+      "effects": [
+        {
+          "device": "Delay",
+          "says": "a felt-and-tape piano, gently wavering",
+          "settings": {
+            "delayMusical": "Off",
+            "preSyncTimeLeft": "Off",
+            "preSyncTimeRight": "Off",
+            "delayMillis": 6,
+            "lfoSpeed": 0.45,
+            "lfoDepth": 1.5,
+            "feedback": 0.0,
+            "cross": 0.0,
+            "filter": 0,
+            "wet": -10,
+            "dry": 0
+          }
+        },
+        {
+          "device": "Waveshaper",
+          "says": "tape warmth",
+          "settings": {
+            "inputGain": 4,
+            "outputGain": -3,
+            "mix": 0.2
+          }
+        }
+      ]
     }
   },
   "layers": [
@@ -105,7 +157,20 @@
       ],
       "velocity": 0.35,
       "level_db": -27.5,
-      "says": "replaces the Bowed Glass, whose attack the producer found too harsh; they chose Six Sines (a plugin a template can't name) at -27.7 dB: this is the nearest swelling pad, to audition (2026-12-05 review)"
+      "says": "replaces the Bowed Glass, whose attack the producer found too harsh; they chose Six Sines (a plugin a template can't name) at -27.7 dB: this is the nearest swelling pad, to audition (2026-12-05 review)",
+      "effects": [
+        {
+          "device": "DattorroReverb",
+          "says": "an endless shimmer wash",
+          "settings": {
+            "decay": 0.95,
+            "damping": 0.2,
+            "preDelay": 40,
+            "wet": -8,
+            "dry": 0
+          }
+        }
+      ]
     },
     {
       "name": "Swell Pad",
@@ -136,7 +201,20 @@
       ],
       "velocity": 0.35,
       "level_db": -18.5,
-      "says": "the producer's second, low slow-swelling pad (their Six Sines at -18.4 dB, under the chords), to audition (2026-12-05 review)"
+      "says": "the producer's second, low slow-swelling pad (their Six Sines at -18.4 dB, under the chords), to audition (2026-12-05 review)",
+      "effects": [
+        {
+          "device": "DattorroReverb",
+          "says": "swells blooming into the hall",
+          "settings": {
+            "decay": 0.85,
+            "damping": 0.3,
+            "preDelay": 30,
+            "wet": -12,
+            "dry": 0
+          }
+        }
+      ]
     }
   ],
   "master": "spacious and soft: long hall reverb and echoes, slow movement, a dark gentle top, no hard compression, no distortion, nothing punchy",

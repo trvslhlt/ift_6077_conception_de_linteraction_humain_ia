@@ -137,7 +137,35 @@
       "tone": {
         "low_cut": 200,
         "high_cut": 5000
-      }
+      },
+      "effects": [
+        {
+          "device": "Delay",
+          "says": "a wavering, worn kalimba",
+          "settings": {
+            "delayMusical": "Off",
+            "preSyncTimeLeft": "Off",
+            "preSyncTimeRight": "Off",
+            "delayMillis": 6,
+            "lfoSpeed": 0.45,
+            "lfoDepth": 1.5,
+            "feedback": 0.0,
+            "cross": 0.0,
+            "filter": 0,
+            "wet": -10,
+            "dry": 0
+          }
+        },
+        {
+          "device": "Crusher",
+          "says": "sampler grit",
+          "settings": {
+            "bits": 12,
+            "crush": 0,
+            "mix": 0.2
+          }
+        }
+      ]
     }
   ],
   "master": "gentle tape warmth (a light Waveshaper drive, half wet), a soft top-end roll-off, gentle glue",

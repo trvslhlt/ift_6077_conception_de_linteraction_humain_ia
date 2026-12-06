@@ -52,7 +52,18 @@
       "rhythm": "x..x..x.x..x..x.",
       "hit_beats": 0.6,
       "velocity": 0.8,
-      "level_db": -9
+      "level_db": -9,
+      "effects": [
+        {
+          "device": "Waveshaper",
+          "says": "a warm, solid synth bass",
+          "settings": {
+            "inputGain": 6,
+            "outputGain": -4,
+            "mix": 0.3
+          }
+        }
+      ]
     },
     "chords": {
       "sound": "GeneralUser GS/Grand Piano",
@@ -67,7 +78,20 @@
       "add": {
         "major": "I:4 V:4 vi:4 IV:4",
         "minor": "i:4 VI:4 III:4 VII:4"
-      }
+      },
+      "effects": [
+        {
+          "device": "DattorroReverb",
+          "says": "a polished plate",
+          "settings": {
+            "decay": 0.55,
+            "damping": 0.3,
+            "preDelay": 10,
+            "wet": -16,
+            "dry": 0
+          }
+        }
+      ]
     },
     "lead": {
       "sound": "openDAW/Retro Square",
@@ -77,7 +101,35 @@
       ],
       "phrase_bars": 8,
       "velocity": 0.7,
-      "level_db": -13
+      "level_db": -13,
+      "effects": [
+        {
+          "device": "Delay",
+          "says": "a wide lead",
+          "settings": {
+            "delayMusical": "Off",
+            "preSyncTimeLeft": "Off",
+            "preSyncTimeRight": "Off",
+            "delayMillis": 12,
+            "lfoSpeed": 0.6,
+            "lfoDepth": 3,
+            "feedback": 0.1,
+            "cross": 0.6,
+            "filter": 0,
+            "wet": -8,
+            "dry": 0
+          }
+        },
+        {
+          "device": "Waveshaper",
+          "says": "a little warmth",
+          "settings": {
+            "inputGain": 4,
+            "outputGain": -3,
+            "mix": 0.2
+          }
+        }
+      ]
     }
   },
   "layers": [
@@ -90,7 +142,26 @@
         79
       ],
       "velocity": 0.4,
-      "level_db": -20
+      "level_db": -20,
+      "effects": [
+        {
+          "device": "Delay",
+          "says": "a wide string ensemble",
+          "settings": {
+            "delayMusical": "Off",
+            "preSyncTimeLeft": "Off",
+            "preSyncTimeRight": "Off",
+            "delayMillis": 18,
+            "lfoSpeed": 0.3,
+            "lfoDepth": 4,
+            "feedback": 0.1,
+            "cross": 0.7,
+            "filter": 0,
+            "wet": -6,
+            "dry": 0
+          }
+        }
+      ]
     },
     {
       "name": "Pop Glock",
@@ -102,7 +173,20 @@
         91
       ],
       "velocity": 0.45,
-      "level_db": -24
+      "level_db": -24,
+      "effects": [
+        {
+          "device": "DattorroReverb",
+          "says": "the glock sparkling in a plate",
+          "settings": {
+            "decay": 0.6,
+            "damping": 0.3,
+            "preDelay": 10,
+            "wet": -14,
+            "dry": 0
+          }
+        }
+      ]
     }
   ],
   "master": "clean, bright and loud: polished top end, tight low end, no lofi roll-off or audible distortion",

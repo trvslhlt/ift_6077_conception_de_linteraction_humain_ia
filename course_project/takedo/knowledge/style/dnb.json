@@ -54,7 +54,18 @@
         29,
         45
       ],
-      "level_db": -9
+      "level_db": -9,
+      "effects": [
+        {
+          "device": "Waveshaper",
+          "says": "a growling reese edge",
+          "settings": {
+            "inputGain": 10,
+            "outputGain": -6,
+            "mix": 0.4
+          }
+        }
+      ]
     },
     "chords": {
       "sound": "openDAW/Rhodes",
@@ -68,7 +79,35 @@
       "add": {
         "major": "vi9:8 IVmaj7:8 ii9:8 Imaj7:8",
         "minor": "i9:8 VImaj7:8 iv9:8 VII:8"
-      }
+      },
+      "effects": [
+        {
+          "device": "Delay",
+          "says": "a chorused Rhodes",
+          "settings": {
+            "delayMusical": "Off",
+            "preSyncTimeLeft": "Off",
+            "preSyncTimeRight": "Off",
+            "delayMillis": 12,
+            "lfoSpeed": 0.6,
+            "lfoDepth": 3,
+            "feedback": 0.1,
+            "cross": 0.6,
+            "filter": 0,
+            "wet": -8,
+            "dry": 0
+          }
+        },
+        {
+          "device": "Waveshaper",
+          "says": "tape warmth",
+          "settings": {
+            "inputGain": 4,
+            "outputGain": -3,
+            "mix": 0.2
+          }
+        }
+      ]
     },
     "lead": {
       "sound": "GeneralUser GS/Vibraphone",
@@ -77,7 +116,20 @@
         72
       ],
       "velocity": 0.6,
-      "level_db": -15
+      "level_db": -15,
+      "effects": [
+        {
+          "device": "DattorroReverb",
+          "says": "the vibes in a big, dark hall",
+          "settings": {
+            "decay": 0.7,
+            "damping": 0.5,
+            "preDelay": 20,
+            "wet": -12,
+            "dry": 0
+          }
+        }
+      ]
     }
   },
   "layers": [
@@ -90,7 +142,20 @@
         79
       ],
       "velocity": 0.4,
-      "level_db": -22
+      "level_db": -22,
+      "effects": [
+        {
+          "device": "DattorroReverb",
+          "says": "a liquid shimmer wash",
+          "settings": {
+            "decay": 0.95,
+            "damping": 0.2,
+            "preDelay": 40,
+            "wet": -8,
+            "dry": 0
+          }
+        }
+      ]
     },
     {
       "name": "DnB Celeste",
@@ -102,7 +167,20 @@
         88
       ],
       "velocity": 0.45,
-      "level_db": -22
+      "level_db": -22,
+      "effects": [
+        {
+          "device": "Delay",
+          "says": "a dotted echo trailing the bells",
+          "settings": {
+            "delayMusical": "3/16",
+            "feedback": 0.35,
+            "filter": -0.2,
+            "wet": -16,
+            "dry": 0
+          }
+        }
+      ]
     }
   ],
   "master": "clean, punchy and loud: crisp snares, a solid mono sub the kick sits on, no lofi character (no low-pass roll-off, no saturation)",

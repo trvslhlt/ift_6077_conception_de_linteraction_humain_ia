@@ -55,7 +55,18 @@
       ],
       "level_db": -10,
       "rhythm": "x.....x.x.....o.",
-      "hit_beats": 0.5
+      "hit_beats": 0.5,
+      "effects": [
+        {
+          "device": "Waveshaper",
+          "says": "the 303 warmed, rounder and thicker",
+          "settings": {
+            "inputGain": 6,
+            "outputGain": -4,
+            "mix": 0.3
+          }
+        }
+      ]
     },
     "chords": {
       "sound": "GeneralUser GS/Tine Electric Piano",
@@ -69,7 +80,35 @@
       "add": {
         "major": "Imaj7:4 IVmaj7:4 vi7:4 V:4",
         "minor": "i7:4 iv7:4 VImaj7:4 VII:4"
-      }
+      },
+      "effects": [
+        {
+          "device": "Delay",
+          "says": "a chorused electric piano",
+          "settings": {
+            "delayMusical": "Off",
+            "preSyncTimeLeft": "Off",
+            "preSyncTimeRight": "Off",
+            "delayMillis": 12,
+            "lfoSpeed": 0.6,
+            "lfoDepth": 3,
+            "feedback": 0.1,
+            "cross": 0.6,
+            "filter": 0,
+            "wet": -8,
+            "dry": 0
+          }
+        },
+        {
+          "device": "Waveshaper",
+          "says": "tape warmth",
+          "settings": {
+            "inputGain": 4,
+            "outputGain": -3,
+            "mix": 0.2
+          }
+        }
+      ]
     },
     "lead": {
       "sound": "GeneralUser GS/Marimba",
@@ -78,7 +117,20 @@
         84
       ],
       "velocity": 0.7,
-      "level_db": -14
+      "level_db": -14,
+      "effects": [
+        {
+          "device": "DattorroReverb",
+          "says": "the marimba in a small wooden room",
+          "settings": {
+            "decay": 0.35,
+            "damping": 0.4,
+            "preDelay": 10,
+            "wet": -16,
+            "dry": 0
+          }
+        }
+      ]
     }
   },
   "layers": [
@@ -92,7 +144,37 @@
         81
       ],
       "velocity": 0.5,
-      "level_db": -20
+      "level_db": -20,
+      "effects": [
+        {
+          "device": "Delay",
+          "says": "a glassy highlife guitar, lightly chorused",
+          "settings": {
+            "delayMusical": "Off",
+            "preSyncTimeLeft": "Off",
+            "preSyncTimeRight": "Off",
+            "delayMillis": 12,
+            "lfoSpeed": 0.6,
+            "lfoDepth": 3,
+            "feedback": 0.1,
+            "cross": 0.6,
+            "filter": 0,
+            "wet": -10,
+            "dry": 0
+          }
+        },
+        {
+          "device": "DattorroReverb",
+          "says": "a little spring",
+          "settings": {
+            "decay": 0.4,
+            "damping": 0.4,
+            "preDelay": 10,
+            "wet": -16,
+            "dry": 0
+          }
+        }
+      ]
     },
     {
       "name": "Afrobeats Strings",
@@ -103,7 +185,26 @@
         79
       ],
       "velocity": 0.35,
-      "level_db": -25
+      "level_db": -25,
+      "effects": [
+        {
+          "device": "Delay",
+          "says": "a wide string ensemble",
+          "settings": {
+            "delayMusical": "Off",
+            "preSyncTimeLeft": "Off",
+            "preSyncTimeRight": "Off",
+            "delayMillis": 18,
+            "lfoSpeed": 0.3,
+            "lfoDepth": 4,
+            "feedback": 0.1,
+            "cross": 0.7,
+            "filter": 0,
+            "wet": -6,
+            "dry": 0
+          }
+        }
+      ]
     }
   ],
   "master": "clean, warm and punchy: crisp percussion, a tight low end, no distortion and no lofi roll-off",

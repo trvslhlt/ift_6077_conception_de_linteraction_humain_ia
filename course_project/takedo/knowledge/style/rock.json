@@ -21,7 +21,18 @@
       "rhythm": "x.x.x.x.x.x.x.x.",
       "hit_beats": 0.45,
       "velocity": 0.8,
-      "level_db": -9
+      "level_db": -9,
+      "effects": [
+        {
+          "device": "Waveshaper",
+          "says": "a driven bass amp",
+          "settings": {
+            "inputGain": 10,
+            "outputGain": -6,
+            "mix": 0.4
+          }
+        }
+      ]
     },
     "chords": {
       "sound": "GeneralUser GS/Distortion Guitar",
@@ -36,7 +47,32 @@
       "add": {
         "major": "I:4 bVII:4 IV:4 I:4",
         "minor": "i:4 VI:4 VII:4 i:4"
-      }
+      },
+      "effects": [
+        {
+          "device": "Revamp",
+          "says": "through a speaker cabinet",
+          "settings": {
+            "lowPass/enabled": 1,
+            "lowPass/frequency": 6000,
+            "midBell/enabled": 1,
+            "midBell/frequency": 1200,
+            "midBell/gain": 3,
+            "midBell/q": 0.8
+          }
+        },
+        {
+          "device": "DattorroReverb",
+          "says": "a live room",
+          "settings": {
+            "decay": 0.35,
+            "damping": 0.4,
+            "preDelay": 10,
+            "wet": -18,
+            "dry": 0
+          }
+        }
+      ]
     },
     "lead": {
       "sound": "GeneralUser GS/Overdrive Guitar",
@@ -46,7 +82,29 @@
       ],
       "phrase_bars": 8,
       "velocity": 0.8,
-      "level_db": -14
+      "level_db": -14,
+      "effects": [
+        {
+          "device": "Waveshaper",
+          "says": "a lead amp pushed hard",
+          "settings": {
+            "inputGain": 12,
+            "outputGain": -7,
+            "mix": 0.5
+          }
+        },
+        {
+          "device": "DattorroReverb",
+          "says": "a big room",
+          "settings": {
+            "decay": 0.6,
+            "damping": 0.4,
+            "preDelay": 10,
+            "wet": -14,
+            "dry": 0
+          }
+        }
+      ]
     }
   },
   "layers": [
@@ -59,7 +117,35 @@
         76
       ],
       "velocity": 0.4,
-      "level_db": -23
+      "level_db": -23,
+      "effects": [
+        {
+          "device": "Delay",
+          "says": "the organ through a spinning speaker",
+          "settings": {
+            "delayMusical": "Off",
+            "preSyncTimeLeft": "Off",
+            "preSyncTimeRight": "Off",
+            "delayMillis": 4,
+            "lfoSpeed": 5,
+            "lfoDepth": 1,
+            "feedback": 0.0,
+            "cross": 0.5,
+            "filter": 0,
+            "wet": -4,
+            "dry": 0
+          }
+        },
+        {
+          "device": "Waveshaper",
+          "says": "a driven organ",
+          "settings": {
+            "inputGain": 10,
+            "outputGain": -6,
+            "mix": 0.4
+          }
+        }
+      ]
     },
     {
       "name": "Rock Clean Guitar",
@@ -71,7 +157,37 @@
         79
       ],
       "velocity": 0.45,
-      "level_db": -24
+      "level_db": -24,
+      "effects": [
+        {
+          "device": "Delay",
+          "says": "a chorused clean guitar",
+          "settings": {
+            "delayMusical": "Off",
+            "preSyncTimeLeft": "Off",
+            "preSyncTimeRight": "Off",
+            "delayMillis": 12,
+            "lfoSpeed": 0.6,
+            "lfoDepth": 3,
+            "feedback": 0.1,
+            "cross": 0.6,
+            "filter": 0,
+            "wet": -10,
+            "dry": 0
+          }
+        },
+        {
+          "device": "DattorroReverb",
+          "says": "a spring reverb",
+          "settings": {
+            "decay": 0.5,
+            "damping": 0.3,
+            "preDelay": 10,
+            "wet": -14,
+            "dry": 0
+          }
+        }
+      ]
     }
   ],
   "master": "loud and punchy: saturated guitars and drums, solid low mids, glued with bus compression and limited hard; driven, never lofi or polished-thin",

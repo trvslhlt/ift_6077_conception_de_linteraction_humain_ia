@@ -125,12 +125,17 @@ export const styleSteps = (style: string, profile: Space, snapshot: Snapshot, ro
 // put there) has its settings glide there over Glide beats, a stepped one switching at the bar; a missing one is added
 // with them (the page fades it in through its wet or mix). own: the parts whose template gives their own tone (a high-
 // and low-pass): their EQ's cuts stay theirs, only its bands follow the role.
+// chainOf: a track's own chain after its role's (a template part's character, restyle.ts templateChains).
 export const effectSteps = (style: string, effects: StyleEffects, snapshot: Snapshot, catalog: Catalog,
-                            own: ReadonlySet<string> = new Set(), roleBy: (track: Track) => Role = roleOf): Step[] => {
+                            own: ReadonlySet<string> = new Set(), roleBy: (track: Track) => Role = roleOf,
+                            chainOf: (track: Track) => ReadonlyArray<StyleEffect> = () => []): Step[] => {
     const when = {at: "next" as const, unit: "bar" as const}
     const steps: Step[] = []
     const chain = (ref: string, name: string, audio: ReadonlyArray<Device>, wanted: ReadonlyArray<StyleEffect>, cutsOwn: boolean,
                    midi: ReadonlyArray<Device> = []) => {
+        // Each device there set by one effect of the chain: a second of its kind (the role's echo, then the sound's
+        // chorus, both Delays) is added, not the first one's settings moved.
+        const claimed = new Set<Device>()
         for (const effect of wanted) {
             const device = catalog.device(effect.device)
             if (device === null) {continue}
@@ -147,7 +152,8 @@ export const effectSteps = (style: string, effects: StyleEffects, snapshot: Snap
                 const number = typeof value === "number" ? value : (parameter.values ?? []).indexOf(value)
                 return typeof value === "string" && number < 0 ? [] : [{param: path, value: number, stepped: parameter.stepped}]
             })
-            const there = devices.find(candidate => candidate.key === effect.device)
+            const there = devices.find(candidate => candidate.key === effect.device && !claimed.has(candidate))
+            if (there !== undefined) {claimed.add(there)}
             const says = `${name}: ${effect.says} (${device.name}, ${style})`
             if (there === undefined && isMidi) {
                 steps.push({plan: {op: "script", description: says,
@@ -169,7 +175,7 @@ export const effectSteps = (style: string, effects: StyleEffects, snapshot: Snap
         }
     }
     for (const track of snapshot.tracks.filter(track => track.kind !== "bus" && !track.mix.mute)) {
-        chain(track.ref, track.name, track.effects, effects[roleBy(track)] ?? [], own.has(track.name), track.midiEffects)
+        chain(track.ref, track.name, track.effects, [...effects[roleBy(track)] ?? [], ...chainOf(track)], own.has(track.name), track.midiEffects)
     }
     chain("master", "the master", snapshot.master.effects, effects.master ?? [], false)
     return steps

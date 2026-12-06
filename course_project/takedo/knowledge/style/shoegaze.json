@@ -28,7 +28,18 @@
         "low_cut": 30,
         "high_cut": 2000
       },
-      "level_db": -11
+      "level_db": -11,
+      "effects": [
+        {
+          "device": "Waveshaper",
+          "says": "a fuzzed bass under the wall",
+          "settings": {
+            "inputGain": 10,
+            "outputGain": -6,
+            "mix": 0.35
+          }
+        }
+      ]
     },
     "chords": {
       "sound": "GeneralUser GS/Distortion Guitar",

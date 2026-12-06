@@ -21,7 +21,18 @@
       "rhythm": "x...x...x...o...",
       "hit_beats": 0.85,
       "velocity": 0.7,
-      "level_db": -9
+      "level_db": -9,
+      "effects": [
+        {
+          "device": "Waveshaper",
+          "says": "a warm upright, a touch of tube",
+          "settings": {
+            "inputGain": 4,
+            "outputGain": -3,
+            "mix": 0.2
+          }
+        }
+      ]
     },
     "chords": {
       "sound": "GeneralUser GS/Grand Piano",
@@ -36,7 +47,29 @@
       "add": {
         "major": "ii7:4 V9:4 Imaj7:4 VI7:4",
         "minor": "iim7b5:4 V7:4 i7:8"
-      }
+      },
+      "effects": [
+        {
+          "device": "Waveshaper",
+          "says": "tube warmth",
+          "settings": {
+            "inputGain": 4,
+            "outputGain": -3,
+            "mix": 0.2
+          }
+        },
+        {
+          "device": "DattorroReverb",
+          "says": "a small club",
+          "settings": {
+            "decay": 0.4,
+            "damping": 0.5,
+            "preDelay": 10,
+            "wet": -18,
+            "dry": 0
+          }
+        }
+      ]
     },
     "lead": {
       "sound": "GeneralUser GS/Vibraphone",
@@ -46,7 +79,37 @@
       ],
       "phrase_bars": 8,
       "velocity": 0.65,
-      "level_db": -14
+      "level_db": -14,
+      "effects": [
+        {
+          "device": "Delay",
+          "says": "the vibes' motor shimmer",
+          "settings": {
+            "delayMusical": "Off",
+            "preSyncTimeLeft": "Off",
+            "preSyncTimeRight": "Off",
+            "delayMillis": 6,
+            "lfoSpeed": 0.45,
+            "lfoDepth": 1,
+            "feedback": 0.0,
+            "cross": 0.0,
+            "filter": 0,
+            "wet": -10,
+            "dry": 0
+          }
+        },
+        {
+          "device": "DattorroReverb",
+          "says": "a small club",
+          "settings": {
+            "decay": 0.5,
+            "damping": 0.5,
+            "preDelay": 10,
+            "wet": -16,
+            "dry": 0
+          }
+        }
+      ]
     }
   },
   "layers": [
@@ -60,7 +123,30 @@
         72
       ],
       "velocity": 0.4,
-      "level_db": -26
+      "level_db": -26,
+      "effects": [
+        {
+          "device": "Waveshaper",
+          "says": "an archtop through a warm amp",
+          "settings": {
+            "inputGain": 5,
+            "outputGain": -3,
+            "mix": 0.3
+          }
+        },
+        {
+          "device": "Revamp",
+          "says": "a dark speaker",
+          "settings": {
+            "lowPass/enabled": 1,
+            "lowPass/frequency": 5000,
+            "midBell/enabled": 1,
+            "midBell/frequency": 1200,
+            "midBell/gain": 3,
+            "midBell/q": 0.8
+          }
+        }
+      ]
     },
     {
       "name": "Jazz Horn Backgrounds",
@@ -71,7 +157,29 @@
         67
       ],
       "velocity": 0.35,
-      "level_db": -27
+      "level_db": -27,
+      "effects": [
+        {
+          "device": "Waveshaper",
+          "says": "a warm horn",
+          "settings": {
+            "inputGain": 4,
+            "outputGain": -3,
+            "mix": 0.2
+          }
+        },
+        {
+          "device": "DattorroReverb",
+          "says": "a small club",
+          "settings": {
+            "decay": 0.45,
+            "damping": 0.5,
+            "preDelay": 10,
+            "wet": -16,
+            "dry": 0
+          }
+        }
+      ]
     }
   ],
   "master": "transparent and natural: a small room, light bus compression at most, full dynamics kept; nothing distorted, pumped or brightened",

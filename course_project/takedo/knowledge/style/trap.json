@@ -61,7 +61,37 @@
       "add": {
         "major": "vi:8 IV:4 V:4",
         "minor": "i:4 VI:4 iv:4 V:4"
-      }
+      },
+      "effects": [
+        {
+          "device": "Delay",
+          "says": "cinematic strings, a tape waver",
+          "settings": {
+            "delayMusical": "Off",
+            "preSyncTimeLeft": "Off",
+            "preSyncTimeRight": "Off",
+            "delayMillis": 6,
+            "lfoSpeed": 0.45,
+            "lfoDepth": 1.5,
+            "feedback": 0.0,
+            "cross": 0.0,
+            "filter": 0,
+            "wet": -10,
+            "dry": 0
+          }
+        },
+        {
+          "device": "DattorroReverb",
+          "says": "a dark hall",
+          "settings": {
+            "decay": 0.8,
+            "damping": 0.5,
+            "preDelay": 20,
+            "wet": -12,
+            "dry": 0
+          }
+        }
+      ]
     },
     "lead": {
       "sound": "GeneralUser GS/Celeste",
@@ -70,7 +100,29 @@
         84
       ],
       "velocity": 0.7,
-      "level_db": -14
+      "level_db": -14,
+      "effects": [
+        {
+          "device": "Crusher",
+          "says": "a music-box grit",
+          "settings": {
+            "bits": 10,
+            "crush": 0,
+            "mix": 0.15
+          }
+        },
+        {
+          "device": "DattorroReverb",
+          "says": "the bells ringing in the dark",
+          "settings": {
+            "decay": 0.75,
+            "damping": 0.5,
+            "preDelay": 20,
+            "wet": -12,
+            "dry": 0
+          }
+        }
+      ]
     }
   },
   "layers": [
@@ -83,7 +135,20 @@
         79
       ],
       "velocity": 0.4,
-      "level_db": -24
+      "level_db": -24,
+      "effects": [
+        {
+          "device": "DattorroReverb",
+          "says": "a dark cathedral",
+          "settings": {
+            "decay": 0.9,
+            "damping": 0.5,
+            "preDelay": 30,
+            "wet": -10,
+            "dry": 0
+          }
+        }
+      ]
     },
     {
       "name": "Trap Piano",
@@ -95,7 +160,35 @@
         79
       ],
       "velocity": 0.4,
-      "level_db": -22
+      "level_db": -22,
+      "effects": [
+        {
+          "device": "Delay",
+          "says": "a dark, wavering piano",
+          "settings": {
+            "delayMusical": "Off",
+            "preSyncTimeLeft": "Off",
+            "preSyncTimeRight": "Off",
+            "delayMillis": 6,
+            "lfoSpeed": 0.45,
+            "lfoDepth": 1.5,
+            "feedback": 0.0,
+            "cross": 0.0,
+            "filter": 0,
+            "wet": -10,
+            "dry": 0
+          }
+        },
+        {
+          "device": "Crusher",
+          "says": "lo-fi grit",
+          "settings": {
+            "bits": 12,
+            "crush": 0,
+            "mix": 0.2
+          }
+        }
+      ]
     }
   ],
   "master": "loud and punchy with the 808 sub dominating the low end, a clean top, light saturation on the drums; no lofi roll-off",

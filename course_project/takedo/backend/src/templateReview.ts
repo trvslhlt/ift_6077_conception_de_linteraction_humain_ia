@@ -76,12 +76,13 @@ const trackChanges = (before: Track, after: Track): string[] => {
 
 // What the template says of a role, for the line beside its changes.
 const templateSays = (template: Template, role: string): string => {
-    const spec = (template.parts as Record<string, { sound?: string, level_db?: number } | undefined>)[role]
+    const spec = (template.parts as Record<string, { sound?: string, level_db?: number, effects?: Array<{ device: string, says: string }> } | undefined>)[role]
     const fx = (template.effects as Record<string, Array<{ device: string, says: string }> | undefined>)[role] ?? []
     const space = (template.space.roles as Record<string, { pan: number, reverb: number, delay: number } | undefined>)[role]
     return [spec?.sound !== undefined ? `sound ${spec.sound}` : "", spec?.level_db !== undefined ? `level ${spec.level_db} dB` : "",
         space !== undefined ? `pan ${pan(space.pan)}, reverb ${space.reverb} dB, delay ${space.delay} dB` : "",
-        fx.length > 0 ? `effects ${fx.map(effect => `${effect.device} (${effect.says})`).join(", ")}` : ""].filter(Boolean).join("; ")
+        fx.length > 0 ? `effects ${fx.map(effect => `${effect.device} (${effect.says})`).join(", ")}` : "",
+        (spec?.effects ?? []).length > 0 ? `its sound's own ${spec!.effects!.map(effect => `${effect.device} (${effect.says})`).join(", ")}` : ""].filter(Boolean).join("; ")
 }
 
 // A track's counterpart in the other version: by its uid (the same box all its life); in versions kept before uids, by

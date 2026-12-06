@@ -21,7 +21,18 @@
       "rhythm": "X.x..x.o....x.ox",
       "hit_beats": 0.2,
       "velocity": 0.8,
-      "level_db": -9
+      "level_db": -9,
+      "effects": [
+        {
+          "device": "Waveshaper",
+          "says": "a warm amp under the bass",
+          "settings": {
+            "inputGain": 6,
+            "outputGain": -4,
+            "mix": 0.3
+          }
+        }
+      ]
     },
     "chords": {
       "sound": "GeneralUser GS/Clavinet",
@@ -36,7 +47,35 @@
       "add": {
         "major": "I9:8 IV9:8",
         "minor": "i7:8 IV9:8"
-      }
+      },
+      "effects": [
+        {
+          "device": "Waveshaper",
+          "says": "clav bite through an amp",
+          "settings": {
+            "inputGain": 10,
+            "outputGain": -6,
+            "mix": 0.4
+          }
+        },
+        {
+          "device": "Delay",
+          "says": "a swirling phase on the clav",
+          "settings": {
+            "delayMusical": "Off",
+            "preSyncTimeLeft": "Off",
+            "preSyncTimeRight": "Off",
+            "delayMillis": 3,
+            "lfoSpeed": 0.3,
+            "lfoDepth": 2,
+            "feedback": 0.5,
+            "cross": 0.3,
+            "filter": 0,
+            "wet": -6,
+            "dry": 0
+          }
+        }
+      ]
     },
     "lead": {
       "sound": "GeneralUser GS/Brass Section",
@@ -46,7 +85,29 @@
       ],
       "phrase_bars": 4,
       "velocity": 0.85,
-      "level_db": -14
+      "level_db": -14,
+      "effects": [
+        {
+          "device": "Waveshaper",
+          "says": "brassy warmth",
+          "settings": {
+            "inputGain": 4,
+            "outputGain": -3,
+            "mix": 0.2
+          }
+        },
+        {
+          "device": "DattorroReverb",
+          "says": "a live room",
+          "settings": {
+            "decay": 0.35,
+            "damping": 0.4,
+            "preDelay": 10,
+            "wet": -18,
+            "dry": 0
+          }
+        }
+      ]
     }
   },
   "layers": [
@@ -59,7 +120,35 @@
         76
       ],
       "velocity": 0.35,
-      "level_db": -24
+      "level_db": -24,
+      "effects": [
+        {
+          "device": "Delay",
+          "says": "the organ through a spinning speaker",
+          "settings": {
+            "delayMusical": "Off",
+            "preSyncTimeLeft": "Off",
+            "preSyncTimeRight": "Off",
+            "delayMillis": 4,
+            "lfoSpeed": 5,
+            "lfoDepth": 1,
+            "feedback": 0.0,
+            "cross": 0.5,
+            "filter": 0,
+            "wet": -4,
+            "dry": 0
+          }
+        },
+        {
+          "device": "Waveshaper",
+          "says": "a little organ grit",
+          "settings": {
+            "inputGain": 8,
+            "outputGain": -5,
+            "mix": 0.35
+          }
+        }
+      ]
     },
     {
       "name": "Funk Guitar",
@@ -71,7 +160,35 @@
         76
       ],
       "velocity": 0.45,
-      "level_db": -21
+      "level_db": -21,
+      "effects": [
+        {
+          "device": "Waveshaper",
+          "says": "a clean amp pushed a little",
+          "settings": {
+            "inputGain": 6,
+            "outputGain": -4,
+            "mix": 0.3
+          }
+        },
+        {
+          "device": "Delay",
+          "says": "a phased chicken scratch",
+          "settings": {
+            "delayMusical": "Off",
+            "preSyncTimeLeft": "Off",
+            "preSyncTimeRight": "Off",
+            "delayMillis": 3,
+            "lfoSpeed": 0.3,
+            "lfoDepth": 2,
+            "feedback": 0.5,
+            "cross": 0.3,
+            "filter": 0,
+            "wet": -6,
+            "dry": 0
+          }
+        }
+      ]
     }
   ],
   "master": "dry, warm and analog: little reverb, punchy drums and bass up front, no lofi roll-off and no heavy limiting",

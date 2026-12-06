@@ -397,6 +397,13 @@ describe("a style's effects", () => {
         const echo = effectSteps("reggae", dub.effects, now, catalog).find(step => step.plan.op === "add_effect" && step.plan.track === "t1")
         assert.ok(echo?.plan.op === "add_effect" && echo.plan.device === "Delay"
             && echo.plan.settings.some(setting => setting.param === "delayMusical" && setting.value === DelayTimes.indexOf("1/16")), "the dub echo on the melody (the producer's, 2026-12-05)")
+        // A sound's own chain after its role's: a second Delay (the sound's chorus) added beside the role's echo, and
+        // a Revamp the sound wants a second of, not the strip's first moved twice.
+        const chorus = {device: "Delay", says: "chorus", settings: {delayMusical: "Off", delayMillis: 12, lfoDepth: 3, wet: -8, dry: 0}}
+        const own = effectSteps("reggae", dub.effects, now, catalog, new Set(), undefined, track => track.ref === "t1" ? [chorus] : [])
+            .filter(step => step.plan.op === "add_effect" && step.plan.track === "t1").map(step => step.says)
+        assert.equal(own.filter(says => says.includes("(Delay")).length, 2, `the role's echo and the sound's chorus: ${own.join("; ")}`)
+        assert.ok(own.at(-1)?.includes("chorus"), "the sound's own last")
         const cleared = effectSteps("house", house.effects, now, catalog)
         assert.ok(cleared.some(step => step.plan.op === "ramp" && step.plan.ref === "t2.fx1.highPass/frequency" && step.plan.to === 150), "the keys' strip EQ glides to cut the lows")
         assert.ok(!effectSteps("house", house.effects, now, catalog, new Set(["Keys"])).some(step => step.plan.op === "ramp" && step.plan.ref === "t2.fx1.highPass/frequency"), "a part's own cut stays")

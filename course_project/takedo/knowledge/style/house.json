@@ -59,7 +59,18 @@
       ],
       "level_db": -9,
       "rhythm": "..x...x...x...x.",
-      "hit_beats": 0.25
+      "hit_beats": 0.25,
+      "effects": [
+        {
+          "device": "Waveshaper",
+          "says": "a warm, round house bass",
+          "settings": {
+            "inputGain": 6,
+            "outputGain": -4,
+            "mix": 0.3
+          }
+        }
+      ]
     },
     "chords": {
       "sound": "GeneralUser GS/Bright Grand Piano",
@@ -74,7 +85,31 @@
         "minor": "i7:8 iv7:8"
       },
       "rhythm": "x..x..x...x..x..",
-      "hit_beats": 0.3
+      "hit_beats": 0.3,
+      "effects": [
+        {
+          "device": "Compressor",
+          "says": "a squashed 90s house piano",
+          "settings": {
+            "threshold": -20,
+            "ratio": 4,
+            "attack": 2,
+            "release": 80,
+            "automakeup": 1
+          }
+        },
+        {
+          "device": "DattorroReverb",
+          "says": "a short bright room",
+          "settings": {
+            "decay": 0.45,
+            "damping": 0.3,
+            "preDelay": 10,
+            "wet": -16,
+            "dry": 0
+          }
+        }
+      ]
     },
     "lead": {
       "sound": "openDAW/Leslie 5",
@@ -84,7 +119,35 @@
       ],
       "velocity": 0.75,
       "level_db": -15,
-      "phrase_bars": 4
+      "phrase_bars": 4,
+      "effects": [
+        {
+          "device": "Delay",
+          "says": "the organ through a spinning speaker",
+          "settings": {
+            "delayMusical": "Off",
+            "preSyncTimeLeft": "Off",
+            "preSyncTimeRight": "Off",
+            "delayMillis": 4,
+            "lfoSpeed": 5,
+            "lfoDepth": 1,
+            "feedback": 0.0,
+            "cross": 0.5,
+            "filter": 0,
+            "wet": -4,
+            "dry": 0
+          }
+        },
+        {
+          "device": "Waveshaper",
+          "says": "organ grit",
+          "settings": {
+            "inputGain": 8,
+            "outputGain": -5,
+            "mix": 0.35
+          }
+        }
+      ]
     }
   },
   "layers": [
@@ -97,7 +160,26 @@
         79
       ],
       "velocity": 0.4,
-      "level_db": -20
+      "level_db": -20,
+      "effects": [
+        {
+          "device": "Delay",
+          "says": "a wide disco string ensemble",
+          "settings": {
+            "delayMusical": "Off",
+            "preSyncTimeLeft": "Off",
+            "preSyncTimeRight": "Off",
+            "delayMillis": 18,
+            "lfoSpeed": 0.3,
+            "lfoDepth": 4,
+            "feedback": 0.1,
+            "cross": 0.7,
+            "filter": 0,
+            "wet": -6,
+            "dry": 0
+          }
+        }
+      ]
     },
     {
       "name": "House Pluck",
@@ -109,7 +191,20 @@
         86
       ],
       "velocity": 0.4,
-      "level_db": -22
+      "level_db": -22,
+      "effects": [
+        {
+          "device": "DattorroReverb",
+          "says": "a bright room",
+          "settings": {
+            "decay": 0.55,
+            "damping": 0.3,
+            "preDelay": 10,
+            "wet": -16,
+            "dry": 0
+          }
+        }
+      ]
     }
   ],
   "master": "clean, punchy and loud: a tight low end with the bass ducking under the kick, a little drum-bus drive, open highs, no lofi roll-off",

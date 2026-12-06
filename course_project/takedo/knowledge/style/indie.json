@@ -20,7 +20,18 @@
       "rhythm": "x.x.x.x.x.x.x.x.",
       "hit_beats": 0.45,
       "velocity": 0.7,
-      "level_db": -10
+      "level_db": -10,
+      "effects": [
+        {
+          "device": "Waveshaper",
+          "says": "a warm, slightly driven bass",
+          "settings": {
+            "inputGain": 6,
+            "outputGain": -4,
+            "mix": 0.3
+          }
+        }
+      ]
     },
     "chords": {
       "sound": "GeneralUser GS/Clean Guitar",
@@ -35,7 +46,29 @@
       "add": {
         "major": "I:4 vi:4 IVmaj7:4 V:4",
         "minor": "i:4 VI:4 III:4 VII:4"
-      }
+      },
+      "effects": [
+        {
+          "device": "Waveshaper",
+          "says": "the clean amp's edge",
+          "settings": {
+            "inputGain": 6,
+            "outputGain": -4,
+            "mix": 0.25
+          }
+        },
+        {
+          "device": "DattorroReverb",
+          "says": "a spring reverb",
+          "settings": {
+            "decay": 0.5,
+            "damping": 0.3,
+            "preDelay": 10,
+            "wet": -14,
+            "dry": 0
+          }
+        }
+      ]
     },
     "lead": {
       "sound": "GeneralUser GS/Glockenspiel",
@@ -45,7 +78,37 @@
       ],
       "phrase_bars": 8,
       "velocity": 0.6,
-      "level_db": -16
+      "level_db": -16,
+      "effects": [
+        {
+          "device": "DattorroReverb",
+          "says": "the glockenspiel ringing out",
+          "settings": {
+            "decay": 0.7,
+            "damping": 0.4,
+            "preDelay": 10,
+            "wet": -12,
+            "dry": 0
+          }
+        },
+        {
+          "device": "Delay",
+          "says": "a little tape wobble",
+          "settings": {
+            "delayMusical": "Off",
+            "preSyncTimeLeft": "Off",
+            "preSyncTimeRight": "Off",
+            "delayMillis": 6,
+            "lfoSpeed": 0.45,
+            "lfoDepth": 1.5,
+            "feedback": 0.0,
+            "cross": 0.0,
+            "filter": 0,
+            "wet": -12,
+            "dry": 0
+          }
+        }
+      ]
     }
   },
   "layers": [
@@ -59,7 +122,26 @@
         81
       ],
       "velocity": 0.5,
-      "level_db": -21
+      "level_db": -21,
+      "effects": [
+        {
+          "device": "Delay",
+          "says": "a chorused 12-string jangle",
+          "settings": {
+            "delayMusical": "Off",
+            "preSyncTimeLeft": "Off",
+            "preSyncTimeRight": "Off",
+            "delayMillis": 12,
+            "lfoSpeed": 0.6,
+            "lfoDepth": 3,
+            "feedback": 0.1,
+            "cross": 0.6,
+            "filter": 0,
+            "wet": -8,
+            "dry": 0
+          }
+        }
+      ]
     },
     {
       "name": "Indie Crunch",
@@ -70,7 +152,30 @@
         67
       ],
       "velocity": 0.4,
-      "level_db": -26
+      "level_db": -26,
+      "effects": [
+        {
+          "device": "Waveshaper",
+          "says": "an amp pushed to crunch",
+          "settings": {
+            "inputGain": 12,
+            "outputGain": -7,
+            "mix": 0.5
+          }
+        },
+        {
+          "device": "Revamp",
+          "says": "through a speaker cabinet",
+          "settings": {
+            "lowPass/enabled": 1,
+            "lowPass/frequency": 6500,
+            "midBell/enabled": 1,
+            "midBell/frequency": 1200,
+            "midBell/gain": 3,
+            "midBell/q": 0.8
+          }
+        }
+      ]
     }
   ],
   "master": "natural and a little raw: mid-forward guitars, roomy drums, light compression keeping the dynamics; clear, not muddy, not hyper-polished, no heavy low-pass",

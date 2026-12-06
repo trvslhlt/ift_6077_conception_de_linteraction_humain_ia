@@ -51,7 +51,18 @@
       ],
       "level_db": -10,
       "rhythm": ".xxx.xxx.xxx.xxx",
-      "hit_beats": 0.2
+      "hit_beats": 0.2,
+      "effects": [
+        {
+          "device": "Waveshaper",
+          "says": "the 303 driven into acid grit",
+          "settings": {
+            "inputGain": 14,
+            "outputGain": -8,
+            "mix": 0.5
+          }
+        }
+      ]
     },
     "chords": {
       "sound": "openDAW/String Brass",
@@ -69,7 +80,29 @@
       "add": {
         "major": "vi7:8 V:4 ii7:4",
         "minor": "i7:8 VII:4 iv7:4"
-      }
+      },
+      "effects": [
+        {
+          "device": "Waveshaper",
+          "says": "dark, grainy brass",
+          "settings": {
+            "inputGain": 6,
+            "outputGain": -4,
+            "mix": 0.3
+          }
+        },
+        {
+          "device": "DattorroReverb",
+          "says": "a big dark warehouse",
+          "settings": {
+            "decay": 0.85,
+            "damping": 0.6,
+            "preDelay": 25,
+            "wet": -14,
+            "dry": 0
+          }
+        }
+      ]
     },
     "lead": {
       "sound": "openDAW/Hollow",
@@ -79,7 +112,37 @@
       ],
       "velocity": 0.6,
       "level_db": -17,
-      "phrase_bars": 4
+      "phrase_bars": 4,
+      "effects": [
+        {
+          "device": "Delay",
+          "says": "a hollow, wavering lead",
+          "settings": {
+            "delayMusical": "Off",
+            "preSyncTimeLeft": "Off",
+            "preSyncTimeRight": "Off",
+            "delayMillis": 12,
+            "lfoSpeed": 0.6,
+            "lfoDepth": 3,
+            "feedback": 0.1,
+            "cross": 0.6,
+            "filter": 0,
+            "wet": -8,
+            "dry": 0
+          }
+        },
+        {
+          "device": "DattorroReverb",
+          "says": "a dark warehouse",
+          "settings": {
+            "decay": 0.8,
+            "damping": 0.6,
+            "preDelay": 25,
+            "wet": -14,
+            "dry": 0
+          }
+        }
+      ]
     }
   },
   "layers": [
@@ -92,7 +155,20 @@
         79
       ],
       "velocity": 0.35,
-      "level_db": -24
+      "level_db": -24,
+      "effects": [
+        {
+          "device": "DattorroReverb",
+          "says": "a huge dark space",
+          "settings": {
+            "decay": 0.95,
+            "damping": 0.6,
+            "preDelay": 40,
+            "wet": -8,
+            "dry": 0
+          }
+        }
+      ]
     },
     {
       "name": "Techno Acid",
@@ -104,7 +180,18 @@
         67
       ],
       "velocity": 0.5,
-      "level_db": -22
+      "level_db": -22,
+      "effects": [
+        {
+          "device": "Waveshaper",
+          "says": "acid squelch driven hard",
+          "settings": {
+            "inputGain": 16,
+            "outputGain": -9,
+            "mix": 0.6
+          }
+        }
+      ]
     }
   ],
   "master": "dark, dense and driving: a heavy mono low end, the kick loudest, highs controlled rather than bright, a little analog grit",

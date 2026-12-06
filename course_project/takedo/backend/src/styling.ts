@@ -16,7 +16,7 @@ import {memberActor, type MemberName} from "./team.ts"
 import {type ControlDeck, Offered, Starter} from "./controls.ts"
 import {StyleBook} from "./styleBook.ts"
 import {soundsAgainst} from "./soundFit.ts"
-import {type Move, partName, type PartSpec, restyleMoves, type Rule, type Template, templateRoles, templateText} from "./restyle.ts"
+import {type Move, partName, type PartSpec, restyleMoves, type Rule, type Template, templateChains, templateRoles, templateText} from "./restyle.ts"
 import type {Coordinator} from "./coordinator.ts"
 
 // A style change by its template (restyle.ts, knowledge/style/): the parts by code, the style's controls, its space
@@ -343,7 +343,7 @@ export class Styling {
         // The space and the master are the mix engineer's; a part's own chain (its character) the sound designer's.
         const roleBy = templateRoles(template)
         const placed = styleSteps(style, template.space, snapshot, roleBy).steps.map(step => ({step, by: memberActor("mix_engineer")}))
-        const effected = effectSteps(style, template.effects, snapshot, this.#host.catalog, own, roleBy).map(step => ({step,
+        const effected = effectSteps(style, template.effects, snapshot, this.#host.catalog, own, roleBy, templateChains(template)).map(step => ({step,
             by: memberActor(step.plan.op === "add_effect" ? step.plan.track === "master" ? "mix_engineer" : "sound_designer"
                 : "ref" in step.plan && step.plan.ref.startsWith("master.") ? "mix_engineer" : "sound_designer")}))
         // One device at a time per chain (two added to one track at once would claim it twice), chains at once.

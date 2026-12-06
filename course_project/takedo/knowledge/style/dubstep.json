@@ -74,7 +74,35 @@
       "add": {
         "major": "vi:8 IV:4 V:4",
         "minor": "i:8 VI:4 VII:4"
-      }
+      },
+      "effects": [
+        {
+          "device": "Delay",
+          "says": "the organ through a spinning speaker",
+          "settings": {
+            "delayMusical": "Off",
+            "preSyncTimeLeft": "Off",
+            "preSyncTimeRight": "Off",
+            "delayMillis": 4,
+            "lfoSpeed": 5,
+            "lfoDepth": 1,
+            "feedback": 0.0,
+            "cross": 0.5,
+            "filter": 0,
+            "wet": -4,
+            "dry": 0
+          }
+        },
+        {
+          "device": "Waveshaper",
+          "says": "driven organ",
+          "settings": {
+            "inputGain": 10,
+            "outputGain": -6,
+            "mix": 0.4
+          }
+        }
+      ]
     },
     "lead": {
       "sound": "openDAW/Retro Square",
@@ -84,7 +112,27 @@
       ],
       "velocity": 0.65,
       "level_db": -16,
-      "phrase_bars": 8
+      "phrase_bars": 8,
+      "effects": [
+        {
+          "device": "Waveshaper",
+          "says": "a gritty square",
+          "settings": {
+            "inputGain": 12,
+            "outputGain": -7,
+            "mix": 0.5
+          }
+        },
+        {
+          "device": "Crusher",
+          "says": "digital grit",
+          "settings": {
+            "bits": 8,
+            "crush": 0,
+            "mix": 0.2
+          }
+        }
+      ]
     }
   },
   "layers": [
@@ -97,7 +145,20 @@
         74
       ],
       "velocity": 0.35,
-      "level_db": -24
+      "level_db": -24,
+      "effects": [
+        {
+          "device": "DattorroReverb",
+          "says": "a dark cavern",
+          "settings": {
+            "decay": 0.85,
+            "damping": 0.6,
+            "preDelay": 30,
+            "wet": -12,
+            "dry": 0
+          }
+        }
+      ]
     },
     {
       "name": "Dubstep Chime",
@@ -109,7 +170,20 @@
         84
       ],
       "velocity": 0.4,
-      "level_db": -24
+      "level_db": -24,
+      "effects": [
+        {
+          "device": "DattorroReverb",
+          "says": "chimes in the dark",
+          "settings": {
+            "decay": 0.7,
+            "damping": 0.5,
+            "preDelay": 20,
+            "wet": -14,
+            "dry": 0
+          }
+        }
+      ]
     }
   ],
   "master": "sub-heavy and dark with room to breathe: a mono sub under 60 Hz the loudest thing, dry drums against long dub-style reverb and delay on the rest, no lofi roll-off",

@@ -51,7 +51,18 @@
       ],
       "level_db": -9,
       "rhythm": "x.....x...x.....",
-      "hit_beats": 1
+      "hit_beats": 1,
+      "effects": [
+        {
+          "device": "Waveshaper",
+          "says": "a dusty upright, driven like a sample off vinyl",
+          "settings": {
+            "inputGain": 6,
+            "outputGain": -4,
+            "mix": 0.3
+          }
+        }
+      ]
     },
     "chords": {
       "sound": "GeneralUser GS/Grand Piano",
@@ -70,7 +81,26 @@
         "minor": "i7:8 iv7:8"
       },
       "rhythm": "x.....x.........",
-      "hit_beats": 1.5
+      "hit_beats": 1.5,
+      "effects": [
+        {
+          "device": "Delay",
+          "says": "the piano wavering like a worn record",
+          "settings": {
+            "delayMusical": "Off",
+            "preSyncTimeLeft": "Off",
+            "preSyncTimeRight": "Off",
+            "delayMillis": 6,
+            "lfoSpeed": 0.45,
+            "lfoDepth": 1.5,
+            "feedback": 0.0,
+            "cross": 0.0,
+            "filter": 0,
+            "wet": -10,
+            "dry": 0
+          }
+        }
+      ]
     },
     "lead": {
       "sound": "GeneralUser GS/Bright Grand Piano",
@@ -79,7 +109,35 @@
         79
       ],
       "velocity": 0.6,
-      "level_db": -15
+      "level_db": -15,
+      "effects": [
+        {
+          "device": "Crusher",
+          "says": "sampled grit",
+          "settings": {
+            "bits": 10,
+            "crush": 0,
+            "mix": 0.2
+          }
+        },
+        {
+          "device": "Delay",
+          "says": "record wobble",
+          "settings": {
+            "delayMusical": "Off",
+            "preSyncTimeLeft": "Off",
+            "preSyncTimeRight": "Off",
+            "delayMillis": 6,
+            "lfoSpeed": 0.45,
+            "lfoDepth": 1.5,
+            "feedback": 0.0,
+            "cross": 0.0,
+            "filter": 0,
+            "wet": -12,
+            "dry": 0
+          }
+        }
+      ]
     }
   },
   "layers": [
@@ -92,7 +150,35 @@
         79
       ],
       "velocity": 0.4,
-      "level_db": -24
+      "level_db": -24,
+      "effects": [
+        {
+          "device": "Crusher",
+          "says": "strings chopped from a soul record",
+          "settings": {
+            "bits": 12,
+            "crush": 0,
+            "mix": 0.3
+          }
+        },
+        {
+          "device": "Delay",
+          "says": "record wobble",
+          "settings": {
+            "delayMusical": "Off",
+            "preSyncTimeLeft": "Off",
+            "preSyncTimeRight": "Off",
+            "delayMillis": 6,
+            "lfoSpeed": 0.45,
+            "lfoDepth": 1.5,
+            "feedback": 0.0,
+            "cross": 0.0,
+            "filter": 0,
+            "wet": -12,
+            "dry": 0
+          }
+        }
+      ]
     },
     {
       "name": "Boom Bap Vibes",
@@ -104,7 +190,35 @@
         84
       ],
       "velocity": 0.45,
-      "level_db": -22
+      "level_db": -22,
+      "effects": [
+        {
+          "device": "Delay",
+          "says": "vibes off a worn record",
+          "settings": {
+            "delayMusical": "Off",
+            "preSyncTimeLeft": "Off",
+            "preSyncTimeRight": "Off",
+            "delayMillis": 6,
+            "lfoSpeed": 0.45,
+            "lfoDepth": 1.5,
+            "feedback": 0.0,
+            "cross": 0.0,
+            "filter": 0,
+            "wet": -10,
+            "dry": 0
+          }
+        },
+        {
+          "device": "Crusher",
+          "says": "sampled grit",
+          "settings": {
+            "bits": 12,
+            "crush": 0,
+            "mix": 0.15
+          }
+        }
+      ]
     }
   ],
   "master": "dry and punchy, the drums loud; a gritty 12-bit sampler top end and gentle vinyl warmth, but not the low-passed softness of lofi",

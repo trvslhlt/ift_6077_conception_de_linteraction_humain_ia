@@ -55,7 +55,18 @@
       ],
       "level_db": -9,
       "rhythm": ".xxx.xxx.xxx.xxx",
-      "hit_beats": 0.2
+      "hit_beats": 0.2,
+      "effects": [
+        {
+          "device": "Waveshaper",
+          "says": "a thick, driven synth bass",
+          "settings": {
+            "inputGain": 8,
+            "outputGain": -5,
+            "mix": 0.35
+          }
+        }
+      ]
     },
     "chords": {
       "sound": "GeneralUser GS/Polysynth",
@@ -70,7 +81,26 @@
         "major": "vi:4 IV:4 I:4 V:4",
         "minor": "i:4 VI:4 III:4 VII:4"
       },
-      "hit_beats": 0.45
+      "hit_beats": 0.45,
+      "effects": [
+        {
+          "device": "Delay",
+          "says": "a wide, detuned supersaw spread",
+          "settings": {
+            "delayMusical": "Off",
+            "preSyncTimeLeft": "Off",
+            "preSyncTimeRight": "Off",
+            "delayMillis": 18,
+            "lfoSpeed": 0.3,
+            "lfoDepth": 4,
+            "feedback": 0.1,
+            "cross": 0.7,
+            "filter": 0,
+            "wet": -6,
+            "dry": 0
+          }
+        }
+      ]
     },
     "lead": {
       "sound": "openDAW/Stoned",
@@ -80,7 +110,37 @@
       ],
       "velocity": 0.9,
       "level_db": -13,
-      "phrase_bars": 8
+      "phrase_bars": 8,
+      "effects": [
+        {
+          "device": "Delay",
+          "says": "a wide lead",
+          "settings": {
+            "delayMusical": "Off",
+            "preSyncTimeLeft": "Off",
+            "preSyncTimeRight": "Off",
+            "delayMillis": 12,
+            "lfoSpeed": 0.6,
+            "lfoDepth": 3,
+            "feedback": 0.1,
+            "cross": 0.6,
+            "filter": 0,
+            "wet": -8,
+            "dry": 0
+          }
+        },
+        {
+          "device": "DattorroReverb",
+          "says": "a big festival hall",
+          "settings": {
+            "decay": 0.75,
+            "damping": 0.4,
+            "preDelay": 20,
+            "wet": -14,
+            "dry": 0
+          }
+        }
+      ]
     }
   },
   "layers": [
@@ -93,7 +153,26 @@
         79
       ],
       "velocity": 0.35,
-      "level_db": -22
+      "level_db": -22,
+      "effects": [
+        {
+          "device": "Delay",
+          "says": "a wide sweep",
+          "settings": {
+            "delayMusical": "Off",
+            "preSyncTimeLeft": "Off",
+            "preSyncTimeRight": "Off",
+            "delayMillis": 18,
+            "lfoSpeed": 0.3,
+            "lfoDepth": 4,
+            "feedback": 0.1,
+            "cross": 0.7,
+            "filter": 0,
+            "wet": -6,
+            "dry": 0
+          }
+        }
+      ]
     },
     {
       "name": "EDM Pluck",
@@ -105,7 +184,31 @@
         86
       ],
       "velocity": 0.4,
-      "level_db": -22
+      "level_db": -22,
+      "effects": [
+        {
+          "device": "Delay",
+          "says": "eighth echoes trailing the pluck",
+          "settings": {
+            "delayMusical": "1/8",
+            "feedback": 0.35,
+            "filter": -0.2,
+            "wet": -14,
+            "dry": 0
+          }
+        },
+        {
+          "device": "DattorroReverb",
+          "says": "a bright room",
+          "settings": {
+            "decay": 0.6,
+            "damping": 0.3,
+            "preDelay": 10,
+            "wet": -16,
+            "dry": 0
+          }
+        }
+      ]
     }
   ],
   "master": "loud, wide and bright: everything ducking under the kick (sidechain pump), a big hall on the lead, limited hard for festival loudness",

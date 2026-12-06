@@ -6,7 +6,7 @@ import type {Catalog} from "./catalog.ts"
 import {chordHits, parseKey, parseProgression} from "./compose.ts"
 import {type Hit, hitOf} from "./generate.ts"
 import {expandPattern, type Knowledge} from "./knowledge.ts"
-import {effectsText, type Role, roleOf, type Space, type StyleEffects} from "./mixProfiles.ts"
+import {effectsText, type Role, roleOf, type Space, type StyleEffect, type StyleEffects} from "./mixProfiles.ts"
 import {playing} from "./blend.ts"
 import {soundOf} from "./soundFit.ts"
 
@@ -43,6 +43,10 @@ export type PartSpec = {
     add?: { major: string, minor: string }      // chords: the progression written when the song has no chords
     tone?: { low_cut: number, high_cut: number } // a high- and low-pass on the part (Hz; 20 and 20000 for none)
     heard?: boolean                             // its level and tone came from the producer's approval (learnPart)
+    // The sound's own character, on its track after its role's chain (2026-12-06, the producer: "many of the issues i
+    // hear in each template is that the sounds have no character (off the shelf midi sounds)"): a role's chain is one
+    // for every part in it, a guitar and a pluck layer alike; this one is for this sound.
+    effects?: StyleEffect[]
 }
 // A layer: a part every song in the style gets on top of its roles, written by code from the harmony (2026-12-04, the
 // producer: "every style or genre should have default instruments and layers defined, then those can be deviated from
@@ -195,6 +199,12 @@ export const templateRoles = (template: Template) => (track: Track): Role => {
     const layer = (template.layers ?? []).find(candidate => named(track, candidate.name))
     if (layer !== undefined) {return layer.kind === "pad" ? "pad" : "other"}
     return roleOf(track)
+}
+
+// A track's own chain in the template (PartSpec.effects): its part's or layer's, by name as it made them.
+export const templateChains = (template: Template) => (track: Track): StyleEffect[] => {
+    const part = TemplateRoles.map(role => template.parts[role]).find(spec => spec !== undefined && named(track, partName(spec, template.style)))
+    return part?.effects ?? (template.layers ?? []).find(layer => named(track, layer.name))?.effects ?? []
 }
 
 // A lead for a song that has none (2026-12-04, the producer: "a lead should be added if one is missing and it should
@@ -622,14 +632,16 @@ export const restyleMoves = (template: Template, snapshot: Snapshot, knowledge: 
     return {moves, left, bars: song}
 }
 
+const chainText = (effects: ReadonlyArray<StyleEffect> | undefined): string =>
+    effects === undefined || effects.length === 0 ? "" : `, its own character: ${effects.map(effect => `${effect.says} (${effect.device})`).join(", ")}`
 // The template as the Team Lead and workers read it: its parts, master and the producer's rules.
 export const templateText = (template: Template, rules: ReadonlyArray<Rule>): string => [
     `${template.style}: ${template.about}. Tempo ${template.tempo[0]}–${template.tempo[1]} BPM.`,
     ...TemplateRoles.flatMap(role => {
         const spec = template.parts[role]
-        return spec === undefined ? [] : [`${role}: ${spec.keep ? "the song's own part, kept" : spec.synth !== undefined ? `${spec.synth.name} (${spec.synth.device}: ${Object.entries(spec.synth.settings).map(([path, value]) => `${path} ${value}`).join(", ")}; a part already on ${spec.synth.device} is kept and set so)` : spec.kit !== undefined ? `${spec.kit.name} (${spec.kit.pads.map(pad => pad.sample).join(", ")})` : spec.sound}${spec.tone ? `, low cut ${spec.tone.low_cut} Hz, high cut ${spec.tone.high_cut} Hz` : ""}${spec.groove ? `, groove ${spec.groove}` : ""}${spec.range ? `, notes ${spec.range[0]}–${spec.range[1]}` : ""}${spec.rhythm === "hold" ? ", chords held" : isRhythm(spec.rhythm) ? `, ${role === "bass" ? "notes" : "chords"} struck on ${spec.rhythm}, each ${spec.hit_beats ?? 0.25} beats long` : ""}`]
+        return spec === undefined ? [] : [`${role}: ${spec.keep ? "the song's own part, kept" : spec.synth !== undefined ? `${spec.synth.name} (${spec.synth.device}: ${Object.entries(spec.synth.settings).map(([path, value]) => `${path} ${value}`).join(", ")}; a part already on ${spec.synth.device} is kept and set so)` : spec.kit !== undefined ? `${spec.kit.name} (${spec.kit.pads.map(pad => pad.sample).join(", ")})` : spec.sound}${spec.tone ? `, low cut ${spec.tone.low_cut} Hz, high cut ${spec.tone.high_cut} Hz` : ""}${spec.groove ? `, groove ${spec.groove}` : ""}${spec.range ? `, notes ${spec.range[0]}–${spec.range[1]}` : ""}${spec.rhythm === "hold" ? ", chords held" : isRhythm(spec.rhythm) ? `, ${role === "bass" ? "notes" : "chords"} struck on ${spec.rhythm}, each ${spec.hit_beats ?? 0.25} beats long` : ""}${chainText(spec.effects)}`]
     }),
-    ...(template.layers ?? []).map(layer => `layer ${layer.name}: ${layer.sound ?? layer.synth?.name}, ${layer.kind === "pad" ? "the chords held" : `the chords' tones rising on ${layer.pattern}`}, notes ${(layer.range ?? [55, 79]).join("–")}`),
+    ...(template.layers ?? []).map(layer => `layer ${layer.name}: ${layer.sound ?? layer.synth?.name}, ${layer.kind === "pad" ? "the chords held" : `the chords' tones rising on ${layer.pattern}`}, notes ${(layer.range ?? [55, 79]).join("–")}${chainText(layer.effects)}`),
     `master: ${template.master}`,
     `space: ${template.space.summary}`,
     `effects (by code, once the parts are in): ${effectsText(template.effects)}`,

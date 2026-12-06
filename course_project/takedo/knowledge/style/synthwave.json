@@ -60,7 +60,18 @@
       "rhythm": "X.x.x.x.X.x.x.x.",
       "hit_beats": 0.4,
       "velocity": 0.75,
-      "level_db": -9
+      "level_db": -9,
+      "effects": [
+        {
+          "device": "Waveshaper",
+          "says": "a warm, analog square bass",
+          "settings": {
+            "inputGain": 6,
+            "outputGain": -4,
+            "mix": 0.3
+          }
+        }
+      ]
     },
     "chords": {
       "sound": "GeneralUser GS/Synth Strings 1",
@@ -84,7 +95,26 @@
       ],
       "phrase_bars": 8,
       "velocity": 0.75,
-      "level_db": -13
+      "level_db": -13,
+      "effects": [
+        {
+          "device": "Delay",
+          "says": "an 80s chorus on the lead",
+          "settings": {
+            "delayMusical": "Off",
+            "preSyncTimeLeft": "Off",
+            "preSyncTimeRight": "Off",
+            "delayMillis": 12,
+            "lfoSpeed": 0.6,
+            "lfoDepth": 3,
+            "feedback": 0.1,
+            "cross": 0.6,
+            "filter": 0,
+            "wet": -8,
+            "dry": 0
+          }
+        }
+      ]
     }
   },
   "layers": [
