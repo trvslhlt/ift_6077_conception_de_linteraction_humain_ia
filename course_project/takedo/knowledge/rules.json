@@ -96,6 +96,21 @@
       "date": "2026-12-05",
       "layer": "Ambient Pad",
       "not_sound": "GeneralUser GS/Bowed Glass"
+    },
+    {
+      "style": "jazz",
+      "role": "lead",
+      "text": "Jazz lead melody is warm and round with a clear attack: never a muted trumpet, harmonica-like or harsh artificial reed sound, and never a clarinet.",
+      "said": "the new instrument is not warm. it is a harsh artifical harmonica",
+      "date": "2026-12-06"
+    },
+    {
+      "style": "shoegaze",
+      "role": "lead",
+      "text": "Shoegaze melody guitar is never the GeneralUser GS Clean Guitar: it sounds like a toy. Use a real, full electric guitar tone with a defined pick attack.",
+      "said": "that one sounds like a toy",
+      "date": "2026-12-06",
+      "not_sound": "GeneralUser GS/Clean Guitar"
     }
   ]
 }
