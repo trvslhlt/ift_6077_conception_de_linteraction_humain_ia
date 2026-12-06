@@ -759,14 +759,33 @@ export class Adapter implements Terminable {
     // A track's send to a return bus (SendPlan): the bus made with its effect if it isn't there, the send made at silence
     // if the track has none to it. The level is ramped afterwards by its ref, so it glides in (no jumps).
     async #send(request: Apply, plan: SendPlan): Promise<void> {
-        const unit = this.#units().find(unit => this.#trackRef(unit) === this.#named(plan.track))
-        if (unit === undefined || unit.isOutput || unit.type === AudioUnitType.Aux) {
-            return this.#status(request, {state: "failed", reason: "unknown_ref", detail: `${plan.track} is not a track that can send`})
-        }
+        const find = () => this.#units().find(unit => this.#trackRef(unit) === this.#named(plan.track))
+        let unit = find()
         if (!/^[A-Za-z][\w -]*$/.test(plan.bus)) {return this.#status(request, {state: "failed", reason: "invalid_args", detail: `bus name ${plan.bus}`})}
         const factory = effectFactory(plan.effect.factory)
         if (factory === null) {return this.#status(request, {state: "failed", reason: "invalid_args", detail: `no audio effect ${plan.effect.factory}`})}
-        if (!(await this.#land(request))) {return}
+        // A part the same plan makes on this bar, by its name (a replacement taking over the old part's sends, 2026-12-06):
+        // landed with it, then waited for until two bars on, like a ramp's (#madeBy).
+        let landed = false
+        if (unit === undefined && !/^(t\d+|master)$/.test(plan.track)) {
+            if (!(await this.#land(request))) {return}
+            landed = true
+            const {engine} = this.#project
+            let last = engine.position.getValue(), played = 0
+            // Two bars of playing, or (stopped, in compose) a few hundred ticks while the edit making it runs.
+            for (let tries = 0; unit === undefined && (engine.isPlaying.getValue() ? played < 2 * this.#bar() : tries < 300)
+                && !this.#cancelled.has(request.id); tries++) {
+                await this.#clock.tick()
+                unit = find()
+                const position = engine.position.getValue()
+                played += this.#advance(last, position)
+                last = position
+            }
+        }
+        if (unit === undefined || unit.isOutput || unit.type === AudioUnitType.Aux) {
+            return this.#status(request, {state: "failed", reason: "unknown_ref", detail: `${plan.track} is not a track that can send`})
+        }
+        if (!landed && !(await this.#land(request))) {return}
         const {api, boxAdapters, boxGraph, parameterFieldAdapters} = this.#project
         const made = this.#tagged(request, () => this.#project.editing.modify(() => {
             let found = this.#returnBus(plan.bus)

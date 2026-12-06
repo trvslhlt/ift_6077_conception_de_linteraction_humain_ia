@@ -546,8 +546,9 @@ export class Utility implements Member {
                         return own
                     }
                     if (String(input.key).startsWith("chain/")) {this.#characterGiven(current, (input.args as Record<string, unknown> | undefined)?.track, snapshot)}
+                    const args = (input.args ?? {}) as Record<string, unknown>
                     return this.#replacing(current, String(input.replaces ?? ""), Number(input.at_bar) || 0, snapshot,
-                        bar => this.#applyKnowledge(current, String(input.key), (input.args ?? {}) as Record<string, unknown>, bar))
+                        bar => this.#applyKnowledge(current, String(input.key), args, bar), this.#madeName(String(input.key), args))
                 })),
             tool("evolve_notes", "Change a notes region's notes, in place, over several stages toward a target: notes both share glide (timing, length, velocity), new ones come in loudest first, old ones go quietest first; the last stage is the target exactly. One edit per stage, each on its own bar.", {
                 region: z.string().describe("The notes region's ref (r3), from the project's regions"),
@@ -628,10 +629,13 @@ export class Utility implements Member {
             if (typeof made === "string") {return `Not done: ${made}.`}
             current.context.card({agent: this.agent, name: this.name, doing: kind === "kit" ? "building a drum kit…" : kind === "soundfont" ? "bringing in an instrument…" : "setting up a sampler…"})
             const name = String(input.name ?? "")
-            const result = await this.#replacing(current, String(input.replaces ?? ""), Number(input.at_bar) || 0, snapshot,
-                bar => this.#run(current, made.says, made.code, bar))
-            if (refused(result)) {return result}
             current.made?.push(name)
+            const result = await this.#replacing(current, String(input.replaces ?? ""), Number(input.at_bar) || 0, snapshot,
+                bar => this.#run(current, made.says, made.code, bar), name)
+            if (refused(result)) {
+                current.made = current.made?.filter(other => other !== name)
+                return result
+            }
             if (kind !== "kit") {current.bare?.push(name)}
             // Staged, it has no ref until it lands (2026-12-03, session 10f89262: a worker aimed its new kit's fades at a guessed
             // t5, which by then was another worker's new bass).
@@ -943,16 +947,30 @@ export class Utility implements Member {
     // keeps it as automation) both staged for one bar of the direction, so they go out from one anchor and land on one bar
     // line. While playing, never at once: an edit at once lands mid-bar, and a park staged for the next bar left both
     // parts playing for a bar (2026-11-25, the trap scenario: each worker said so in its report).
-    async #replacing(current: Current, replaces: string, atBar: number, snapshot: Snapshot, write: (bar: number) => Promise<string>): Promise<string> {
+    // name: the new part's, which takes over the old one's sends (2026-12-06, session 3a24bb8b: the vibes, then a muted
+    // trumpet, then an alto sax, each new track came in dry, and the Team Lead sent the mix engineer after each one; one
+    // of those found the old track gone and its send level with it).
+    async #replacing(current: Current, replaces: string, atBar: number, snapshot: Snapshot, write: (bar: number) => Promise<string>,
+                     name?: string): Promise<string> {
         if (replaces === "") {return write(atBar)}
         const old = snapshot.tracks.find(track => track.ref === replaces)
         if (old === undefined) {return `Not done: no track ${replaces} to replace.`}
+        const sends = async (bar: number): Promise<string> => {
+            const owner = this.#owners.get("send")
+            const kept = (old.sends ?? []).filter(send => send.gain > -60)
+            if (owner === undefined || name === undefined || name === "" || kept.length === 0) {return ""}
+            const done: string[] = []
+            for (const send of kept) {
+                done.push(await this.#operate(current, owner, "send", {track: name, bus: send.bus, to_db: send.gain, over_beats: 1, at_bar: bar}))
+            }
+            return `\n${old.name}'s sends carried over: ${done.join("; ")}`
+        }
         // In compose, the old part is deleted once the new one is in (the producer, 2026-12-03: "in compose mode it should
         // be able to delete elements"; session 04ff53b7 left two parked chord tracks they then asked to have deleted).
         if (snapshot.playback.mode === "compose") {
             const written = await write(0)
             if (refused(written)) {return written}
-            return `${written}\n${await this.#run(current, `${old.name} deleted (replaced)`,
+            return `${written}${await sends(0)}\n${await this.#run(current, `${old.name} deleted (replaced)`,
                 `api.deleteAudioUnit(ref(${JSON.stringify(replaces)}).box); return ${JSON.stringify(`${old.name} deleted`)}`, 0)}`
         }
         const owner = this.#owners.get("mute")
@@ -960,7 +978,7 @@ export class Utility implements Member {
         const bar = atBar > 0 || !snapshot.playback.playing ? atBar : 1
         const written = await write(bar)
         if (refused(written)) {return written}
-        return `${written}\n${await this.#operate(current, owner, "mute", {track: replaces, muted: true, at_bar: bar})}`
+        return `${written}${await sends(bar)}\n${await this.#operate(current, owner, "mute", {track: replaces, muted: true, at_bar: bar})}`
     }
 
     async #applyKnowledge(current: Current, key: string, args: Record<string, unknown>, atBar: number): Promise<string> {
@@ -1030,6 +1048,18 @@ export class Utility implements Member {
         })
         work.pending.push(finished)
         return settle ? finished : Promise.race([early, finished])
+    }
+
+    // The track a sound entry makes, by the name it will have: the name given, else the entry's own default, else its
+    // voice's or sound's last word ("Tubular_Classics/Flute": Flute). Undefined for an entry that makes no track.
+    #madeName(key: string, args: Record<string, unknown>): string | undefined {
+        if (!key.startsWith("sound/")) {return undefined}
+        if (typeof args.name === "string" && args.name !== "") {return args.name}
+        const [entry] = this.#knowledge?.get([key]) ?? []
+        const input = (entry as { apply?: { steps?: Array<{ input?: Record<string, unknown> }> } } | undefined)?.apply?.steps?.[0]?.input ?? {}
+        if (typeof input.default_name === "string") {return input.default_name}
+        const named = [input.voice, input.sound, input.preset_name].find((value): value is string => typeof value === "string")
+        return named?.split("/").pop()
     }
 
     // An effect aimed at an instrument the job made (by its name until it lands, then its ref): it isn't bare any more.

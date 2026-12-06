@@ -1,0 +1,6 @@
+{"//": "A replacement takes over the old part's sends (2026-12-06, session 3a24bb8b: the vibes swapped for a muted trumpet, then an alto sax, then a jazz guitar, each came in dry, and the Team Lead sent the mix engineer after each one). The flute should come in with the vibraphone's reverb send, in the same job.",
+ "project": "01_good_base.odb", "mode": "compose", "messages": [
+  {"text": "create a jazz song"},
+  {"wait_ms": 30000},
+  {"text": "swap the vibraphone for a flute"},
+  {"wait_ms": 45000}]}
