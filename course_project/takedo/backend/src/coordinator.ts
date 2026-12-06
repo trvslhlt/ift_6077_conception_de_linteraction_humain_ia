@@ -21,7 +21,7 @@ import {Utility} from "./utility.ts"
 import {type Line, type Triage, triage, triageState} from "./triage.ts"
 import {Tweaks} from "./variants.ts"
 import {answersQuestion, fastEffect, fastMix, fastTone, SurePath, fastTweak} from "./fastpath.ts"
-import {effectPanel, plainName} from "./panels.ts"
+import {effectPanel, MaxGroup, plainName} from "./panels.ts"
 import {memberActor, type MemberName, MemberNames, Members, memberOf, TeamList} from "./team.ts"
 import {SoundTab} from "./soundTab.ts"
 import {Styling} from "./styling.ts"
@@ -680,7 +680,8 @@ export class Coordinator {
             : mixed !== null ? memberActor("mix_engineer")
             : single !== null ? memberActor(this.#effectMember(message, judged.effect))
             : member !== undefined && (MemberNames as readonly string[]).includes(member) ? memberActor(member as MemberName) : "agent:team_lead"
-        this.say(agent, fast.says)
+        const dialed = mixed !== null && this.#mixDial(agent, mixed.step.plan, snapshot)
+        this.say(agent, dialed ? `${fast.says} A dial for it is in the Mix panel on my card.` : fast.says)
         // The Team Lead's session never saw this exchange (its conversation is only its own turns), so a follow-up
         // ("more", "again", "too much") would reach it without what it follows (2026-12-03, session 04ff53b7: "turn the
         // piano down" done here, then "more" read as more chords).
@@ -703,6 +704,34 @@ export class Coordinator {
     }
 
     // ---------- what a message merits: a tweak's dial, its member and control (triage.ts) ----------
+
+    // A level or pan moved for a message gets a direct dial for it in the mix engineer's Mix panel, around where it
+    // went, to set it exactly (2026-12-06, the producer: "when i ask the hihats to be turned down, the mix engineer
+    // should do that but also give me a control so i can be more precise"). One per part and parameter, re-centred on
+    // each move; the panel's oldest gives way when it's full.
+    // The mix engineer's panel of level and pan dials.
+    static readonly MixPanel = "Mix"
+
+    #mixDial(agent: Actor, plan: Plan, snapshot: Snapshot): boolean {
+        if (plan.op !== "ramp") {return false}
+        const found = /^(t\d+|master)\.mix\.(volume|pan)$/.exec(plan.ref)
+        if (found === null) {return false}
+        const [, part, what] = found
+        const name = part === "master" ? "Master" : snapshot.tracks.find(track => track.ref === part)?.name ?? part
+        const volume = what === "volume"
+        const from = volume ? Math.max(-60, plan.to - 12) : -1, to = volume ? Math.min(6, plan.to + 12) : 1
+        const ref = `c:mix_${part}_${what}`
+        const panel = this.controls().filter(control => control.owner === agent && control.group === Coordinator.MixPanel)
+        if (panel.some(control => control.ref === ref)) {this.removeControl(agent, ref)}
+        else if (panel.length >= MaxGroup) {this.removeControl(agent, panel[0].ref)}
+        const dB = (value: number) => `${value > 0 ? "+" : ""}${Math.round(value)} dB`
+        const said = this.offerControl(agent, {ref, kind: "direct", widget: "dial", group: Coordinator.MixPanel,
+            label: (volume ? name : `${name} pan`).slice(0, 30), low: volume ? dB(from) : "left", high: volume ? dB(to) : "right",
+            meaning: `The ${name}'s ${volume ? "level" : "pan"}, set by hand`, value: (plan.to - from) / (to - from),
+            bind: [{ref: plan.ref, from, to}]})
+        if (!said.startsWith(Offered)) {this.#log.write("tweak_dial", {ref, said})}
+        return said.startsWith(Offered)
+    }
 
     // A dial for a tweak of a part's notes done by code (fastTweak), on the card of the member it landed with, when Jev
     // says the direction merits one (2026-11-26, the producer: members offer controls for tuning their directions; not

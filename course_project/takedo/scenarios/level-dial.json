@@ -1,0 +1,13 @@
+{
+  "//": "A level move gets a dial to set it exactly (2026-12-06, session b31ee64f, the producer: 'when i ask the hihats to be turned down, the mix engineer should do that but also give me a control so i can be more precise'). 'lower the bass': the bass down by code, and a direct dial in the mix engineer's Mix panel around its new level; moving it sets the bass's volume. Then 'turn the drums up a little': a second dial in the same panel.",
+  "project": "01_good_base.odb",
+  "mode": "compose",
+  "messages": [
+    {"text": "lower the bass"},
+    {"wait_ms": 6000},
+    {"control": "c:mix_t2_volume", "value": 0.25},
+    {"wait_ms": 4000},
+    {"text": "turn the drums up a little"},
+    {"wait_ms": 6000}
+  ]
+}
