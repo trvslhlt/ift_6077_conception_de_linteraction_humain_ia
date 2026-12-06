@@ -17,6 +17,7 @@ import type {Catalog} from "./catalog.ts"
 import {drumMap, type Knowledge, modeBrief, shortlist} from "./knowledge.ts"
 import {rolesOf, type Tweak, Tweaks, vary} from "./variants.ts"
 import {analyse} from "./analysis.ts"
+import {silenced} from "./silence.ts"
 import {hitOf, morphNotes, targetHitOf, tile} from "./generate.ts"
 import {chordHits, type ChordSpec, drumHits, intoKey, melodyHits, type MelodySpec, type MiniSpec, rangeOf} from "./compose.ts"
 import {Kinds, type Kind} from "./notebook.ts"
@@ -57,7 +58,8 @@ type Work = { done: string[], pending: Promise<string>[], late: string[] }
 // on the board, which holds its timed edits until the turn ends.
 type Current = { context: WorkerContext, task: Task, work: Work, calls: number, said?: string, direction: Direction,
     anchor: Anchor | null, applied?: string[], appliedBars?: number, job?: string, ownDrumsShown?: boolean,
-    refs?: ReadonlySet<string>, made?: string[], choice?: boolean, offered?: boolean }   // refs: the tracks when the job started; made: the parts it made, by name   // job: a worker's piece   // applied: what a knowledge entry's steps said they'd do (the fast route's reply)
+    refs?: ReadonlySet<string>, made?: string[], choice?: boolean, offered?: boolean,
+    before?: Promise<Snapshot | null>, silenceTold?: boolean, tracks?: string[] }   // before: the project, fully, as the job began   // refs: the tracks when the job started; made: the parts it made, by name   // job: a worker's piece   // applied: what a knowledge entry's steps said they'd do (the fast route's reply)
 const anchored = (when: When, anchor: Anchor | null): When =>
     when.at === "bar" && anchor !== null ? {...when, from: {position: anchor.position, played: anchor.played}} : when
 
@@ -368,6 +370,16 @@ export class Utility implements Member {
                     // A failure the model hasn't heard yet: it would report done what didn't land.
                     const late = current.work.late.splice(0)
                     if (late.length > 0) {return reply(`Not sent: since then, failed: ${late.join("; ")}. Fix it, or say in your reply it didn't land. Call reply again.`)}
+                    // Bars the piece left silent that played before (2026-12-06, c35c8b96: a bass's loop lengthened over its own
+                    // repeats, bars 5–8 gone quiet, reported untouched). Once: a silence the piece asks for stands.
+                    if (current.silenceTold !== true && current.job !== undefined && current.before !== undefined) {
+                        const [before, after] = await Promise.all([current.before, current.context.snapshot("full")])
+                        const lost = before !== null && after !== null ? silenced(before, after, current.tracks) : []
+                        if (lost.length > 0) {
+                            current.silenceTold = true
+                            return reply(`Not sent: ${lost.join("; ")}. A region's loop lengthened stops it repeating: fill those bars (its pattern copied in), unless your_task asks for them silent; then call reply again, saying what's there.`)
+                        }
+                    }
                     current.said = text
                     return reply("Sent. End your turn now.")
                 }),
@@ -1145,7 +1157,7 @@ export class Utility implements Member {
         const work: Work = {done: [], pending: [], late: []}
         const current: Current = {context, task: {message: job.message, piece: job.piece}, work, calls: 0,
             direction: job.direction, anchor: job.anchor, job: job.id, refs: new Set(snapshot.tracks.map(track => track.ref)), made: [],
-            ...(job.task.choice === true ? {choice: true} : {})}
+            ...(job.task.choice === true ? {choice: true} : {}), before: context.snapshot("full"), tracks: job.task.tracks}
         this.#current = current
         this.#handSeen = 0
         session.inbox.push(JSON.stringify({

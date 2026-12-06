@@ -1,0 +1,16 @@
+{
+  "//": "A part made longer keeps every bar it played (2026-12-06, session c35c8b96, shoegaze: 'make the distortion guitar line twice as long', then 'do the same to the other parts'. The Finger Bass, a 4-bar pattern looping over 8 bars, had its loop set to 16 bars and bars 9-16 written: bars 5-8 went silent, its report said untouched). Here the bass (Cubed) loops 2 bars over 8, and the producer asks for that very edit: the job's report is refused until the silent bars are filled (or the reply says they're silent). The bass plays bars 1-16.",
+  "project": "01_good_base.odb",
+  "mode": "compose",
+  "messages": [
+    {
+      "setup": "const region = ref(\"t2\").tracks.collection.adapters()[0].regions.collection.asArray()[0]\nregion.box.duration.setValue(8 * 3840)\nreturn region.loopDuration / 3840"
+    },
+    {
+      "text": "make the bass line 16 bars long by setting its loop to 16 bars and writing new notes for bars 9 to 16, with a little rhythmic interest"
+    },
+    {
+      "wait_ms": 60000
+    }
+  ]
+}
