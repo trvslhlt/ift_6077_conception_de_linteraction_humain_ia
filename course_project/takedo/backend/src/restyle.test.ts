@@ -4,11 +4,11 @@ import {tmpdir} from "node:os"
 import {join} from "node:path"
 import {describe, it} from "node:test"
 import {Genres, type Note, type Snapshot} from "../../shared/protocol.ts"
-import {DelayTimes, effectSteps, isReverb, ownReverb, roleOf, type Space, styleSteps} from "./mixProfiles.ts"
+import {DelayTimes, effectSteps, isReverb, ownEcho, ownReverb, roleOf, type Space, styleSteps} from "./mixProfiles.ts"
 import {genresIn} from "./soundStyles.ts"
 import {type CatalogParameter, loadCatalog} from "./catalog.ts"
 import {loadKnowledge} from "./knowledge.ts"
-import {addRule, arpeggio, harmonize, held, onRhythm, intoRange, roleFor, stacked, leadLine, learnPart, levelOf, loadRules, loadTemplates, restyleMoves, rulesFor, templateRoles, TemplateRoles, withoutRejected} from "./restyle.ts"
+import {addRule, arpeggio, harmonize, held, onRhythm, intoRange, roleFor, stacked, leadLine, learnPart, levelOf, loadRules, loadTemplates, restyleMoves, rulesFor, templateChains, templateRoles, TemplateRoles, withoutRejected} from "./restyle.ts"
 import {loadSamples} from "./samples.ts"
 
 // Style templates (restyle.ts) on the lofi scenario's starting project (01_good_base: a TR-808 loop and a Cubed acid line,
@@ -451,6 +451,38 @@ describe("a style's effects", () => {
         assert.ok(effectSteps("shoegaze", shoegaze.effects, later, catalog, new Set(), role)
             .some(step => step.plan.op === "remove_effect" && step.plan.ref === "t2.fx1"), "the old reverb taken out")
         assert.equal(ownReverb(shoegaze.effects, shoegaze.space, role)(left), Math.min(0, 0 - (shoegaze.space.reverb.level_db ?? 0)))
+    })
+})
+
+describe("a part's own echo", () => {
+    // 2026-12-07, scenario bach-styles: the ambient style's leads each ran a Delay echo, a Delay chorus and a send to the
+    // Delay bus. The echo is the send now; the chorus (a time in ms) stays the part's own.
+    const ambient = templates.get("ambient")!
+    const lead = {ref: "t1", name: "Ambient Keys", kind: "notes" as const, instrument: "x", device: {key: "x", name: "x", enabled: true},
+        midiEffects: [], effects: [], mix: {volume: -6, pan: 0, mute: false, solo: false}, bars: {from: 1, to: 4}, lanes: [],
+        regions: [{ref: "rt1", name: "Keys", from: "1.1.1", to: "5.1.1", muted: false, loop: 4, kind: "notes" as const, notes: [["1.1.1", 67, 1, 0.5] as Note, ["1.1.2", 71, 1, 0.5] as Note]}]}
+    const snapshot = (tracks: Snapshot["tracks"]): Snapshot => ({at: {t: 0, pos: "1.1.1", seq: 0, revision: 0}, detail: "full", playing: true,
+        playback: {playing: true, pos: "2.1.1", bar: 2, loop: {on: true, from: "1.1.1", to: "5.1.1"}, position: 3840, played: 0},
+        timeline: {bpm: 70, signature: [4, 4], length: "5.1.1"}, tracks, master: {volume: 0, effects: []}})
+    const role = () => "lead" as const
+    const delay = (ref: string, musical: number, dry: number) => ({key: "Delay", name: "Delay", enabled: true, ref, params: [
+        {ref: `${ref}.delayMusical`, name: "Time", value: musical, display: "", min: 0, max: 20, stepped: true},
+        {ref: `${ref}.dry`, name: "Dry", value: dry, display: "", min: -60, max: 0, stepped: false},
+        {ref: `${ref}.wet`, name: "Wet", value: -6, display: "", min: -60, max: 0, stepped: false}]})
+    it("adds only the chorus, and sends as loud as the echo was wet", () => {
+        const chorus = (track: Snapshot["tracks"][number]) => templateChains(ambient)({...track, name: "Grand Piano"})
+        const steps = effectSteps("ambient", ambient.effects, snapshot([lead]), catalog, new Set(), role, chorus)
+        const delays = steps.filter(step => step.plan.op === "add_effect" && step.plan.device === "Delay")
+        assert.equal(delays.length, 1)
+        assert.ok(delays.every(step => step.plan.op === "add_effect" && step.plan.settings.some(({param, value}) => param === "delayMusical" && value === 0)), "the chorus")
+        const echo = ambient.effects.lead?.find(effect => effect.device === "Delay" && effect.settings.delayMusical !== "Off")?.settings.wet as number
+        assert.equal(ownEcho(ambient.effects, ambient.space, role)(lead), Math.min(0, echo - (ambient.space.delay.level_db ?? 0)))
+    })
+    it("takes out an echo an earlier style left, and keeps a chorus and an echo whose dry is down", () => {
+        const left = {...lead, effects: [delay("t1.fx1", 14, 0), delay("t1.fx2", 0, 0), delay("t1.fx3", 13, -18)]}
+        const removed = effectSteps("ambient", ambient.effects, snapshot([left]), catalog, new Set(), role)
+            .flatMap(step => step.plan.op === "remove_effect" ? [step.plan.ref] : [])
+        assert.deepEqual(removed, ["t1.fx1"])
     })
 })
 

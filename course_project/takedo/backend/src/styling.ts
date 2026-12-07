@@ -9,7 +9,7 @@ import {type Anchor, type Direction, type Piece} from "./board.ts"
 import type {Captain} from "./captain.ts"
 import {isDrums} from "./analysis.ts"
 import type {Knowledge} from "./knowledge.ts"
-import {effectSteps, ownReverb, styleSteps} from "./mixProfiles.ts"
+import {effectSteps, ownEcho, ownReverb, styleSteps} from "./mixProfiles.ts"
 import {HeavyShuffle, StraightGroove, stripPlans} from "./strips.ts"
 import {effectPanel} from "./panels.ts"
 import {memberActor, type MemberName} from "./team.ts"
@@ -342,7 +342,8 @@ export class Styling {
             ...(template.layers ?? []).flatMap(layer => layer.tone === undefined ? [] : [layer.name])].filter((name): name is string => name !== null))
         // The space and the master are the mix engineer's; a part's own chain (its character) the sound designer's.
         const roleBy = templateRoles(template)
-        const placed = styleSteps(style, template.space, snapshot, roleBy, ownReverb(template.effects, template.space, roleBy, templateChains(template)))
+        const placed = styleSteps(style, template.space, snapshot, roleBy, ownReverb(template.effects, template.space, roleBy, templateChains(template)),
+            ownEcho(template.effects, template.space, roleBy, templateChains(template)))
             .steps.map(step => ({step, by: memberActor("mix_engineer")}))
         const effected = effectSteps(style, template.effects, snapshot, this.#host.catalog, own, roleBy, templateChains(template)).map(step => ({step,
             by: memberActor(step.plan.op === "add_effect" ? step.plan.track === "master" ? "mix_engineer" : "sound_designer"
