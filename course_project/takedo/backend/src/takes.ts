@@ -89,6 +89,7 @@ export const OriginalLabel = "the song as this session opened it, before anyone 
 
 export const RecallBars = 4
 const Silence = -60
+const EntryDb = 24       // a part coming back enters this far under its level, not from silence
 
 // What recalling a take sends, each timed in bars of playing from the recall (1: the next bar line): scripts (notes,
 // tempo, switches) and values (a ramp, or a set when beats is 0); first: values set at once, before (a returning part's
@@ -137,6 +138,7 @@ const differs = (a: number, b: number, by: number): boolean => Number.isFinite(a
 export const recallOf = (take: Snapshot, now: Snapshot, scope: Scope = everything): Recall => {
     const beatsPerBar = now.timeline.signature[0]
     // Mutes and switches-off a bar after the span: a ramp can start a little after its bar line, so its fade ends late.
+    const halfBars = Math.max(1, Math.floor(RecallBars / 2)), half = halfBars * beatsPerBar   // a crossfade's halves (#mix)
     const span = RecallBars * beatsPerBar, end = RecallBars + 2
     const lines = new Map<number, { code: string[], says: string[] }>()
     const line = (bar: number, code: string, says: string) => {
@@ -212,8 +214,11 @@ export const recallOf = (take: Snapshot, now: Snapshot, scope: Scope = everythin
         const muted = kept === undefined ? true : kept.mix.mute
         const leaves = kept === undefined ? scope.owns(`track ${track.ref}`) : mutes(track.ref)
         if (muted && !track.mix.mute && free("mute") && leaves) {
-            // Leaving: faded out over the span, then muted and its devices disabled.
-            if (free("volume")) {ramp(`${track.ref}.mix.volume`, Silence, "")}
+            // Leaving: held through the span's first half while the parts coming back rise, faded out over its second, then
+            // muted and its devices disabled (2026-12-07, session 91823073: "return to the original" faded the DnB parts out
+            // and the original ones in over the same 16 beats, from and to -60 dB, and halfway both were near silence:
+            // "i don't hear anything now").
+            if (free("volume")) {span > 0 ? ramp(`${track.ref}.mix.volume`, Silence, "", half, 1 + RecallBars - halfBars) : ramp(`${track.ref}.mix.volume`, Silence, "")}
             values.push({ref: `${track.ref}.mix.mute`, to: 1, beats: 0, bar: end, says: `${track.name} faded out`})
             line(end, [instrument(track, false), ...track.effects.filter(effect => effect.enabled && effect.ref !== undefined)
                 .map(effect => `ref(${JSON.stringify(effect.ref)}).enabledField.setValue(false)`)].join("; "), "")
@@ -227,9 +232,10 @@ export const recallOf = (take: Snapshot, now: Snapshot, scope: Scope = everythin
             // Coming back: silent while still muted, unmuted on the first bar line, then faded in.
             // (Faded in only when its level is the dial's to bring back; otherwise just unmuted, at the level it has.)
             const fades = free("volume") && volume !== null
-            if (fades) {first.push({ref: `${track.ref}.mix.volume`, to: Silence})}
+            // In from under its level, up over the span's first half, before the parts leaving fade (above).
+            if (fades) {first.push({ref: `${track.ref}.mix.volume`, to: span > 0 ? Math.max(Silence, volume - EntryDb) : Silence})}
             values.push({ref: `${track.ref}.mix.mute`, to: 0, beats: 0, bar: 1, says: fades ? "" : `${track.name} back in`})
-            if (fades) {ramp(`${track.ref}.mix.volume`, volume, `${track.name} faded back in`)}
+            if (fades) {ramp(`${track.ref}.mix.volume`, volume, `${track.name} faded back in`, span > 0 ? half : span)}
         } else if (volume !== null && differs(volume, track.mix.volume, 0.1) && free("volume")) {
             ramp(`${track.ref}.mix.volume`, volume, `${track.name} to ${volume.toFixed(1)} dB`)
         }

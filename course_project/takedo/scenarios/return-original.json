@@ -1,0 +1,10 @@
+{"//": "Back to the original without a dip (2026-12-07, session 91823073: \"return to the original\" after lofi and DnB faded the new parts out and the original ones in over the same 16 beats, from and to -60 dB; halfway both were near silence, \"i don't hear anything now\"). Judged by the summed level through the recall.",
+ "project": "demo_bach.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "make it a lofi beat"},
+  {"wait_ms": 35000},
+  {"text": "return to the original"},
+  {"wait_ms": 25000}
+ ]
+}

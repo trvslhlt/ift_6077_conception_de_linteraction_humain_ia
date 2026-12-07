@@ -36,7 +36,7 @@ describe("recalling a take", () => {
         assert.deepEqual(recall.scripts.slice(0, 4).map(script => /api\.setBpm\(([\d.]+)\)/.exec(script.code)?.[1]), ["93", "102", "111", "120"])
         assert.match(recall.scripts[3].code, /notes\("rt1", \[\[0,40,1,0\.787\]\]\)/, "the last stage is the take's notes")
         assert.deepEqual(recall.values.map(({ref, to, beats, bar}) => [ref, to, beats, bar]),
-            [["t1.mix.volume", -6, 16, 1], ["t2.mix.volume", -60, 16, 1], ["t2.mix.mute", 1, 0, 6]])
+            [["t1.mix.volume", -6, 16, 1], ["t2.mix.volume", -60, 8, 3], ["t2.mix.mute", 1, 0, 6]])   // a part leaving held 2 bars, faded over the last 2
     })
     it("writes back a region a rewrite deleted, over its bars, and doesn't mute the one that replaced it (cleared by that)", () => {
         const take = snapshot([track("t1", "Bass")])
@@ -76,7 +76,7 @@ describe("recalling a take", () => {
         const recall = recallOf(take, now, scopeOf({id: "k", control: "d:d1", value: 0, t: 0, label: "", snapshot: take}, entries, ["d1"]))
         assert.deepEqual(recall.values.map(({ref, to, bar}) => [ref, to, bar]), [["t1.mix.mute", 0, 1], ["t1.mix.volume", -6, 1]])
     })
-    it("brings a parked part back: devices on, at silence, then faded in", () => {
+    it("brings a parked part back: devices on, under its level, then faded in", () => {
         const reverb = {key: "DattorroReverb", name: "Reverb", enabled: true, ref: "t1.fx1", params: []}
         const take = snapshot([track("t1", "Bass", {effects: [reverb]})])
         const now = snapshot([track("t1", "Bass", {mix: {volume: -60, pan: 0, mute: true, solo: false},
@@ -85,8 +85,9 @@ describe("recalling a take", () => {
         assert.deepEqual(recall.scripts.map(script => script.bar), [1])
         assert.match(recall.scripts[0].code, /ref\("t1"\)\.inputAdapter\.ifSome\(input => input\.box\.enabled\.setValue\(true\)\)/)
         assert.match(recall.scripts[0].code, /ref\("t1\.fx1"\)\.enabledField\.setValue\(true\)/)
-        assert.deepEqual(recall.first, [{ref: "t1.mix.volume", to: -60}])
-        assert.deepEqual(recall.values.map(({ref, to, beats, bar}) => [ref, to, beats, bar]), [["t1.mix.mute", 0, 0, 1], ["t1.mix.volume", -6, 16, 1]])
+        // In 24 dB under its level, up over the first 2 bars, before parts leaving fade (session 91823073: near silence midway).
+        assert.deepEqual(recall.first, [{ref: "t1.mix.volume", to: -30}])
+        assert.deepEqual(recall.values.map(({ref, to, beats, bar}) => [ref, to, beats, bar]), [["t1.mix.mute", 0, 0, 1], ["t1.mix.volume", -6, 8, 1]])
     })
     it("brings back a level and a mute with automation lanes in a loop-off jam, where the page writes them into the lane", () => {
         const take = snapshot([track("t1", "Bass")])
