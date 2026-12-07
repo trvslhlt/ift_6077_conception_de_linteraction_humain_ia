@@ -200,7 +200,9 @@ export const TakeDoPanel = ({lifecycle, service, visible}: Construct): HTMLEleme
     const roundTrip: HTMLElement = <span data-testid="takedo-rtt">-</span>
     const ping: HTMLButtonElement = <button data-testid="takedo-ping" style={{fontSize: "10px"}}>ping</button>
     ping.onclick = () => connection.ping().catch(() => {/* shown by the status line */})
-    const cards: HTMLElement = <div data-testid="takedo-cards" style={{display: "flex", flexDirection: "column", rowGap: "0.5em"}}/>
+    // The team in two columns, the Team Lead across both, each member in a place of its own at a fixed size (2026-12-07,
+    // the producer's team view, iterated as a mock first).
+    const cards: HTMLElement = <div data-testid="takedo-cards" style={{display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "0.5em"}}/>
     const activityList: HTMLElement = (
         <ul data-testid="takedo-activity" style={{listStyle: "none", margin: "0", padding: "0", fontSize: "11px",
             display: "flex", flexDirection: "column", rowGap: "0.3em"}}/>
@@ -348,14 +350,94 @@ export const TakeDoPanel = ({lifecycle, service, visible}: Construct): HTMLEleme
     // note): a dial is a range input between its two named ends. Letting go sends the position, a direction to the
     // member. One element per agent, kept across card refreshes so a refresh never interrupts a drag.
     const controlBoxes = new Map<string, HTMLElement>()     // shown agent → its controls
+    // One control (or panel) on show at a time, the rest a roll the producer turns through in a loop; a new one comes to
+    // the front, shown, and is marked unseen until the producer looks (the pointer on its card, a turn of the roll, a
+    // touch). Every control stays in the page, the others hidden, so the scenarios find them (2026-12-07, the producer).
+    type Roll = { order: string[], showing: string | null, unseen: Set<string>, stage: HTMLElement, nav: HTMLElement }
+    const rolls = new Map<string, Roll>()
     const controlsBox = (agent: string): HTMLElement => {
         const existing = controlBoxes.get(agent)
         if (existing !== undefined) {return existing}
-        const box: HTMLElement = <div data-testid="takedo-card-controls" style={{fontSize: "11px", marginTop: "0.4em",
-            display: "flex", flexDirection: "column", rowGap: "0.5em"}}/>
+        const stage: HTMLElement = <div data-testid="takedo-card-stage" style={{flex: "1 1 0", minHeight: "0", overflow: "auto", display: "flex", flexDirection: "column"}}/>
+        const nav: HTMLElement = <div data-testid="takedo-card-roll" style={{display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "0.3em"}}/>
+        const box: HTMLElement = <div data-testid="takedo-card-controls" style={{fontSize: "11px", marginTop: "0.4em", paddingTop: "0.4em",
+            borderTop: "1px solid #2c3238", flex: "1 1 0", minHeight: "0", display: "flex", flexDirection: "column"}}>{stage}{nav}</div>
+        rolls.set(agent, {order: [], showing: null, unseen: new Set(), stage, nav})
+        stage.onpointerdown = () => seeRoll(agent)
+        // A scenario's step on a control rolls its card there first, as the producer would.
+        box.addEventListener("takedo-roll-to", event => {
+            const key = (event.target as HTMLElement).closest<HTMLElement>("[data-roll-key]")?.dataset.rollKey
+            const roll = rolls.get(agent)
+            if (key !== undefined && roll !== undefined && roll.order.includes(key)) {
+                roll.showing = key
+                seeRoll(agent)
+            }
+        })
         controlBoxes.set(agent, box)
         showControls(agent, [])
         return box
+    }
+    // The control on show counts as seen; the roll drawn again.
+    const seeRoll = (agent: string): void => {
+        const roll = rolls.get(agent)
+        if (roll === undefined) {return}
+        if (roll.showing !== null) {roll.unseen.delete(roll.showing)}
+        drawRoll(agent)
+    }
+    const turnRoll = (agent: string, by: number): void => {
+        const roll = rolls.get(agent)
+        if (roll === undefined || roll.order.length < 2) {return}
+        const at = Math.max(0, roll.order.indexOf(roll.showing ?? ""))
+        roll.showing = roll.order[(at + by + roll.order.length) % roll.order.length]
+        seeRoll(agent)
+    }
+    const rollButton = (agent: string, by: number): HTMLButtonElement => {
+        const button: HTMLButtonElement = <button data-testid={by < 0 ? "takedo-roll-prev" : "takedo-roll-next"} aria-label={by < 0 ? "Previous control" : "Next control"}
+            style={{width: "24px", height: "24px", borderRadius: "12px", border: "1px solid #3a4048", background: "#1d2126", color: "#cfd8dc",
+                cursor: "pointer", padding: "0", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "13px", lineHeight: "1"}}>{by < 0 ? "‹" : "›"}</button>
+        button.onclick = () => turnRoll(agent, by)
+        return button
+    }
+    // Which control shows, the roll's arrows, dots and place, and the card's unseen marks.
+    const drawRoll = (agent: string): void => {
+        const roll = rolls.get(agent)
+        if (roll === undefined) {return}
+        const color = memberColor(agent)
+        ;[...roll.stage.children].forEach(child => {
+            const key = (child as HTMLElement).dataset.rollKey
+            ;(child as HTMLElement).style.display = key === undefined || key === roll.showing ? "" : "none"
+        })
+        const count = roll.order.length, at = roll.order.indexOf(roll.showing ?? "")
+        const dots: HTMLElement = <span style={{display: "inline-flex", alignItems: "center", columnGap: "4px"}}/>
+        roll.order.forEach((key, index) => dots.append(<span data-roll-dot={key} data-unseen={String(roll.unseen.has(key))} style={{width: "6px", height: "6px",
+            borderRadius: "3px", display: "inline-block", background: index === at ? color : "#3a4048",
+            outline: roll.unseen.has(key) ? `1.5px solid ${color}` : "none", outlineOffset: "1.5px"}}/>))
+        const fresh = roll.showing !== null && roll.unseen.has(roll.showing)
+        const middle: HTMLElement = <span style={{display: "inline-flex", alignItems: "center", columnGap: "6px"}}>{dots}
+            <span style={{fontSize: "10px", opacity: "0.6"}}>{count > 1 ? `${at + 1} of ${count}` : ""}</span>
+            {fresh ? <span data-testid="takedo-roll-new" style={{fontSize: "10px", fontWeight: "bold", padding: "0 6px", borderRadius: "8px",
+                background: color, color: "#101214"}}>new</span> : null}</span>
+        const prev = rollButton(agent, -1), next = rollButton(agent, 1)
+        prev.style.visibility = next.style.visibility = count > 1 ? "visible" : "hidden"
+        roll.nav.replaceChildren(prev, middle, next)
+        roll.nav.style.display = count === 0 ? "none" : "flex"
+        markCard(agent)
+    }
+    // A card holding controls the producer hasn't seen: its edge pulses in its colour and "2 new" by its name.
+    const markCard = (agent: string): void => {
+        const card = cards.querySelector<HTMLElement>(`[data-agent="${agent}"]`)
+        const unseen = rolls.get(agent)?.unseen.size ?? 0
+        if (card === null) {return}
+        card.dataset.unseen = String(unseen)
+        card.classList.toggle("takedo-unseen", unseen > 0)
+        const chip = card.querySelector<HTMLElement>("[data-testid=takedo-card-new]")
+        if (chip !== null) {
+            chip.textContent = `${unseen} new`
+            chip.style.display = unseen > 0 ? "" : "none"
+        }
+        const idle = card.querySelector<HTMLElement>("[data-role=idle]")
+        if (idle !== null) {idle.style.display = unseen > 0 ? "none" : ""}
+        card.style.opacity = card.dataset.idle === "true" && unseen === 0 ? "0.75" : "1"
     }
     // Not everything is a slider: a dial (a range between its ends), a switch (two states), a choice (a few options) or
     // a button (a press). An intent control's release, flip, pick or press is sent to its owner; a direct one also sets
@@ -440,7 +522,9 @@ input.takedo-dial::-webkit-slider-runnable-track { ${track} }
 input.takedo-dial::-moz-range-track { ${track} }
 input.takedo-dial::-webkit-slider-thumb { -webkit-appearance: none; ${thumb} margin-top: -6px; }
 input.takedo-dial::-moz-range-thumb { ${thumb} }
-input.takedo-dial:active::-webkit-slider-thumb { cursor: grabbing; background: rgb(150, 205, 225); }`
+input.takedo-dial:active::-webkit-slider-thumb { cursor: grabbing; background: rgb(150, 205, 225); }
+@keyframes takedo-unseen { 0%, 100% { box-shadow: 0 0 0 0 var(--takedo-glow); } 50% { box-shadow: 0 0 0 3px var(--takedo-glow); } }
+.takedo-unseen { animation: takedo-unseen 1.8s ease-in-out infinite; }`
         document.head.append(style)
     }
     // A slider where the dial crossfades the song between two versions (the Team Lead's: the song before a style and the
@@ -616,14 +700,19 @@ input.takedo-dial:active::-webkit-slider-thumb { cursor: grabbing; background: r
         const dragged = box.querySelector("input:active, [data-dragging=true]")?.closest<HTMLElement>("[data-ref]")?.dataset.ref
         if (dragged !== undefined && controls.some(control => control.ref === dragged)) {held.set(agent, controls); return}
         held.delete(agent)
-        // A panel (controls sharing a group): one framed box under its title, in the place of its first control.
+        // A panel (controls sharing a group): one framed box under its title, in the place of its first control. Each
+        // control or panel is one place in the card's roll.
         const drawn: HTMLElement[] = []
         const panels = new Map<string, HTMLElement>()
         for (const control of controls) {
             const element = (widgets[control.widget] ?? dial)(control)
-            if (control.group === undefined) {drawn.push(element); continue}
-            const panel: HTMLElement = panels.get(control.group) ?? <div data-testid="takedo-control-panel" data-group={control.group} style={{border: "1px solid #444",
-                    borderRadius: "6px", padding: "0.35em 0.5em", display: "flex", flexWrap: "wrap", gap: "0.4em 0.6em", alignItems: "flex-start"}}>
+            if (control.group === undefined) {
+                element.dataset.rollKey = control.ref
+                drawn.push(element)
+                continue
+            }
+            const panel: HTMLElement = panels.get(control.group) ?? <div data-testid="takedo-control-panel" data-group={control.group} data-roll-key={`group:${control.group}`}
+                    style={{border: "1px solid #444", borderRadius: "6px", padding: "0.35em 0.5em", display: "flex", flexWrap: "wrap", gap: "0.4em 0.6em", alignItems: "flex-start"}}>
                     <div style={{flexBasis: "100%", display: "flex", alignItems: "center", fontWeight: "bold"}}>
                         <span style={{opacity: "0.85"}}>{control.group}</span>{doneButtons(control)}</div>
                 </div> as HTMLElement
@@ -633,7 +722,21 @@ input.takedo-dial:active::-webkit-slider-thumb { cursor: grabbing; background: r
             }
             panel.append(element)
         }
-        box.replaceChildren(...(controls.length === 0 ? [<div style={{opacity: "0.5"}}>No controls yet</div>] : drawn))
+        const roll = rolls.get(agent)!
+        const keys = drawn.map(element => element.dataset.rollKey!)
+        // New ones to the front, newest first, and shown; the one on show gone, the one now in its place.
+        const was = roll.order.indexOf(roll.showing ?? "")
+        const fresh = keys.filter(key => !roll.order.includes(key))
+        roll.order = [...[...fresh].reverse(), ...roll.order.filter(key => keys.includes(key))]
+        fresh.forEach(key => roll.unseen.add(key))
+        roll.unseen.forEach(key => {if (!keys.includes(key)) {roll.unseen.delete(key)}})
+        if (fresh.length > 0) {roll.showing = roll.order[0]}
+        else if (roll.showing === null || !keys.includes(roll.showing)) {roll.showing = roll.order[Math.min(Math.max(0, was), roll.order.length - 1)] ?? null}
+        const byKey = new Map(drawn.map(element => [element.dataset.rollKey!, element]))
+        roll.stage.replaceChildren(...(controls.length === 0
+            ? [<div style={{margin: "auto", opacity: "0.45"}}>no controls</div>]
+            : roll.order.map(key => byKey.get(key)!)))
+        drawRoll(agent)
     }
     // Each card: the member, its area, what it says it's doing, and the controls it offers the producer. One per
     // roster member from the start; an agent outside the roster gets one when it acts.
@@ -643,19 +746,31 @@ input.takedo-dial:active::-webkit-slider-thumb { cursor: grabbing; background: r
         const name = agent === card.agent ? card.name : speaker(agent).replace(/^./, letter => letter.toUpperCase())
         const id = agent.replace(/[^a-z_]/g, "")
         const area = areas.get(agent)
+        const lead = agent === "agent:team_lead"
+        const color = memberColor(agent)
+        const ellipsis = {whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis"}
         const element: HTMLElement = (
-            <div data-testid={`takedo-card-${id}`} data-agent={agent} data-actual={card.agent}
-                 style={{padding: "0.5em", border: "1px solid #444", borderLeft: `3px solid ${memberColor(agent)}`, borderRadius: "6px",
-                     background: "rgba(22, 25, 29, 0.95)"}}>
-                <div style={{fontWeight: "bold", color: memberColor(agent)}}>{name}</div>
-                {area === undefined ? null : <div style={{fontSize: "11px", opacity: "0.6"}}>{area}</div>}
+            <div data-testid={`takedo-card-${id}`} data-agent={agent} data-actual={card.agent} data-idle={String(card.doing === "")}
+                 style={{padding: "0.5em", border: "1px solid #444", borderLeft: `3px solid ${color}`, borderRadius: "6px",
+                     background: "rgba(22, 25, 29, 0.95)", boxSizing: "border-box", height: lead ? "190px" : "236px", minWidth: "0",
+                     display: "flex", flexDirection: "column", gridColumn: lead ? "1 / -1" : "auto", order: lead ? "-1" : "0"}}>
+                <div style={{display: "flex", alignItems: "baseline", columnGap: "0.4em"}}>
+                    <span style={{fontWeight: "bold", color, ...ellipsis}}>{name}</span>
+                    <span data-testid="takedo-card-new" style={{display: "none", fontSize: "10px", fontWeight: "bold", padding: "0 6px",
+                        borderRadius: "8px", background: color, color: "#101214", whiteSpace: "nowrap"}}/>
+                    {card.doing === "" ? <span data-role="idle" style={{marginLeft: "auto", fontSize: "10px", opacity: "0.55"}}>idle</span> : null}
+                </div>
+                {area === undefined ? null : <div style={{fontSize: "11px", opacity: "0.6", ...ellipsis}}>{area}</div>}
                 <div data-testid="takedo-card-doing" title={card.doing || "idle"} style={{fontSize: "11px", marginTop: "0.3em",
-                    whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis"}}>{card.doing || "idle"}</div>
+                    opacity: card.doing === "" ? "0.55" : "1", ...ellipsis}}>{card.doing || "idle"}</div>
                 {controlsBox(agent)}
             </div>
         )
+        element.style.setProperty("--takedo-glow", `${color}66`)
+        element.onpointerenter = () => seeRoll(agent)
         const existing = cards.querySelector(`[data-agent="${agent}"]`)
         if (existing === null) {cards.append(element)} else {existing.replaceWith(element)}
+        markCard(agent)
     }
     const showTeam = (members: ReadonlyArray<TeamMember>): void => {
         members.forEach(({role, name, area}) => {

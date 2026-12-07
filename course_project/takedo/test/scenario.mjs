@@ -251,9 +251,11 @@ try {
             // ✓ (keep: true) or ✗ on a control, or on the panel it's in: {"done": "<ref, or \"\" for the first>", "keep": true}.
             const selector = `[data-testid=takedo-control]${step.done === "" ? "" : `[data-ref="${step.done}"]`}` +
                 `${step.widget === undefined ? "" : `[data-widget="${step.widget}"]`}${step.kind === undefined ? "" : `[data-kind="${step.kind}"]`}`
-            const found = await page.waitForSelector(selector, {timeout: 5000}).then(() => true, () => false)
+            const found = await page.waitForSelector(selector, {timeout: 5000, state: "attached"}).then(() => true, () => false)
             const label = found ? await page.evaluate(([selector, keep]) => {
                 const control = document.querySelector(selector)
+                // One control on show per card: the card rolled to it first, as the producer would.
+                control.dispatchEvent(new CustomEvent("takedo-roll-to", {bubbles: true}))
                 const holder = control.closest("[data-testid=takedo-control-panel]") ?? control
                 holder.querySelector(`[data-done="${keep ? "keep" : "undo"}"]`)?.click()
                 return holder.dataset.group ?? control.dataset.ref
@@ -275,6 +277,8 @@ try {
         }
         if (step.hold !== undefined) {
             // The mouse pressed on a dial and never let go: {"hold": "<ref, or \"\" for the first dial>"}.
+            await page.evaluate(selector => document.querySelector(selector)?.closest("[data-testid=takedo-control]")
+                ?.dispatchEvent(new CustomEvent("takedo-roll-to", {bubbles: true})), `[data-testid=takedo-control]${step.hold === "" ? "" : `[data-ref="${step.hold}"]`} [data-testid=takedo-control-knob]`)
             const knob = page.locator(`[data-testid=takedo-control]${step.hold === "" ? "" : `[data-ref="${step.hold}"]`} [data-testid=takedo-control-knob]`).first()
             const box = await knob.boundingBox({timeout: 5000}).catch(() => null)
             if (box !== null) {
@@ -290,13 +294,14 @@ try {
             // widget, kind: the first control of that widget or kind (the Team Lead names its controls itself).
             const selector = `[data-testid=takedo-control]${step.control === "" ? "" : `[data-ref="${step.control}"]`}` +
                 `${step.widget === undefined ? "" : `[data-widget="${step.widget}"]`}${step.kind === undefined ? "" : `[data-kind="${step.kind}"]`}`
-            const found = await page.waitForSelector(selector, {timeout: 5000}).then(() => true, () => false)
+            const found = await page.waitForSelector(selector, {timeout: 5000, state: "attached"}).then(() => true, () => false)
             const label = found ? await page.evaluate(([selector, value, last, labelled]) => {
                 // labelled: only a control whose label has these words ("Bass": the new part's choice, whatever its ref).
                 const all = [...document.querySelectorAll(selector)].filter(control => labelled === null
                     || (control.querySelector("[data-role=label]") ?? control.firstElementChild)?.textContent?.includes(labelled))
                 if (all.length === 0) {return null}
                 const control = last ? all[all.length - 1] : all[0]
+                control.dispatchEvent(new CustomEvent("takedo-roll-to", {bubbles: true}))
                 // A dial is let go at the value; a switch or a choice is clicked on its option (the value's index); a button pressed.
                 const input = control.querySelector("input")
                 if (input !== null) {
