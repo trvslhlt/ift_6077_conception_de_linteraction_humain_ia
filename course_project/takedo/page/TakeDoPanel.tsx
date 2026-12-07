@@ -211,9 +211,11 @@ export const TakeDoPanel = ({lifecycle, service, visible}: Construct): HTMLEleme
     const roundTrip: HTMLElement = <span data-testid="takedo-rtt">-</span>
     const ping: HTMLButtonElement = <button data-testid="takedo-ping" style={{fontSize: "10px"}}>ping</button>
     ping.onclick = () => connection.ping().catch(() => {/* shown by the status line */})
-    // The team in two columns, the Team Lead across both, each member in a place of its own at a fixed size (2026-12-07,
-    // the producer's team view, iterated as a mock first).
-    const cards: HTMLElement = <div data-testid="takedo-cards" style={{display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "0.5em"}}/>
+    // The team in two columns, the Team Lead across both, each member in a place of its own (2026-12-07, the producer's
+    // team view, iterated as a mock first), all on screen: the rows share the column's height, the Team Lead's a little
+    // less (2026-12-07, the producer: resize the cards so they all fit without scrolling, the arranger making six).
+    const cards: HTMLElement = <div data-testid="takedo-cards" style={{display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "0.5em",
+        flex: "1 1 0", minHeight: "0", gridTemplateRows: "minmax(0, 0.6fr)", gridAutoRows: "minmax(0, 1fr)"}}/>
     const activityList: HTMLElement = (
         <ul data-testid="takedo-activity" style={{listStyle: "none", margin: "0", padding: "0", fontSize: "11px",
             display: "flex", flexDirection: "column", rowGap: "0.3em"}}/>
@@ -433,7 +435,7 @@ export const TakeDoPanel = ({lifecycle, service, visible}: Construct): HTMLEleme
         const prev = rollButton(agent, -1), next = rollButton(agent, 1)
         prev.style.visibility = next.style.visibility = count > 1 ? "visible" : "hidden"
         roll.nav.replaceChildren(prev, middle, next)
-        roll.nav.style.display = count === 0 ? "none" : "flex"
+        roll.nav.style.display = count <= 1 ? "none" : "flex"   // one control: no roll to turn, its "new" on the card's name
         markCard(agent)
     }
     // A card holding controls the producer hasn't seen: its edge pulses in its colour and "2 new" by its name.
@@ -793,7 +795,7 @@ input.takedo-dial:active::-webkit-slider-thumb { cursor: grabbing; background: r
         const element: HTMLElement = (
             <div data-testid={`takedo-card-${id}`} data-agent={agent} data-actual={card.agent} data-idle={String(card.doing === "")}
                  style={{padding: "0.5em", border: "1px solid #444", borderLeft: `3px solid ${color}`, borderRadius: "6px",
-                     background: "rgba(22, 25, 29, 0.95)", boxSizing: "border-box", height: lead ? "190px" : "236px", minWidth: "0",
+                     background: "rgba(22, 25, 29, 0.95)", boxSizing: "border-box", minHeight: "0", minWidth: "0", overflow: "hidden",
                      display: "flex", flexDirection: "column", gridColumn: lead ? "1 / -1" : "auto", order: lead ? "-1" : "0"}}>
                 <div style={{display: "flex", alignItems: "baseline", columnGap: "0.4em"}}>
                     <span style={{fontWeight: "bold", color, ...ellipsis}}>{name}</span>
@@ -959,7 +961,7 @@ input.takedo-dial:active::-webkit-slider-thumb { cursor: grabbing; background: r
                 {overview.element}
                 {activityList}
             </div>
-            <div data-testid="takedo-column-team" style={{...column, ...focus, overflow: "auto"}}>
+            <div data-testid="takedo-column-team" style={{...column, ...focus, overflow: "hidden"}}>
                 {heading("Team")}
                 {cards}
             </div>
