@@ -147,6 +147,10 @@ export const recallOf = (take: Snapshot, now: Snapshot, scope: Scope = everythin
     const laned = (lanes: ReadonlyArray<string>, ref: string): boolean => !timeline && lanes.includes(ref)
     // A mute is a switch, not a number: brought back only when no other direction changed it too.
     const mutes = (ref: string) => scope.owns(`value ${ref}.mix.mute`) && !scope.shared(`value ${ref}.mix.mute`)
+    // A part whose level comes back comes back unmuted, though another direction muted it too since: its level faded in
+    // under a mute is no part back (2026-12-07, session 5fa272c1: "return to the original" recalled the harp's level from
+    // the lofi dial's take, the ambient style had parked the harp as well, and it stayed muted: "i don't hear the harp").
+    const unmutes = (ref: string) => mutes(ref) || (scope.owns(`value ${ref}.mix.mute`) && scope.owns(`value ${ref}.mix.volume`))
     const ramp = (ref: string, to: number, says: string, beats = span, bar = 1) => values.push({ref, to, beats, bar, says})
     // The take's own tempo, never plus other directions' changes: a tempo is a choice, not an offset (2026-12-05: the
     // take's 68 BPM less a later direction's 120 → 80 brought a "back to the original" to 30 BPM).
@@ -211,7 +215,7 @@ export const recallOf = (take: Snapshot, now: Snapshot, scope: Scope = everythin
         const playing = kept.device?.enabled ?? true
         if (track.device !== null && track.device.enabled !== playing && scope.owns(`switch ${track.ref}`)) {line(playing ? 1 : end, instrument(track, playing), "")}
         const volume = scope.owns(`value ${track.ref}.mix.volume`) ? Math.min(6, Math.max(Silence, scope.value(`value ${track.ref}.mix.volume`, kept.mix.volume))) : null
-        if (!muted && track.mix.mute && free("mute") && mutes(track.ref)) {
+        if (!muted && track.mix.mute && free("mute") && unmutes(track.ref)) {
             // Coming back: silent while still muted, unmuted on the first bar line, then faded in.
             // (Faded in only when its level is the dial's to bring back; otherwise just unmuted, at the level it has.)
             const fades = free("volume") && volume !== null
@@ -232,7 +236,7 @@ export const recallOf = (take: Snapshot, now: Snapshot, scope: Scope = everythin
         const kept = take.tracks.find(candidate => candidate.ref === track.ref)
         const leaving = mix(track, kept)
         if (kept === undefined) {return}
-        const returning = !kept.mix.mute && track.mix.mute && mutes(track.ref)
+        const returning = !kept.mix.mute && track.mix.mute && unmutes(track.ref) && !laned(track.lanes, `${track.ref}.mix.mute`)
         if (!leaving) {effects(track.name, kept.effects, track.effects, track.lanes, returning)}
         // Its sends' levels: one the take hasn't (a style's echo on a part it kept, 2026-12-06 session 0158e0cd: the
         // harp's new Delay send stayed at -4 dB after its request was taken back) goes to silence.

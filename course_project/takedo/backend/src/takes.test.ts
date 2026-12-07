@@ -64,6 +64,18 @@ describe("recalling a take", () => {
         assert.deepEqual(recall.scripts.map(script => [script.bar, script.code]), [[2, 'ref("t1.fx1").enabledField.setValue(false)']])
         assert.deepEqual(recall.values.map(({ref, to, bar}) => [ref, to, bar]), [["t1.mix.mute", 0, 1], ["t1.mix.volume", -6, 1]])
     })
+    it("unmutes a part whose level it fades back in, though another direction muted it too since", () => {
+        const take = snapshot([track("t1", "Harp")])
+        const now = snapshot([track("t1", "Harp", {mix: {volume: -60, pan: 0, mute: true, solo: false}})])
+        const entries: Entry[] = [
+            {request: "a", t: 1, agent: "agent:team_lead", says: "", op: "ramp", direction: "d1",
+                touched: {...none(), values: [{ref: "t1.mix.volume", from: -6, to: -60}, {ref: "t1.mix.mute", from: 0, to: 1}]}},
+            {request: "b", t: 2, agent: "agent:team_lead", says: "", op: "set", direction: "d2",
+                touched: {...none(), values: [{ref: "t1.mix.mute", from: 1, to: 0}, {ref: "t1.mix.mute", from: 0, to: 1}]}},
+        ]
+        const recall = recallOf(take, now, scopeOf({id: "k", control: "d:d1", value: 0, t: 0, label: "", snapshot: take}, entries, ["d1"]))
+        assert.deepEqual(recall.values.map(({ref, to, bar}) => [ref, to, bar]), [["t1.mix.mute", 0, 1], ["t1.mix.volume", -6, 1]])
+    })
     it("brings a parked part back: devices on, at silence, then faded in", () => {
         const reverb = {key: "DattorroReverb", name: "Reverb", enabled: true, ref: "t1.fx1", params: []}
         const take = snapshot([track("t1", "Bass", {effects: [reverb]})])
