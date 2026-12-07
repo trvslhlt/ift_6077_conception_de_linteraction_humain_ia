@@ -25,6 +25,22 @@ export type StyleEffect = { device: string, says: string, settings: Record<strin
 export type StyleEffects = Partial<Record<Role | "master", StyleEffect[]>>
 
 const None = -60
+
+// A part's own reverb is its send to the style's shared Reverb bus, not a reverb of its own (2026-12-07, the producer:
+// "cut down the number of separate reverb effects"; scenario bach-styles: the ambient style ran six Dattorro reverbs,
+// five of them parts' own, and the engine ran out of time). A style's chain doesn't add one to a part, one an earlier
+// style left is faded out and switched off, and the part sends to the bus as loud as that reverb was wet (less the
+// return's own level). The master's reverb, one for the whole mix, stays.
+export const isReverb = (device: string): boolean => /Reverb$/.test(device)
+const ReverbWet = -12      // a reverb's wet when its settings don't say
+export const ownReverb = (effects: StyleEffects, profile: Space, roleBy: (track: Track) => Role = roleOf,
+                          chainOf: (track: Track) => ReadonlyArray<StyleEffect> = () => []) => (track: Track): number | null => {
+    const wets = [...[...effects[roleBy(track)] ?? [], ...chainOf(track)].filter(effect => isReverb(effect.device))
+        .map(effect => typeof effect.settings.wet === "number" ? effect.settings.wet : ReverbWet),
+        ...track.effects.filter(effect => effect.enabled && isReverb(effect.key))
+            .map(effect => effect.params?.find(param => param.ref === `${effect.ref}.wet`)?.value ?? ReverbWet)]
+    return wets.length === 0 ? null : Math.min(0, Math.max(...wets) - (profile.reverb.level_db ?? 0))
+}
 // openDAW's Delay times (DelayDeviceBoxAdapter.Fractions), by label: an index is what the parameter takes.
 export const DelayTimes = ["Off", "1/128", "1/96", "1/64", "1/48", "1/32", "1/24", "3/64", "1/16", "1/12", "3/32", "1/8", "1/6",
     "3/16", "1/4", "5/16", "1/3", "3/8", "7/16", "1/2", "1/1"]
@@ -60,7 +76,9 @@ const panText = (pan: number): string => pan === 0 ? "centre" : `${Math.round(Ma
 // with it. Two parts of one role are spread to either side of its place.
 export const Glide = 8
 // roleBy: a part's role as the style knows it (restyle.ts, templateRoles: the parts it made), else read from the part.
-export const styleSteps = (style: string, profile: Space, snapshot: Snapshot, roleBy: (track: Track) => Role = roleOf): { steps: Step[], says: string } => {
+// reverbOf: a part's own reverb as a send level (ownReverb), louder than its role's send if it is.
+export const styleSteps = (style: string, profile: Space, snapshot: Snapshot, roleBy: (track: Track) => Role = roleOf,
+                           reverbOf: (track: Track) => number | null = () => null): { steps: Step[], says: string } => {
     const returned = returnSettings(profile)
     const parts = snapshot.tracks.filter(track => track.kind !== "bus" && !track.mix.mute)
     const roles = new Map(parts.map(track => [track.ref, roleBy(track)]))
@@ -85,7 +103,8 @@ export const styleSteps = (style: string, profile: Space, snapshot: Snapshot, ro
         if (Math.abs(track.mix.pan - pan) > 0.02) {
             steps.push({plan: {op: "ramp", ref: `${track.ref}.mix.pan`, to: pan, beats: Glide}, when, says: `${track.name} (${role}) panned ${panText(pan)}`})
         }
-        for (const [bus, level] of [["Reverb", base.reverb], ["Delay", base.delay]] as Array<[Return, number]>) {
+        const reverb = Math.max(base.reverb, reverbOf(track) ?? None)
+        for (const [bus, level] of [["Reverb", reverb], ["Delay", base.delay]] as Array<[Return, number]>) {
             const sending = track.sends?.find(send => send.bus === bus)
             if (sending === undefined && level <= None) {continue}
             if (sending !== undefined && Math.abs(sending.gain - level) < 1) {continue}
@@ -136,7 +155,12 @@ export const effectSteps = (style: string, effects: StyleEffects, snapshot: Snap
         // Each device there set by one effect of the chain: a second of its kind (the role's echo, then the sound's
         // chorus, both Delays) is added, not the first one's settings moved.
         const claimed = new Set<Device>()
+        if (ref !== "master") {
+            audio.filter(effect => effect.enabled && isReverb(effect.key) && effect.ref !== undefined).forEach(effect => steps.push({
+                plan: {op: "remove_effect", ref: effect.ref!}, when, says: `${name}'s own ${effect.name} out: it sends to the shared reverb (${style})`}))
+        }
         for (const effect of wanted) {
+            if (ref !== "master" && isReverb(effect.device)) {continue}
             const device = catalog.device(effect.device)
             if (device === null) {continue}
             // A MIDI effect (an Arpeggio: 2026-12-04, the producer's lofi keys) goes on the part's notes, before its

@@ -4,7 +4,7 @@ import {tmpdir} from "node:os"
 import {join} from "node:path"
 import {describe, it} from "node:test"
 import {Genres, type Note, type Snapshot} from "../../shared/protocol.ts"
-import {DelayTimes, effectSteps, roleOf, type Space} from "./mixProfiles.ts"
+import {DelayTimes, effectSteps, isReverb, ownReverb, roleOf, type Space, styleSteps} from "./mixProfiles.ts"
 import {genresIn} from "./soundStyles.ts"
 import {type CatalogParameter, loadCatalog} from "./catalog.ts"
 import {loadKnowledge} from "./knowledge.ts"
@@ -435,7 +435,22 @@ describe("a style's effects", () => {
             timeline: {bpm: 110, signature: [4, 4], length: "5.1.1"}, tracks: [wall, glide], master: {volume: 0, effects: []}}
         const added = effectSteps("shoegaze", shoegaze.effects, now, catalog, new Set(), role)
             .filter(step => step.plan.op === "add_effect" && step.plan.track === "t1").map(step => step.plan.op === "add_effect" ? step.plan.device : "")
-        assert.deepEqual(added, ["Waveshaper", "Delay", "DattorroReverb"])
+        // Its chain's own reverb is a send to the shared Reverb bus instead (2026-12-07: one reverb for the mix, not one a part).
+        assert.deepEqual(added, ["Waveshaper", "Delay"])
+        const wet = shoegaze.effects.chords?.find(effect => isReverb(effect.device))?.settings.wet
+        const level = Math.min(0, (typeof wet === "number" ? wet : -12) - (shoegaze.space.reverb.level_db ?? 0))
+        const send = styleSteps("shoegaze", shoegaze.space, now, role, ownReverb(shoegaze.effects, shoegaze.space, role)).steps
+            .find(step => step.plan.op === "send" && step.plan.track === "t1" && step.plan.bus === "Reverb")
+        assert.ok(send?.then !== undefined, "the wall sends to the shared reverb")
+        const ramp = send.then({ref: "t1.send1", key: "AuxSend", name: "send", enabled: true, params: [{ref: "t1.send1.gain", name: "gain", value: -96, display: "", min: -96, max: 6, stepped: false}]}, now, false)[0]
+        assert.equal(ramp?.plan.op === "ramp" ? ramp.plan.to : null, Math.max(shoegaze.space.roles.chords.reverb, level))
+        // One an earlier style left on a part goes (faded out, switched off in Perform), its wet carried by the send.
+        const left = {...glide, effects: [{key: "DattorroReverb", name: "Dattorro Reverb", enabled: true, ref: "t2.fx1",
+            params: [{ref: "t2.fx1.wet", name: "Wet", value: 0, display: "0 dB", min: -96, max: 0, stepped: false}]}]}
+        const later: Snapshot = {...now, tracks: [wall, left]}
+        assert.ok(effectSteps("shoegaze", shoegaze.effects, later, catalog, new Set(), role)
+            .some(step => step.plan.op === "remove_effect" && step.plan.ref === "t2.fx1"), "the old reverb taken out")
+        assert.equal(ownReverb(shoegaze.effects, shoegaze.space, role)(left), Math.min(0, 0 - (shoegaze.space.reverb.level_db ?? 0)))
     })
 })
 
