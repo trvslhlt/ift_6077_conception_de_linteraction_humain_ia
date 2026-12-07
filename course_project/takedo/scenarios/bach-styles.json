@@ -1,0 +1,12 @@
+{"//": "The producer's session 5fa272c1 (2026-12-07, perform, demo_bach, loop off): lofi, jazz, then ambient, the audio breaking up as each style's parts landed, worst at the third (29k, 68k, 93k box updates in 5 s). For the dropouts and where the page's and engine's time goes.",
+ "project": "demo_bach.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "evolve into a lofi beat"},
+  {"wait_ms": 45000},
+  {"text": "now make it a jazz song"},
+  {"wait_ms": 45000},
+  {"text": "gradually slow it down and add tons of reverb for an ambient feel"},
+  {"wait_ms": 60000}
+ ]
+}
