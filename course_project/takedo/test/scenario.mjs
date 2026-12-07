@@ -265,7 +265,25 @@ try {
                 continue
             }
             await page.waitForTimeout(8000)
+            // Still drawn after ✓/✗: the card wasn't redrawn (2026-12-07, session 85fb1dc5: a dial's drag flag held it).
+            if (await page.evaluate(ref => document.querySelector(`[data-testid=takedo-control][data-ref="${ref}"]`) !== null, label)) {
+                text += " — still on the page 8 s later"
+                console.log(`  ${text}`)
+            }
             run.messages.push({text, control: true, replyMs: 0, settledMs: 8000, settled: true, replies: []})
+            continue
+        }
+        if (step.hold !== undefined) {
+            // The mouse pressed on a dial and never let go: {"hold": "<ref, or \"\" for the first dial>"}.
+            const knob = page.locator(`[data-testid=takedo-control]${step.hold === "" ? "" : `[data-ref="${step.hold}"]`} [data-testid=takedo-control-knob]`).first()
+            const box = await knob.boundingBox({timeout: 5000}).catch(() => null)
+            if (box !== null) {
+                await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+                await page.mouse.down()
+            }
+            text = box === null ? "(no dial to hold)" : "(the producer pressed a dial and held it)"
+            console.log(`> ${text}`)
+            run.messages.push({text, control: true, replyMs: 0, settledMs: 0, settled: true, replies: []})
             continue
         }
         if (step.control !== undefined) {

@@ -1,0 +1,12 @@
+{"//": "✓ on a control while a dial on the same card is held (2026-12-07, session 85fb1dc5: ✓ on the composer's \"Bass busy\" dial did nothing on screen; the backend took it and removed the control, but the card wasn't redrawn, held by a dial's drag flag). A card whose held dial is gone is drawn at once; the ✓'d control should leave the page.",
+ "project": "demo_bach.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "add a walking jazz bass"},
+  {"wait_ms": 40000},
+  {"hold": ""},
+  {"wait_ms": 1000},
+  {"done": "", "widget": "dial", "keep": true},
+  {"screenshot": "after", "whole": true}
+ ]
+}

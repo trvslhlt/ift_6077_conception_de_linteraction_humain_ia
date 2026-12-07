@@ -512,9 +512,13 @@ input.takedo-dial:active::-webkit-slider-thumb { cursor: grabbing; background: r
             delete holder.dataset.dragging
             if (control.kind === "direct") {handle.adapter?.gestureMark()}
             send(control, value)
+            redrawHeld()
         }
         holder.onpointerup = release
         holder.onpointercancel = release
+        // Capture lost with no pointerup (the window lost focus, the element was redrawn): its flag would hold every
+        // later redraw of the card (2026-12-07, session 85fb1dc5: ✓ on the composer's card did nothing on screen).
+        holder.onlostpointercapture = release
         holder.onkeydown = event => {
             const step = event.key === "ArrowUp" || event.key === "ArrowRight" ? 0.05 : event.key === "ArrowDown" || event.key === "ArrowLeft" ? -0.05 : 0
             if (step === 0) {return}
@@ -540,6 +544,13 @@ input.takedo-dial:active::-webkit-slider-thumb { cursor: grabbing; background: r
             element.append(body)
         }
         return element
+    }
+    // A card's controls that came while one of its dials was held, drawn when it's let go.
+    const held = new Map<string, ReadonlyArray<Control>>()
+    const redrawHeld = (): void => {
+        const waiting = [...held]
+        held.clear()
+        queueMicrotask(() => waiting.forEach(([agent, controls]) => showControls(agent, controls)))
     }
     const dial = (control: Control): HTMLElement =>
         control.kind === "intent" && control.owner === "agent:team_lead" && control.group === undefined ? slider(control) : knob(control)
@@ -588,8 +599,11 @@ input.takedo-dial:active::-webkit-slider-thumb { cursor: grabbing; background: r
     const widgets: Record<Control["widget"], (control: Control) => HTMLElement> = {dial, switch: toggle, choice, button: press}
     const showControls = (agent: string, controls: ReadonlyArray<Control>): void => {
         const box = controlsBox(agent)
-        // A dial being dragged stays as it is; it reports when it's let go.
-        if (box.querySelector("input:active, [data-dragging=true]") !== null) {return}
+        // A dial being dragged stays as it is while it's still on the card; it reports when it's let go, and the card is
+        // drawn then. Its control gone (✓, ✗, the job over), the card is drawn at once.
+        const dragged = box.querySelector("input:active, [data-dragging=true]")?.closest<HTMLElement>("[data-ref]")?.dataset.ref
+        if (dragged !== undefined && controls.some(control => control.ref === dragged)) {held.set(agent, controls); return}
+        held.delete(agent)
         // A panel (controls sharing a group): one framed box under its title, in the place of its first control.
         const drawn: HTMLElement[] = []
         const panels = new Map<string, HTMLElement>()
