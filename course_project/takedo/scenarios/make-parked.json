@@ -1,0 +1,14 @@
+{"//": "Builds scenarios/projects/demo_parked.odb (not committed: made from the producer's demo_bach) for open-parked: drums and a bass made by the team, then muted by the producer and parked by the page (their instruments off), as the producer readies a demo (2026-12-07, session 4a4d7aa2).",
+ "project": "demo_bach.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "add a simple drum beat"},
+  {"wait_ms": 45000},
+  {"text": "add a walking bass line"},
+  {"wait_ms": 45000},
+  {"set": "t2.mix.mute", "value": 1},
+  {"set": "t3.mix.mute", "value": 1},
+  {"wait_ms": 4000},
+  {"export": "demo_parked.odb"}
+ ]
+}

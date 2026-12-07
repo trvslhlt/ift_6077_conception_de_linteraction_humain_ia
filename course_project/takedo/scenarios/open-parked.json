@@ -1,0 +1,10 @@
+{"//": "A project opened with parts parked to bring in (2026-12-07, the producer: parked tracks to kick off the demo, faster than a new part; session 4a4d7aa2, no control for them). Needs demo_parked.odb from make-parked. Judged by a switch for each on the conductor's card at open, and one flipped in: the part unmuted with its instrument on.",
+ "project": "demo_parked.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 12000},
+  {"screenshot": "opened"},
+  {"control": "c:start_t2_in", "value": 1},
+  {"wait_ms": 6000},
+  {"screenshot": "in"}
+ ]
+}

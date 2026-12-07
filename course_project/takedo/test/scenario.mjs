@@ -174,6 +174,16 @@ try {
             console.log(`> ${text}`)
             continue
         }
+        if (step.export !== undefined) {
+            // {"export": "<name>.odb"}: the project as it is now, saved with the scenarios' projects (one a scenario built,
+            // for others to open: a project with parts parked).
+            const base64 = await page.evaluate(() => window.takedo.debug.bundle())
+            if (base64 !== null) {writeFileSync(join(dirname(file), "projects", step.export), Buffer.from(base64, "base64"))}
+            text = `(exported ${step.export}${base64 === null ? ": no project open" : ""})`
+            run.messages.push({text, replyMs: 0, settledMs: 0, settled: true, replies: []})
+            console.log(`> ${text}`)
+            continue
+        }
         if (step.setup !== undefined) {
             // {"setup": "<script>"}: the project changed before the test, as the producer would have it (a script run as
             // openDAW's own edit, through the page's script op): a melody alone, made from the good base.

@@ -27,6 +27,7 @@ type Debug = {
     addSynth(name: string, notes?: ReadonlyArray<DebugNote>, instrument?: InstrumentKey): void
     catalog(): CatalogResult | null                 // `make catalog`: creates and deletes every device in the project
     openBundle(base64: string, name?: string): Promise<void>  // `make scenario`: opens an .odb bundle, renamed if a name is given
+    bundle(): Promise<string | null>                 // `make scenario` "export": the open project as an .odb bundle, base64
     engineState: { channel: typeof channelState, stick(): void }  // `make state-probe`: the engine's state channel (EngineState.ts)
 }
 type InstrumentKey = keyof typeof InstrumentFactories.Named
@@ -53,6 +54,15 @@ const debugFor = (service: StudioService): Debug => ({
             })),
     engineState: {channel: channelState, stick: stickForProbe},
     catalog: () => service.projectProfileService.getValue().mapOr(({project}) => generateCatalog(project), null),
+    // The open project as a bundle (.odb, base64), for a scenario to save one it made (test/scenario.mjs "export").
+    bundle: async (): Promise<string | null> => {
+        const profile = service.projectProfileService.getValue()
+        if (profile.isEmpty()) {return null}
+        const bytes = new Uint8Array(await ProjectBundle.encode(profile.unwrap(), () => {}))
+        let text = ""
+        for (let at = 0; at < bytes.length; at += 0x8000) {text += String.fromCharCode(...bytes.subarray(at, at + 0x8000))}
+        return btoa(text)
+    },
     // Not saved to the browser's storage: a scenario starts from the bundle every time.
     // Renamed, the project gets its own notebook on the backend (kept per project name).
     openBundle: async (base64: string, name?: string) => {

@@ -24,6 +24,8 @@ import type {Coordinator} from "./coordinator.ts"
 
 // The knowledge base's folder (main.ts reads it the same way): style templates and the producer's rules live there.
 const KnowledgeDir = process.env.KNOWLEDGE_DIR ?? "../knowledge"
+const MaxBringIn = 6                   // parked parts offered a switch at open (a card's panel)
+const ParkedDb = -40, BringInDb = -6   // a part parked by a fade (at -60 dB) comes in at -6
 
 // What styling needs of the Coordinator beyond its public surface.
 export type StylingHost = {
@@ -198,6 +200,15 @@ export class Styling {
                 : {ref: `c:${drums.ref}_swing`, kind: "intent", widget: "dial", label: `Swing: ${drums.name}`.slice(0, 30),
                     low: "as it plays", high: "shuffled", value: 0, meaning: `How swung the ${drums.name} plays: up from where it is asks the performer for more swing, in proportion`}])
         }
+        // The parts parked to bring in (2026-12-07, the producer: a few parked tracks to kick off the demo, faster than a
+        // new part; session 4a4d7aa2, demo_bach's bass, drums and pad muted, no control for them): a switch each on the
+        // conductor's card, one panel, in at a click (the page switches a parked instrument back on as it's unmuted). One
+        // parked by a fade sits at -60 dB: it comes in at -6.
+        const parked = snapshot.tracks.filter(track => track.mix.mute && track.device !== null).slice(0, MaxBringIn)
+        offer("conductor", parked.map(track => ({ref: `c:${track.ref}_in`, kind: "direct", widget: "switch", label: track.name.slice(0, 30),
+            low: "out", high: "in", value: 0, group: "Parts to bring in", meaning: `The ${track.name}, parked: in brings it in at once, out parks it again`,
+            bind: [{ref: `${track.ref}.mix.mute`, from: 1, to: 0},
+                ...(track.mix.volume <= ParkedDb ? [{ref: `${track.ref}.mix.volume`, from: track.mix.volume, to: BringInDb}] : [])]})))
         const panelOf = (devices: ReadonlyArray<Device>, where: string, keys: ReadonlyArray<string>) => devices
             .filter(device => device.enabled && keys.includes(device.key)).map(device => effectPanel(device, where))
             .find(panel => panel.some(control => control.widget === "dial")) ?? []
