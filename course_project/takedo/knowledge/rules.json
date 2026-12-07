@@ -125,6 +125,20 @@
       "text": "Distortion stays light across the song: waveshaper drive on the parts and the master kept low, a gentle warmth only, never gritty.",
       "said": "less distortion",
       "date": "2026-12-07"
+    },
+    {
+      "style": "jazz",
+      "role": "bass",
+      "text": "Jazz walking bass EQ profile: the EQ on the bass has its low bell on, boosted strongly (about +17 dB), and its mid bell on, cut (about -10 dB), on top of the TB-303 sound.",
+      "said": "the TB303 is a much better jazz bass / this EQ profile for the bass is better",
+      "date": "2026-12-07"
+    },
+    {
+      "style": null,
+      "role": null,
+      "text": "The default pad for every song is the \"default pad\" sound: the Six Sines WCLAP instrument with the producer's slow attack and long release, its high end rolled off. Use it for pad parts in future songs, playing slow held chords.",
+      "said": "yes, for future songs",
+      "date": "2026-12-07"
     }
   ]
 }

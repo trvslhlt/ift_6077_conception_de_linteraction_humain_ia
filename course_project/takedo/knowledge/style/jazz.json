@@ -13,15 +13,15 @@
       "level_db": -11
     },
     "bass": {
-      "sound": "GeneralUser GS/Acoustic Bass",
+      "sound": "HS TB-303/TB303 SQR-2",
       "range": [
-        28,
-        50
+        36,
+        52
       ],
-      "rhythm": "x...x...x...o...",
+      "rhythm": "as played",
       "hit_beats": 0.85,
-      "velocity": 0.7,
-      "level_db": -9,
+      "velocity": 0.8,
+      "level_db": 0,
       "effects": [
         {
           "device": "Waveshaper",
@@ -32,7 +32,12 @@
             "mix": 0.2
           }
         }
-      ]
+      ],
+      "tone": {
+        "low_cut": 20,
+        "high_cut": 20000
+      },
+      "heard": true
     },
     "chords": {
       "sound": "GeneralUser GS/Grand Piano",
@@ -91,8 +96,8 @@
             "delayMillis": 6,
             "lfoSpeed": 0.45,
             "lfoDepth": 1,
-            "feedback": 0.0,
-            "cross": 0.0,
+            "feedback": 0,
+            "cross": 0,
             "filter": 0,
             "wet": -10,
             "dry": 0
