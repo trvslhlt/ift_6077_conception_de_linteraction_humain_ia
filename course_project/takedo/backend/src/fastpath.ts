@@ -6,6 +6,7 @@ import {hitOf, morphNotes} from "./generate.ts"
 import {halfTimeWhole, rolesOf, vary} from "./variants.ts"
 import {isDrums, padsOf} from "./analysis.ts"
 import {padRoleOf} from "./knowledge.ts"
+import {roleOf} from "./mixProfiles.ts"
 
 // The mix fast path (2026-11-25): a producer's message that Jev judges to be one mixer move on one part (triage.ts) is
 // done by code, with no Team Lead turn: about 100 ms for Jev, against seconds for a model. Only when Jev is sure of the
@@ -321,7 +322,13 @@ export const fastTweak = (judged: Triage, message: string, full: Snapshot, scrip
     // Syncopation isn't swing (2026-12-06, session 3a24bb8b: "a little more syncopation on the piano" was judged
     // swing_more, and the piano's off-beats were pushed late): notes moved off the beat are the composer's, by a model.
     if (/syncopat|off-?beats?\b|anticipat/i.test(message) && /swing|straight/.test(judged.tweak)) {return null}
-    const track = full.tracks.find(candidate => candidate.ref === judged.part)
+    // A part named that's parked: the one playing in its place, by role (2026-12-07, session 91823073: "half-time main
+    // melody" after lofi and DnB halved the parked harp, the track named "main melody", and the vibraphone playing the
+    // melody stayed as it was). None or several: the Team Lead's.
+    const named = full.tracks.find(candidate => candidate.ref === judged.part)
+    const standIns = named === undefined || !named.mix.mute ? [] : full.tracks.filter(candidate => candidate.kind === "notes" && !candidate.mix.mute
+        && candidate.ref !== named.ref && roleOf(candidate) === roleOf(named))
+    const track = named === undefined || !named.mix.mute ? named : standIns.length === 1 ? standIns[0] : undefined
     const region = track === undefined ? null : playing(track, full)
     if (track === undefined || region === null || region.notes === undefined) {return null}
     const beatsPerBar = full.timeline.signature[0]

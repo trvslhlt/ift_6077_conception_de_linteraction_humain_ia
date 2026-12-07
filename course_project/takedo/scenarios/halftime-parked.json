@@ -1,0 +1,28 @@
+{
+ "//": "A tweak named for a parked part goes to the one playing in its place (2026-12-07, session 91823073: \"half-time main melody\" after lofi and DnB halved the parked harp, named \"main melody\", and the vibraphone carrying the melody played on). Judged by the playing melody's notes halved, by code.",
+ "project": "demo_bach.odb",
+ "mode": "perform",
+ "messages": [
+  {
+   "loop": false
+  },
+  {
+   "setup": "ref(\"t1\").inputAdapter.unwrap().labelField.setValue(\"main melody\"); return \"t1 named main melody\""
+  },
+  {
+   "wait_ms": 3000
+  },
+  {
+   "text": "make it a lofi beat"
+  },
+  {
+   "wait_ms": 35000
+  },
+  {
+   "text": "half-time main melody"
+  },
+  {
+   "wait_ms": 12000
+  }
+ ]
+}

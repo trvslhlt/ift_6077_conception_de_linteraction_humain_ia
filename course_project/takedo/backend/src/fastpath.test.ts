@@ -113,6 +113,18 @@ describe("the musical fast path", () => {
         assert.deepEqual(calls.map(({call, args}) => [call, args.region]), [["replaceNotes", "r3"], ["replaceNotes", "r3"]])
         assert.deepEqual(calls[1].args.notes.map(([, pitch]) => pitch).sort(), [28, 31])
     })
+    it("moves a parked part's tweak to the one playing in its place, by role; none or several, to the Team Lead", () => {
+        // Session 91823073: "half-time main melody" halved the parked harp named "main melody"; the vibraphone played on.
+        const line = (ref: string, name: string, region: string, mute: boolean) => ({...track(ref, name, -6, mute), regions: [{ref: region, name, from: "1.1.1",
+            to: "5.1.1", muted: false, loop: 1, kind: "notes" as const, notes: [["1.1.1:0", 72, 2, 100], ["1.2.1:0", 76, 2, 100], ["1.3.1:0", 79, 2, 100]] as Array<[string, number, number, number]>}]})
+        const parked: Snapshot = {...full, tracks: [line("t1", "main melody", "r1", true), line("t9", "Vibraphone", "r9", false), bass]}
+        const half = judged("t1", "unmute", {path: "team", tweak: "halftime", tweakP: 0.98, member: "composer"})
+        calls.length = 0
+        assert.ok(fastTweak(half, "half-time main melody", parked, script) !== null)
+        assert.deepEqual(calls.map(({args}) => args.region), ["r9"])
+        const two: Snapshot = {...parked, tracks: [...parked.tracks, line("t10", "Bells", "r10", false)]}
+        assert.equal(fastTweak(half, "half-time main melody", two, script), null)
+    })
     it("leaves to the Team Lead what isn't sure, has a number, is for later, isn't the Team Lead's path, or can't be made", () => {
         assert.equal(fastTweak(tweak({tweakP: 0.7}), "lower the bass", full, script), null)
         assert.equal(fastTweak(tweak({partP: 0.6}), "lower it", full, script), null)
