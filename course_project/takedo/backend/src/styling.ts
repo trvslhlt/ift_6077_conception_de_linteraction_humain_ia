@@ -240,6 +240,7 @@ export class Styling {
     }
 
     // A Soundfont track's file and preset as the page has them, for a choice to switch back to (knowledge.ts ownSound).
+    ownSound(track: Track): Promise<OwnSound | null> {return this.#ownSound(track)}
     async #ownSound(track: Track): Promise<OwnSound | null> {
         const code = `const box = ref(${JSON.stringify(track.ref)}).inputAdapter.unwrap().box
             const file = box.file.targetVertex.unwrap().box

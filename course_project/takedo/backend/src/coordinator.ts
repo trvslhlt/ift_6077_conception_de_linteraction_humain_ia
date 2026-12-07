@@ -17,6 +17,7 @@ import {type Anchor, Board, type Direction, type Piece} from "./board.ts"
 import {Captain} from "./captain.ts"
 import {analyse, isBassLine, isDrums} from "./analysis.ts"
 import {type Knowledge, ownSound} from "./knowledge.ts"
+import {soundChoice} from "./soundFit.ts"
 import {Utility} from "./utility.ts"
 import {type Line, type Triage, triage, triageState} from "./triage.ts"
 import {Tweaks} from "./variants.ts"
@@ -959,6 +960,31 @@ export class Coordinator {
     templates(): Map<string, Template> {return this.#styling.templates()}
     rules(styles: ReadonlyArray<string>): Rule[] {return this.#styling.rules(styles)}
     learn(rule: Rule, part: Partial<PartSpec> | null): Promise<string> {return this.#styling.learn(rule, part)}
+    // A part on another sound, the producer naming none ("switch the main melody to a new instrument"), by code (2026-12-07,
+    // the producer: way too slow for a 5 minute demo; session 5dc69962, the sound designer's piece took 14 s of model
+    // turns, 29 s from the message to the kalimba): a choice of its sound on the sound designer's card (its own first,
+    // then the library's best for its role), moved to the next one, switched at once as a pick is (#switchSound).
+    async newSound(direction: Direction, part: string): Promise<string> {
+        const snapshot = await this.snapshot("full")
+        const track = snapshot?.tracks.find(candidate => candidate.ref === part) ?? snapshot?.tracks.find(candidate => candidate.name === part)
+        if (snapshot === null || track === undefined) {return `Not done: no track ${part}.`}
+        const existing = this.controls().find(control => control.sounds !== undefined && (control.sounds.track === track.name || control.sounds.track === track.ref))
+        if (existing !== undefined) {
+            const options = existing.options ?? [], next = (Math.round(existing.value) + 1) % Math.max(1, options.length)
+            if (options.length < 2) {return `Not done: ${track.name} has no other sound to go to.`}
+            this.#deck.control(existing.ref, next)
+            return `${track.name} → ${options[next]} at the next beat, by code, its notes kept; the choice on ${existing.owner.replace("agent:", "")}'s card has ${options.join(", ")}: a pick switches it at once. Reply with that; don't assign it.`
+        }
+        const knowledge = this.#knowledge
+        const own = track.device?.key === "Soundfont" && knowledge?.samples?.sound(track.device.sound ?? "") === null ? await this.#styling.ownSound(track) : null
+        const choice = soundChoice(track, knowledge?.samples ?? null, knowledge?.library ?? null, `c:${track.ref}_sound`, null, own)
+        if (choice === null || (choice.options ?? []).length < 2) {return `Not done: ${track.name} isn't on a soundfont preset the library can match; assign the sound designer a piece.`}
+        const said = this.offerControl(memberActor("sound_designer"), {...choice, direction: direction.id})
+        if (!said.startsWith(Offered)) {return `Not done: ${said}`}
+        this.#deck.control(choice.ref, 1)
+        return `${track.name} → ${choice.options![1]} at the next beat, by code, its notes kept; the sound designer's card has the choice (${choice.options!.join(", ")}): a pick switches it at once. Reply with that; don't assign it.`
+    }
+
     restyle(direction: Direction, anchor: Anchor | null, style: string, overBars: number, leaveOut: ReadonlyArray<string> = []): Promise<string> {
         return this.#styling.restyle(direction, anchor, style, overBars, leaveOut)
     }

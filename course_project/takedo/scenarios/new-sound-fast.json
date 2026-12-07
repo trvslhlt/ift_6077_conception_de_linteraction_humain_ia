@@ -1,0 +1,11 @@
+{"//": "A new instrument for a part, the producer naming none, by code (2026-12-07, the producer: way too slow for a 5 minute demo; session 5dc69962, \"switch the main melody to a new instrument\" took 29 s, 14 s of them the sound designer's model piece). Judged by the time to the new sound and a second one on \"try another\".",
+ "project": "demo_bach.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 8000},
+  {"text": "switch the main melody to a new instrument"},
+  {"wait_ms": 6000},
+  {"text": "try another sound for the melody"},
+  {"wait_ms": 6000},
+  {"screenshot": "after"}
+ ]
+}
