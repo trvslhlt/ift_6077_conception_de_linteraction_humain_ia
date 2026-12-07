@@ -111,6 +111,13 @@
       "said": "that one sounds like a toy",
       "date": "2026-12-06",
       "not_sound": "GeneralUser GS/Clean Guitar"
+    },
+    {
+      "style": null,
+      "role": "drums",
+      "text": "Drum grooves are written out in full in every bar of the part: kick, hats and snare in each bar, never one hit per bar and never a single bar's notes spaced far apart.",
+      "said": "it was good, then it went back to one hits",
+      "date": "2026-12-07"
     }
   ]
 }

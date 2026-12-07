@@ -60,7 +60,7 @@ type Current = { context: WorkerContext, task: Task, work: Work, calls: number, 
     anchor: Anchor | null, applied?: string[], appliedBars?: number, job?: string, ownDrumsShown?: boolean,
     refs?: ReadonlySet<string>, made?: string[], choice?: boolean, offered?: boolean,
     before?: Promise<Snapshot | null>, silenceTold?: boolean, tracks?: string[],
-    bare?: string[], bareTold?: boolean }   // bare: instruments it made with no effect of their own yet, by name   // before: the project, fully, as the job began   // refs: the tracks when the job started; made: the parts it made, by name   // job: a worker's piece   // applied: what a knowledge entry's steps said they'd do (the fast route's reply)
+    bare?: string[], bareTold?: boolean, madeAt?: Map<string, { bar: number, kit: boolean }> }   // bare: instruments it made with no effect of their own yet, by name   // before: the project, fully, as the job began   // refs: the tracks when the job started; made: the parts it made, by name   // job: a worker's piece   // applied: what a knowledge entry's steps said they'd do (the fast route's reply)
 const anchored = (when: When, anchor: Anchor | null): When =>
     when.at === "bar" && anchor !== null ? {...when, from: {position: anchor.position, played: anchor.played}} : when
 
@@ -621,12 +621,17 @@ export class Utility implements Member {
             current.context.card({agent: this.agent, name: this.name, doing: kind === "kit" ? "building a drum kit…" : kind === "soundfont" ? "bringing in an instrument…" : "setting up a sampler…"})
             const name = String(input.name ?? "")
             current.made?.push(name)
-            const result = await this.#replacing(current, String(input.replaces ?? ""), Number(input.at_bar) || 0, snapshot,
-                bar => this.#run(current, made.says, made.code, bar), name)
+            let landsOn = Number(input.at_bar) || 0
+            const result = await this.#replacing(current, String(input.replaces ?? ""), landsOn, snapshot,
+                bar => {
+                    landsOn = bar
+                    return this.#run(current, made.says, made.code, bar)
+                }, name)
             if (refused(result)) {
                 current.made = current.made?.filter(other => other !== name)
                 return result
             }
+            current.madeAt = (current.madeAt ?? new Map()).set(name, {bar: landsOn, kit: kind !== "soundfont"})
             if (kind !== "kit") {current.bare?.push(name)}
             // Staged, it has no ref until it lands (2026-12-03, session 10f89262: a worker aimed its new kit's fades at a guessed
             // t5, which by then was another worker's new bass).
@@ -890,8 +895,18 @@ export class Utility implements Member {
 
     // A part onto an existing track (knowledge.part, kb.pattern), its chords written by code.
     async #writePart(current: Current, given: Record<string, unknown>): Promise<string> {
-        const snapshot = await current.context.snapshot("full")
-        if (snapshot === null) {return "Not done: no project is open."}
+        const full = await current.context.snapshot("full")
+        if (full === null) {return "Not done: no project is open."}
+        // A track this job made, by its name until it lands (2026-12-07, session 85fb1dc5: a lofi kit made with
+        // make_instrument, its groove refused by write_part, "no track Lofi Drums 808", went in with no notes and took a
+        // second job): written against a stand-in for it, on the bar it lands on or later. A soundfont's kit plays General
+        // MIDI drum notes, what a stand-in with no pads maps to; a kit of samples has pads only make_kit knows.
+        const named = String(given.track ?? ""), staged = current.madeAt?.get(named)
+        const standIn = staged !== undefined && !full.tracks.some(track => track.ref === named || track.name === named)
+        if (standIn && staged.kit) {return `Not done: ${named} is a kit of samples still landing; give its pattern or hits in make_kit itself.`}
+        const snapshot: Snapshot = !standIn ? full : {...full, tracks: [...full.tracks, {ref: named, name: named, kind: "notes", instrument: "",
+            device: null, midiEffects: [], effects: [], mix: {volume: 0, pan: 0, mute: false, solo: false}, bars: null, lanes: [], regions: []}]}
+        if (standIn) {given = {...given, at_bar: Math.max(Number(given.at_bar) || 0, staged.bar)}}
         const beatsPerBar = snapshot.timeline.signature[0]
         const input = this.#withComposed(current.context, given, beatsPerBar)
         if (typeof input === "string") {return `Not done: ${input}.`}

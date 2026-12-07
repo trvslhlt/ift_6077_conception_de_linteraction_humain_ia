@@ -1,0 +1,9 @@
+{"//": "A new part written in the job that makes its track (2026-12-07, session 85fb1dc5, perform, demo_bach: \"add some lofi drums\" made the kit with make_instrument, then write_part was refused, \"no track Lofi Drums 808\", the track still landing; the kit came in empty and a second job wrote its notes). write_part now takes a track the same job staged, from the bar it lands on. The drums should land with their notes in one job.",
+ "project": "demo_bach.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "add some lofi drums"},
+  {"wait_ms": 45000},
+  {"screenshot": "drums", "whole": true}
+ ]
+}
