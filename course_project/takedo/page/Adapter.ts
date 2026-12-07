@@ -7,7 +7,7 @@ import {
     TempoRange, TrackBoxAdapter, TrackType, ValueRegionBoxAdapter
 } from "@opendaw/studio-adapters"
 import {
-    AudioBusBox, AudioRegionBox, AudioUnitBox, AuxSendBox, MaximizerDeviceBox, NoteEventBox, NoteRegionBox, SoundfontFileBox, TrackBox, ValueEventBox, ValueEventCollectionBox, ValueRegionBox
+    AudioBusBox, AudioRegionBox, AudioUnitBox, AuxSendBox, MaximizerDeviceBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, SoundfontFileBox, TrackBox, ValueEventBox, ValueEventCollectionBox, ValueRegionBox
 } from "@opendaw/studio-boxes"
 import {AudioSendRouting, AudioUnitType, IconSymbol} from "@opendaw/studio-enums"
 import {EffectFactories, type EffectFactory, type Project, RegionClipResolver, StudioPreferences} from "@opendaw/studio-core"
@@ -111,14 +111,15 @@ const KeepAheadBars = 4
 const KeepGoingBars = 16
 
 type NoteEventCollectionAdapter = ReturnType<NoteRegionBoxAdapter["optCollection"]["unwrap"]>
-type Kept = { region: NoteRegionBoxAdapter, saved: ReturnType<NoteEventCollectionAdapter["copy"]>, notes: string, at: ppqn }
-// A part's notes as text, to tell whether a script changed them. Read from the boxes: the adapter's list of events
-// catches up only when the edit ends, so mid-edit it still shows the notes from before.
-const notesOf = (collection: NoteEventCollectionAdapter): string => collection.box.events.pointerHub.incoming()
+type Kept = { region: NoteRegionBoxAdapter, saved: number[][], notes: string, at: ppqn }
+// A part's notes, each as its fields' values. Read from the boxes: the adapter's list of events catches up only when the
+// edit ends, so mid-edit it still shows the notes from before.
+const noteFields = (collection: NoteEventCollectionAdapter): number[][] => collection.box.events.pointerHub.incoming()
     .map(pointer => pointer.box).filter((box): box is NoteEventBox => box instanceof NoteEventBox)
     .map(event => [event.position, event.duration, event.pitch, event.velocity, event.playCount, event.playCurve, event.cent, event.chance]
-        .map(field => field.getValue()).join())
-    .sort().join("|")
+        .map(field => field.getValue()))
+// As text, to tell whether a script changed them.
+const notesText = (fields: number[][]): string => fields.map(note => note.join()).sort().join("|")
 
 export class Adapter implements Terminable {
     readonly #terminator = new Terminator()
@@ -1181,24 +1182,28 @@ export class Adapter implements Terminable {
             .filter((region): region is NoteRegionBoxAdapter => region instanceof NoteRegionBoxAdapter)
             .filter(region => region.position < at && region.complete > at && region.hasCollection)
             .map(region => {
-                const collection = region.optCollection.unwrap()
-                return {region, saved: collection.copy(), notes: notesOf(collection), at}
+                const saved = noteFields(region.optCollection.unwrap())
+                return {region, saved, notes: notesText(saved), at}
             })
     }
 
     #keepPast(kept: Kept[]): void {
         kept.forEach(({region, saved, notes, at}) => {
-            if (!region.box.isAttached() || notesOf(region.optCollection.unwrap()) === notes) {
-                saved.box.delete()
-                return
-            }
+            if (!region.box.isAttached() || notesText(noteFields(region.optCollection.unwrap())) === notes) {return}
+            const {boxGraph} = this.#project
+            const copy = NoteEventCollectionBox.create(boxGraph, UUID.generate())
+            saved.forEach(([position, duration, pitch, velocity, playCount, playCurve, cent, chance]) => NoteEventBox.create(boxGraph, UUID.generate(), box => {
+                box.position.setValue(position); box.duration.setValue(duration); box.pitch.setValue(pitch); box.velocity.setValue(velocity)
+                box.playCount.setValue(playCount); box.playCurve.setValue(playCurve); box.cent.setValue(cent); box.chance.setValue(chance)
+                box.events.refer(copy.events)
+            }))
             const {position, duration, loopOffset, loopDuration} = region
             const played = at - position
             region.box.position.setValue(at)
             region.box.duration.setValue(duration - played)
             region.box.loopOffset.setValue((loopOffset + played) % loopDuration)
             const past = region.copyTo({position, duration: played, loopOffset, loopDuration})
-            past.box.events.refer(saved.box.owners)
+            past.box.events.refer(copy.owners)
         })
     }
 
