@@ -283,7 +283,9 @@ export class Adapter implements Terminable {
                     blocks: blocks.count, blocksOver: blocks.over, blockMaxMs: Number(blocks.max.toFixed(2)),
                     blockMeanMs: blocks.count === 0 ? 0 : Number((blocks.sum / blocks.count).toFixed(3)),
                     updates: this.#revision - revisionAt, boxes: project.boxGraph.boxes().length, devicesOn: devicesOn(),
-                    ...(dropouts.length > 0 ? {dropouts: dropouts.splice(0)} : {}), ...beat()})
+                    ...(dropouts.length > 0 ? {dropouts: dropouts.splice(0)} : {}),
+                    snapshots: Object.fromEntries(Object.entries(this.#built).map(([detail, {n, ms}]) => [detail, {n, ms: Math.round(ms)}])), ...beat()})
+                this.#built = {}
                 Object.assign(blocks, {count: 0, over: 0, max: 0, sum: 0})
                 revisionAt = this.#revision
             }
@@ -465,12 +467,25 @@ export class Adapter implements Terminable {
     #composing(): boolean {return this.#mode === "compose"}
 
     // Walks the whole project each time, so nothing added meanwhile is missed (TAKEDO_API.md, "Snapshot").
+    // Snapshots built since the last heartbeat and their time on the page's thread, by detail (each walks the project).
+    #built: Record<string, { n: number, ms: number }> = {}
     snapshot(detail: Detail = "outline"): Snapshot {
+        const start = performance.now()
+        try {
+            return this.#snapshot(detail)
+        } finally {
+            const built = this.#built[detail] ??= {n: 0, ms: 0}
+            built.n++
+            built.ms += performance.now() - start
+        }
+    }
+
+    #snapshot(detail: Detail): Snapshot {
         const {timelineBox, engine} = this.#project
         const [nominator, denominator] = this.#signature()
         const bar = this.#bar()
         let end = 0
-        const tracks: Track[] = this.#units().filter(unit => !unit.isOutput && !this.#auditioning.includes(unit.box)).map(unit => {
+        const tracks: Track[] = detail === "playback" ? [] : this.#units().filter(unit => !unit.isOutput && !this.#auditioning.includes(unit.box)).map(unit => {
             const ref = this.#trackRef(unit)
             const regionAdapters = unit.tracks.values().flatMap(track => track.regions.collection.asArray())
                 .filter(region => region.type !== "value-region")
@@ -509,7 +524,7 @@ export class Adapter implements Terminable {
             timeline: {bpm: this.#tempoAutomated() ? Math.round(engine.bpm.getValue() * 10) / 10 : timelineBox.bpm.getValue(),
                 tempoAutomated: this.#tempoAutomated(), ...(this.#tempoLane() ?? {}), signature: [nominator, denominator], length: this.#pos(end)},
             tracks,
-            master: {volume: master === undefined ? 0 : this.#now(master.namedParameter.volume), effects: master ? this.#effectsOf(master) : []}
+            master: {volume: master === undefined ? 0 : this.#now(master.namedParameter.volume), effects: master && detail !== "playback" ? this.#effectsOf(master) : []}
         }
     }
 
@@ -921,8 +936,12 @@ export class Adapter implements Terminable {
     // One edit: rolled back by openDAW if it throws; undone if it changed anything the producer holds.
     async #script(request: Apply, plan: ScriptPlan): Promise<void> {
         if (!(await this.#land(request))) {return}
+        const ms: Record<string, number> = {}
+        let lap = performance.now()
+        const time = (name: string) => {const at = performance.now(); ms[name] = Math.round((ms[name] ?? 0) + at - lap); lap = at}
         // The project just before, to say what the script changed (shared/touched.ts: what the activity owns).
         const before = this.snapshot("full")
+        time("before")
         this.#touched = new Map()
         this.#updates = 0
         let value: unknown
@@ -938,9 +957,12 @@ export class Adapter implements Terminable {
                 const effects = this.#effectCount()
                 const overlaps = this.#overlaps()
                 const hadEffects = new Set(this.#effectBoxes())
+                time("checksBefore")
                 value = runScript(plan.code, this.#env)
+                time("run")
                 if (this.guarding) {
                     corrections = this.#guard()
+                    time("guard")
                     if (this.#effectCount() > effects) {limited = this.#safetyLimiter()}
                     const tempo = this.#tempoProblem()
                     if (tempo !== null) {throw new Error(tempo)}
@@ -949,12 +971,15 @@ export class Adapter implements Terminable {
                     const played = this.#playedProblem(spans)
                     if (played !== null) {throw new Error(played)}
                 }
+                time("checksAfter")
                 this.#keepPast(kept)
                 this.#tempoOnTimeline(bpm)
+                time("keepPast")
                 if (this.guarding) {
                     const overlap = this.#overlapProblem(overlaps)
                     if (overlap !== null) {throw new Error(overlap)}
                 }
+                time("overlap")
                 // Effects the script added (an effect preset, a chain) come in at nothing and fade up (no jumps).
                 if (this.#project.engine.isPlaying.getValue()) {
                     const recording = this.#project.engine.isRecording.getValue()
@@ -967,6 +992,7 @@ export class Adapter implements Terminable {
                     })
                 }
             }))
+            time("commit")
         } catch (error) {
             return this.#status(request, {state: "failed", reason: "invalid_args", detail: errorText(error)})
         } finally {
@@ -982,9 +1008,13 @@ export class Adapter implements Terminable {
         fadesIn.forEach(({parameter, to}) => void this.#fade(request, parameter, numeric(parameter.valueMapping.y(0)), to, EffectFadeBeats))
         this.#lastAgentEdit = {label: plan.description, steps: this.#historySteps}
         this.#jamming ||= this.#project.engine.isPlaying.getValue()
+        const after = this.snapshot("full")
+        time("after")
+        const touchedNow = touchedBetween(before, after)
+        time("touched")
         this.#status(request, {state: "applied",
-            result: {ref: "project", label: plan.description, value: serialize(value), updates,
-                touched: touchedBetween(before, this.snapshot("full")),
+            result: {ref: "project", label: plan.description, value: serialize(value), updates, ms,
+                touched: touchedNow,
                 ...(corrections.length > 0 || limited !== null ? {corrected: [...corrections.map(({field, from, to}) =>
                     `${field}: ${from} → ${to} (outside its range or its safe ceiling)`), ...(limited === null ? [] : [limited])]} : {})}})
     }

@@ -56,7 +56,9 @@ const slide = (steps: Step[], now: Snapshot): number => {
 // late, request, release. Returns what happened, as the reply would say it; onStatus sees the step's progress.
 export const performStep = async (context: EditContext, agent: Actor, step: Step, reason: string,
                                   onStatus: (status: Status) => void = () => {}): Promise<string> => {
-    const now = await context.snapshot()
+    // Only its timing: a snapshot without the tracks, cheap for the page however big the project (a style change sends
+    // dozens of steps; 2026-12-07, session 5fa272c1: a whole snapshot each blocked the page for seconds as the parts landed).
+    const now = await context.snapshot("playback")
     const slid = now === null ? 0 : slide([step], now)
     const claimed = context.claim(agent, [target(step.plan)], reason)
     if (!claimed.ok) {return `${step.says}: not done, ${claimed.holder.replace("agent:", "")} is working on it`}

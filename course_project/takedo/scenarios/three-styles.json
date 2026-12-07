@@ -1,0 +1,12 @@
+{"//": "Three style changes in a row in a loop-off Perform jam (2026-12-07, session 5fa272c1: lofi, jazz, ambient; each new part's script blocked the page longer as the project grew, 0.1 s at the first style, 0.7 s at the third, and the audio broke up as they landed). For the dropouts and each script's time by phase.",
+ "project": "01_good_base.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "evolve into a lofi beat"},
+  {"wait_ms": 45000},
+  {"text": "now make it a jazz song"},
+  {"wait_ms": 45000},
+  {"text": "gradually slow it down and add tons of reverb for an ambient feel"},
+  {"wait_ms": 60000}
+ ]
+}

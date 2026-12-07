@@ -20,7 +20,8 @@ export type Via = "edit" | "gesture" | "undo" | "redo" | "recording" | "control"
 
 // State: the snapshot (TAKEDO_API.md, "Snapshot"). "outline" leaves out notes; "full" has them. Devices have no refs
 // yet (no operation targets them); they get them with the first device operation.
-export type Detail = "outline" | "full"
+// playback: where the playhead is, the loop, the tempo and the mode, no tracks (a step's timing, members.ts performStep).
+export type Detail = "playback" | "outline" | "full"
 // A parameter as agents see it: value in the parameter's own units (dB, Hz, 0..1, an index for stepped ones), display
 // as the UI prints it.
 // modulation: what a modulate or automate plan left playing on it where the playhead is ("Modulation 0.10–1.00, every
@@ -169,7 +170,7 @@ export type Status = {
     landsAt?: string
     // device: one just added. value: what a script returned; updates: how many changes it made; corrected: values it
     // wrote outside openDAW's declared ranges, brought back in (page/Guard.ts).
-    result?: { ref: string, label: string, from?: number, to?: number, device?: Device, value?: string, updates?: number,
+    result?: { ref: string, label: string, from?: number, to?: number, device?: Device, value?: string, updates?: number, ms?: Record<string, number>,
         corrected?: string[], touched?: Touched }
     reason?: FailReason
     detail?: string
@@ -258,7 +259,7 @@ export type PageToBackend =
     // to the engine. Now: the output's dropout time and latency so far, the project's boxes and devices switched on.
     | { type: "heartbeat", pos: string, playing: boolean, cpu: number, audio: string, underruns: number | null,
         underrunMs?: number | null, latencyMs?: number | null, blocks?: number, blocksOver?: number, blockMaxMs?: number, blockMeanMs?: number,
-        updates?: number, boxes?: number, devicesOn?: number, dropouts?: Array<{ t: number, ms: number }>, frames: number, longestFrameMs: number,
+        updates?: number, boxes?: number, devicesOn?: number, dropouts?: Array<{ t: number, ms: number }>, snapshots?: Record<string, { n: number, ms: number }>, frames: number, longestFrameMs: number,
         visible: boolean, peak: number, clipped: number, nan: number, heapMb: number | null, longTasks: number, longestTaskMs: number }
 
 export type BackendToPage =
