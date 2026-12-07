@@ -149,6 +149,10 @@ export const withoutRejected = (template: Template, rules: ReadonlyArray<Rule>,
 // keep: no new track (code null): the old part itself glides to the tone and level.
 export type Move = { role: TemplateRole | "layer", old: Track | null, name: string, code: string | null, says: string, level_db: number, handover: boolean,
     keep?: boolean, tone?: { low_cut: number, high_cut: number },
+    // the song's other playing parts of its role, faded out and parked with old: one new part a role, not one each
+    // (2026-12-07, session 9acbe0b3: "go to house" with two drum tracks and the pad, pianos, strings and vibes playing
+    // made two 909 kits and four Bright Grand Pianos, 72 devices on, and the audio broke up for 3 s in every 5)
+    also?: Track[],
     // a kept part's instrument settings to glide to (field paths), and the Revamp already on it to tone (its strip's)
     settings?: Array<{ param: string, value: number }>, revamp?: string }
 
@@ -536,6 +540,13 @@ export const restyleMoves = (template: Template, snapshot: Snapshot, knowledge: 
         // from a project whose regions were cleared kept its empty Cubed as the bass, and got no bass line). A kit with no
         // notes is the drums' to replace (below).
         if (role !== "drums" && spec.keep !== true && partNotes(track, snapshot) === null) {left.push(`${track.ref} ${track.name}: no notes playing`); continue}
+        // A role already made new from another part: this one fades out with that part, no second new track.
+        const making = moves.find(move => move.role === role && move.code !== null && move.old !== null)
+        if (making !== undefined) {
+            making.also = [...making.also ?? [], track]
+            left.push(`${track.ref} ${track.name}: fading out with ${making.old!.name}, the template's ${role} is one part`)
+            continue
+        }
         covered.add(role)
         if (role === "chords" && harmony === null) {harmony = partNotes(track, snapshot)}
         if (role === "lead" && melody === null) {melody = partNotes(track, snapshot)}

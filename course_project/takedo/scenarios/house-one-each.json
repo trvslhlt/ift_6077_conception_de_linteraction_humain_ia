@@ -1,0 +1,52 @@
+{
+ "//": "One new part a role (2026-12-07, session 9acbe0b3: after boom bap the producer brought the parked kit and parts back, and \"go to house\" made two 909 kits and four Bright Grand Pianos, one for each part playing, 72 devices on, the audio breaking up for up to 3 s in every 5). demo_parked (needs make-parked): boom bap, its parked harp, kit and bass brought back, then house. Judged by one new track per template part, the parts of a role faded out together, and the dropouts.",
+ "project": "demo_parked.odb",
+ "mode": "perform",
+ "messages": [
+  {
+   "loop": false
+  },
+  {
+   "wait_ms": 3000
+  },
+  {
+   "text": "evolve to a hip hop beat"
+  },
+  {
+   "wait_ms": 35000
+  },
+  {
+   "set": "t1.mix.mute",
+   "value": 0
+  },
+  {
+   "set": "t1.mix.volume",
+   "value": -12
+  },
+  {
+   "set": "t2.mix.mute",
+   "value": 0
+  },
+  {
+   "set": "t2.mix.volume",
+   "value": -8
+  },
+  {
+   "set": "t3.mix.mute",
+   "value": 0
+  },
+  {
+   "set": "t3.mix.volume",
+   "value": -6
+  },
+  {
+   "wait_ms": 4000
+  },
+  {
+   "text": "go to house"
+  },
+  {
+   "wait_ms": 40000
+  }
+ ]
+}

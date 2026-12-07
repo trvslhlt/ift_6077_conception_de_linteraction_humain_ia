@@ -120,7 +120,7 @@ export class Styling {
         ]
         const assigned = pieces.map(piece => this.#c.assign(direction, anchor, piece))
         const mix = this.styleMix(direction, style)
-        return [`The ${style} template, by code: ${made.moves.map(move => `${move.old === null ? "new" : `${move.old.ref} ${move.old.name} →`} ${move.says}`).join("; ") || "no part to change"}.`,
+        return [`The ${style} template, by code: ${made.moves.map(move => `${move.old === null ? "new" : `${[move.old, ...move.also ?? []].map(old => `${old.ref} ${old.name}`).join(" + ")} →`} ${move.says}`).join("; ") || "no part to change"}.`,
             ...(made.left.length > 0 ? [`Left as they are: ${made.left.join("; ")}.`] : []),
             ...(tempo !== null && lane ? [`The tempo glides from ${Math.round(bpm)} to ${tempo} BPM over ${Math.max(1, overBars)} bars from the next bar, by code (in the tempo lane).`]
                 : tempo !== null && !glide ? [`The tempo set to ${tempo} BPM at once.`] : []),
@@ -319,8 +319,10 @@ export class Styling {
         const now = await this.#c.snapshot()
         const track = now?.tracks.filter(candidate => candidate.name === move.name).at(-1)
         const results = [made]
+        const olds = move.old === null ? [] : [move.old, ...move.also ?? []]
+        const park = async () => {for (const old of olds) {results.push(await step({op: "set", ref: `${old.ref}.mix.mute`, to: 1}, `${old.name} parked`))}}
         if (move.old !== null && (move.handover || beats === 0)) {
-            results.push(await step({op: "set", ref: `${move.old.ref}.mix.mute`, to: 1}, `${move.old.name} parked`))
+            await park()
             return results.join("; ")
         }
         if (track !== undefined) {
@@ -328,13 +330,13 @@ export class Styling {
             const over = Math.max(bpb, beats - entry * bpb)
             const up = step({op: "ramp", ref: `${track.ref}.mix.volume`, to: move.level_db, beats: over}, `${move.name} fading in`)
             // The page parks the old part itself once its fade has landed (park), so a restart mid-fade can't lose it.
-            const down = move.old === null ? Promise.resolve("") : step({op: "ramp", ref: `${move.old.ref}.mix.volume`, to: -60, beats: over, park: true},
-                `${move.old.name} fading out, then parked`)
+            const down = olds.map(old => step({op: "ramp", ref: `${old.ref}.mix.volume`, to: -60, beats: over, park: true},
+                `${old.name} fading out, then parked`))
             const mixed = style === undefined ? Promise.resolve("") : this.#mixPart(direction, style, track.ref)
-            results.push(...await Promise.all([up, down, mixed]))
+            results.push(...await Promise.all([up, ...down, mixed]))
             return results.filter(result => result !== "").join("; ")
         }
-        if (move.old !== null) {results.push(await step({op: "set", ref: `${move.old.ref}.mix.mute`, to: 1}, `${move.old.name} parked`))}
+        await park()
         return results.filter(result => result !== "").join("; ")
     }
 

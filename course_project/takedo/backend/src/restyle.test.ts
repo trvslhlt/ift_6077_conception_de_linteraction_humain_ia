@@ -325,6 +325,17 @@ describe("style templates", () => {
         if (typeof again === "string") {assert.fail(again)}
         assert.equal(again.moves.find(move => move.role === "drums"), undefined)
     })
+    it("makes one new part a role: a second playing kit fades out with the first, no second kit (2026-12-07, session 9acbe0b3)", () => {
+        const two = structuredClone(base)
+        two.tracks.push({...structuredClone(two.tracks[0]), ref: "t3", uid: "second-kit", name: "Trap Kit"})
+        const made = restyleMoves(templates.get("house")!, two, knowledge, catalog, true)
+        if (typeof made === "string") {assert.fail(made)}
+        const drums = made.moves.filter(move => move.role === "drums")
+        assert.equal(drums.length, 1, drums.map(move => move.name).join(", "))
+        assert.equal(drums[0].old?.ref, "t1")
+        assert.deepEqual(drums[0].also?.map(track => track.ref), ["t3"])
+        assert.ok(made.left.some(line => /^t3 Trap Kit: fading out with TR-808/.test(line)), made.left.join("; "))
+    })
     it("keeps the producer's rules:a style's and every style's, a repeat once; a part an approved fix changed", () => {
         const dir = mkdtempSync(join(tmpdir(), "rules-")), path = join(dir, "rules.json")
         addRule(path, {style: "lofi", role: "chords", text: "keys held", said: "not sustained", date: "2026-11-26"})
