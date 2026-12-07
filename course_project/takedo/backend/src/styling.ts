@@ -1,5 +1,5 @@
 import {
-    type Actor, type Control, type Device, type Plan, type Snapshot, type Track, type Genre, target
+    type Actor, type Control, type Device, type Plan, type Snapshot, type Track, type Genre, type When, target
 } from "../../shared/protocol.ts"
 import type {Catalog} from "./catalog.ts"
 import {notDone, performStep, type Step as MemberStep} from "./members.ts"
@@ -16,7 +16,7 @@ import {memberActor, type MemberName} from "./team.ts"
 import {type ControlDeck, Offered, Starter} from "./controls.ts"
 import {StyleBook} from "./styleBook.ts"
 import {soundChoice, soundsAgainst} from "./soundFit.ts"
-import {type Move, partName, type PartSpec, restyleMoves, type Rule, type Template, templateChains, templateRoles, templateText} from "./restyle.ts"
+import {entryBars, type Move, partName, type PartSpec, restyleMoves, type Rule, type Template, templateChains, templateRoles, templateText} from "./restyle.ts"
 import type {Coordinator} from "./coordinator.ts"
 
 // A style change by its template (restyle.ts, knowledge/style/): the parts by code, the style's controls, its space
@@ -94,7 +94,11 @@ export class Styling {
         // After the tempo, never beside it: both are scripts, and the second was refused (2026-12-05, scenario dub-empty).
         const widen = made.bars !== null ? () => this.#loop(direction, 1, made.bars!)
             : loop.on && phrase > barOf(loop.to) - barOf(loop.from) ? () => this.#loop(direction, barOf(loop.from), barOf(loop.from) + phrase - 1) : null
-        void set.then(() => widen?.()).then(() => Promise.all(made.moves.map(move => this.#move(direction, move, beats))))
+        // Each new part on its own bar across the change's first half (restyle.ts entryBars), counted from the bar after
+        // the message: bars of playing, so a loop doesn't fold them together.
+        const entries = entryBars(made.moves, overBars)
+        const from = {position: snapshot.playback.position, played: snapshot.playback.played}
+        void set.then(() => widen?.()).then(() => Promise.all(made.moves.map((move, index) => this.#move(direction, move, beats, entries[index], from, style))))
             .then(results => this.#host.log.write("board", {event: "restyle", style, direction: direction.id, results}))
             .then(() => this.#styleControls(direction, snapshot, made.moves))
             .catch(error => this.#host.log.write("error", {where: "style_controls", error: String(error)}))
@@ -276,13 +280,16 @@ export class Styling {
         said.forEach(([member, line]) => this.#c.say(memberActor(member), line, direction.id))
     }
 
-    // One template part: its new track made, then (crossfading) faded up while its old part fades down, the old parked.
-    async #move(direction: Direction, move: Move, beats: number): Promise<string> {
+    // One template part: its new track made on its entry bar, then (crossfading) faded up over the change's bars left
+    // while its old part fades down, the old parked. Its own effects and sends go on as it arrives (#mixPart), not with
+    // every other part's once all have landed.
+    async #move(direction: Direction, move: Move, beats: number, entry = 0, from?: { position: number, played: number }, style?: string): Promise<string> {
         const agent = this.#host.captain.agent
-        const step = (plan: Plan, says: string) => performStep(this.#c, agent, {plan, when: {at: "next", unit: "bar"}, says,
+        const step = (plan: Plan, says: string, when: When = {at: "next", unit: "bar"}) => performStep(this.#c, agent, {plan, when, says,
             decided: {by: "code"}, activity: {direction: direction.id}}, `the style template: ${move.says}`)
         if (move.code === null) {return this.#keep(direction, move, beats)}
-        const made = await step({op: "script", code: move.code, description: move.says}, move.says)
+        const made = await step({op: "script", code: move.code, description: move.says}, move.says,
+            from === undefined ? {at: "next", unit: "bar"} : {at: "bar", bar: entry + 1, from})
         if (notDone(made)) {return made}
         const now = await this.#c.snapshot()
         const track = now?.tracks.filter(candidate => candidate.name === move.name).at(-1)
@@ -292,11 +299,14 @@ export class Styling {
             return results.join("; ")
         }
         if (track !== undefined) {
-            const up = step({op: "ramp", ref: `${track.ref}.mix.volume`, to: move.level_db, beats}, `${move.name} fading in`)
+            const bpb = now!.timeline.signature[0]
+            const over = Math.max(bpb, beats - entry * bpb)
+            const up = step({op: "ramp", ref: `${track.ref}.mix.volume`, to: move.level_db, beats: over}, `${move.name} fading in`)
             // The page parks the old part itself once its fade has landed (park), so a restart mid-fade can't lose it.
-            const down = move.old === null ? Promise.resolve("") : step({op: "ramp", ref: `${move.old.ref}.mix.volume`, to: -60, beats, park: true},
+            const down = move.old === null ? Promise.resolve("") : step({op: "ramp", ref: `${move.old.ref}.mix.volume`, to: -60, beats: over, park: true},
                 `${move.old.name} fading out, then parked`)
-            results.push(...await Promise.all([up, down]))
+            const mixed = style === undefined ? Promise.resolve("") : this.#mixPart(direction, style, track.ref)
+            results.push(...await Promise.all([up, down, mixed]))
             return results.filter(result => result !== "").join("; ")
         }
         if (move.old !== null) {results.push(await step({op: "set", ref: `${move.old.ref}.mix.mute`, to: 1}, `${move.old.name} parked`))}
@@ -361,6 +371,52 @@ export class Styling {
         return this.#host.opened() === opened
     }
 
+    // A style's space and effects on the project as it is, each step with who does it: the space and the master are the
+    // mix engineer's; a part's own chain (its character) the sound designer's. Keyed by chain: one device at a time on
+    // each (two added to one track at once would claim it twice).
+    #mixItems(style: string, template: Template, snapshot: Snapshot): Map<string, Array<{ step: Step, by: Actor }>> {
+        // The parts whose template gives their own tone keep its cuts (mixProfiles.ts, effectSteps).
+        const own = new Set([...Object.values(template.parts).flatMap(spec => spec?.tone === undefined ? [] : [partName(spec, style)]),
+            ...(template.layers ?? []).flatMap(layer => layer.tone === undefined ? [] : [layer.name])].filter((name): name is string => name !== null))
+        const roleBy = templateRoles(template)
+        const placed = styleSteps(style, template.space, snapshot, roleBy, ownReverb(template.effects, template.space, roleBy, templateChains(template)),
+            ownEcho(template.effects, template.space, roleBy, templateChains(template)))
+            .steps.map(step => ({step, by: memberActor("mix_engineer")}))
+        const effected = effectSteps(style, template.effects, snapshot, this.#host.catalog, own, roleBy, templateChains(template)).map(step => ({step,
+            by: memberActor(step.plan.op === "add_effect" ? step.plan.track === "master" ? "mix_engineer" : "sound_designer"
+                : "ref" in step.plan && step.plan.ref.startsWith("master.") ? "mix_engineer" : "sound_designer")}))
+        const chains = new Map<string, Array<{ step: Step, by: Actor }>>()
+        for (const item of [...placed, ...effected]) {
+            const key = target(item.step.plan).replace(/\.(fx\d+\..*|effects)$/, ".effects")
+            chains.set(key, [...chains.get(key) ?? [], item])
+        }
+        return chains
+    }
+
+    async #runChains(direction: Direction, style: string, chains: Map<string, Array<{ step: Step, by: Actor }>>): Promise<string[]> {
+        return (await Promise.all([...chains.values()].map(async chain => {
+            const done: string[] = []
+            for (const {step, by} of chain) {
+                done.push(await performStep(this.#c, by, {...step, decided: {by: "code"}, activity: {direction: direction.id}}, `the ${style} space and effects`))
+            }
+            return done
+        }))).flat()
+    }
+
+    // A new part's own share of its style's mix, as it arrives: its pan, its sends and its chain (the bus made with the
+    // first send). The style's mix, once every part has landed, does the rest (the master, the parts kept), and finds
+    // this part's done already.
+    async #mixPart(direction: Direction, style: string, ref: string): Promise<string> {
+        const template = this.templates().get(style)
+        const snapshot = template === undefined ? null : await this.#c.snapshot("full")
+        if (template === undefined || snapshot === null) {return ""}
+        const chains = this.#mixItems(style, template, snapshot)
+        const ours = new Map([...chains].filter(([key, chain]) => key === ref || key.startsWith(`${ref}.`)
+            || chain.some(({step}) => step.plan.op === "send" && step.plan.track === ref)))
+        const results = await this.#runChains(direction, style, ours)
+        return results.filter(result => notDone(result)).join("; ")
+    }
+
     async #mixWhenLanded(direction: Direction): Promise<void> {
         // A grace for pieces assigned in the same turn, then until its work has landed (at most 5 minutes).
         if (!(await this.#settled(direction.id, 4000, 5 * 60_000))) {
@@ -372,30 +428,7 @@ export class Styling {
         const template = style === undefined ? undefined : this.templates().get(style)
         const snapshot = template === undefined ? null : await this.#c.snapshot("full")
         if (style === undefined || template === undefined || snapshot === null) {return}
-        // The parts whose template gives their own tone keep its cuts (mixProfiles.ts, effectSteps).
-        const own = new Set([...Object.values(template.parts).flatMap(spec => spec?.tone === undefined ? [] : [partName(spec, style)]),
-            ...(template.layers ?? []).flatMap(layer => layer.tone === undefined ? [] : [layer.name])].filter((name): name is string => name !== null))
-        // The space and the master are the mix engineer's; a part's own chain (its character) the sound designer's.
-        const roleBy = templateRoles(template)
-        const placed = styleSteps(style, template.space, snapshot, roleBy, ownReverb(template.effects, template.space, roleBy, templateChains(template)),
-            ownEcho(template.effects, template.space, roleBy, templateChains(template)))
-            .steps.map(step => ({step, by: memberActor("mix_engineer")}))
-        const effected = effectSteps(style, template.effects, snapshot, this.#host.catalog, own, roleBy, templateChains(template)).map(step => ({step,
-            by: memberActor(step.plan.op === "add_effect" ? step.plan.track === "master" ? "mix_engineer" : "sound_designer"
-                : "ref" in step.plan && step.plan.ref.startsWith("master.") ? "mix_engineer" : "sound_designer")}))
-        // One device at a time per chain (two added to one track at once would claim it twice), chains at once.
-        const chains = new Map<string, Array<{ step: Step, by: Actor }>>()
-        for (const item of [...placed, ...effected]) {
-            const key = target(item.step.plan).replace(/\.(fx\d+\..*|effects)$/, ".effects")
-            chains.set(key, [...chains.get(key) ?? [], item])
-        }
-        const results = (await Promise.all([...chains.values()].map(async chain => {
-            const done: string[] = []
-            for (const {step, by} of chain) {
-                done.push(await performStep(this.#c, by, {...step, decided: {by: "code"}, activity: {direction: direction.id}}, `the ${style} space and effects`))
-            }
-            return done
-        }))).flat()
+        const results = await this.#runChains(direction, style, this.#mixItems(style, template, snapshot))
         this.#host.log.write("board", {event: "style_mix", style, direction: direction.id, results})
         const missed = results.filter(result => notDone(result))
         if (missed.length > 0) {this.#c.jobLate(null, `the ${style} space and effects: ${missed.join("; ")}`, direction)}

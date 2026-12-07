@@ -152,6 +152,23 @@ export type Move = { role: TemplateRole | "layer", old: Track | null, name: stri
     // a kept part's instrument settings to glide to (field paths), and the Revamp already on it to tone (its strip's)
     settings?: Array<{ param: string, value: number }>, revamp?: string }
 
+// The bar (0: the first bar of the change) each move's new part enters on, over a change of overBars bars: about one a
+// bar across all but its last two (two a bar over its first half put two parts, 9 effects and 9 sends on one bar line,
+// and broke up for 0.6 s), drums, then bass, chords, lead and the layers, each fading in over the bars left, so all
+// reach their level as the change ends (2026-12-07, the producer: a style's changes landed all at once; session 9f8aecd3:
+// DnB's seven parts were made in one go and its 15 effects and 11 sends within 6 s, and the audio broke up as they
+// landed; the producer: one part at a time makes the change easier for listeners to follow, too). A part kept on its
+// own sound, or a change at once, starts on the first bar.
+const EntryOrder: Record<Move["role"], number> = {drums: 0, bass: 1, chords: 2, lead: 3, layer: 4}
+export const entryBars = (moves: ReadonlyArray<Move>, overBars: number): number[] => {
+    const span = Math.max(Math.floor(overBars / 2), overBars - 2)
+    const entering = moves.map((move, index) => ({move, index})).filter(({move}) => move.code !== null && !move.handover)
+        .sort((a, b) => EntryOrder[a.move.role] - EntryOrder[b.move.role] || a.index - b.index)
+    const bars = moves.map(() => 0)
+    entering.forEach(({index}, nth) => {bars[index] = span === 0 || entering.length <= 1 ? 0 : Math.floor(nth * span / entering.length)})
+    return bars
+}
+
 // What a template part's tracks are named: after its sound or kit, so a later restyle knows them ("Fretless Bass").
 // Drums on a sound are named for their style too ("Funk Room Kit"): styles share a kit sound with different grooves.
 export const partName = (spec: PartSpec, style?: string): string | null => {

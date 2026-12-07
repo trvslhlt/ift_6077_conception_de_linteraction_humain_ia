@@ -8,7 +8,7 @@ import {DelayTimes, effectSteps, isReverb, ownEcho, ownReverb, roleOf, type Spac
 import {genresIn} from "./soundStyles.ts"
 import {type CatalogParameter, loadCatalog} from "./catalog.ts"
 import {loadKnowledge} from "./knowledge.ts"
-import {addRule, arpeggio, harmonize, held, onRhythm, intoRange, roleFor, stacked, leadLine, learnPart, levelOf, loadRules, loadTemplates, restyleMoves, rulesFor, templateChains, templateRoles, TemplateRoles, withoutRejected} from "./restyle.ts"
+import {addRule, arpeggio, entryBars, harmonize, held, onRhythm, intoRange, roleFor, stacked, leadLine, learnPart, levelOf, loadRules, loadTemplates, restyleMoves, rulesFor, templateChains, templateRoles, TemplateRoles, withoutRejected, type Move} from "./restyle.ts"
 import {loadSamples} from "./samples.ts"
 
 // Style templates (restyle.ts) on the lofi scenario's starting project (01_good_base: a TR-808 loop and a Cubed acid line,
@@ -22,6 +22,14 @@ const templates = loadTemplates(join(Takedo, "knowledge", "style"))
 const base = JSON.parse(readFileSync(join(import.meta.dirname, "fixtures", "good-base.json"), "utf8")) as Snapshot
 
 describe("style templates", () => {
+    it("bring a style's new parts in about one a bar across all but the change's last two, drums first (2026-12-07, session 9f8aecd3)", () => {
+        const move = (role: Move["role"], code: string | null = "x", handover = false): Move => ({role, old: null, name: role, code, says: "", level_db: -10, handover})
+        const moves = [move("layer"), move("lead"), move("chords"), move("bass"), move("drums"), move("layer"), move("layer"), move("bass", null)]
+        assert.deepEqual(entryBars(moves, 8), [3, 2, 1, 0, 0, 4, 5, 0], "drums, bass, chords, lead, layers; a kept part at once")
+        assert.deepEqual(entryBars(moves, 16), [8, 6, 4, 2, 0, 10, 12, 0], "spread wider over a slower change")
+        assert.deepEqual(entryBars(moves, 0), moves.map(() => 0), "at once: every part on the first bar")
+        assert.deepEqual(entryBars([move("drums", "x", true), move("bass")], 8), [0, 0], "a handover (no fade) isn't staggered")
+    })
     it("name sounds that exist, and grooves and progressions that write", () => {
         assert.ok(templates.size >= 2)
         for (const template of templates.values()) {
