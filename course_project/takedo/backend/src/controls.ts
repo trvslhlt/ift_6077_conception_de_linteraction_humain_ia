@@ -253,6 +253,17 @@ export class ControlDeck {
             ? {...control, sounds: {...control.sounds, track}} : control))
     }
 
+    // Tracks renamed (the overview names them for what they play): a choice of sounds follows its track, and its label.
+    renamed(pairs: ReadonlyArray<{ from: string, to: string }>): void {
+        const to = (name: string) => pairs.find(pair => pair.from === name)?.to
+        if (!this.controls().some(control => control.sounds !== undefined && to(control.sounds.track) !== undefined)) {return}
+        this.setControls(this.controls().map(control => {
+            const name = control.sounds === undefined ? undefined : to(control.sounds.track)
+            return name === undefined ? control : {...control, sounds: {...control.sounds!, track: name},
+                label: control.label.replace(control.sounds!.track, name).slice(0, 30), meaning: control.meaning.replaceAll(control.sounds!.track, name)}
+        }))
+    }
+
     removeControl(owner: Actor, ref: string): string {
         const controls = this.controls()
         // A ref, or a panel's title (all its controls).

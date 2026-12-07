@@ -291,8 +291,11 @@ try {
             const selector = `[data-testid=takedo-control]${step.control === "" ? "" : `[data-ref="${step.control}"]`}` +
                 `${step.widget === undefined ? "" : `[data-widget="${step.widget}"]`}${step.kind === undefined ? "" : `[data-kind="${step.kind}"]`}`
             const found = await page.waitForSelector(selector, {timeout: 5000}).then(() => true, () => false)
-            const label = found ? await page.evaluate(([selector, value, last]) => {
-                const all = [...document.querySelectorAll(selector)]
+            const label = found ? await page.evaluate(([selector, value, last, labelled]) => {
+                // labelled: only a control whose label has these words ("Bass": the new part's choice, whatever its ref).
+                const all = [...document.querySelectorAll(selector)].filter(control => labelled === null
+                    || (control.querySelector("[data-role=label]") ?? control.firstElementChild)?.textContent?.includes(labelled))
+                if (all.length === 0) {return null}
                 const control = last ? all[all.length - 1] : all[0]
                 // A dial is let go at the value; a switch or a choice is clicked on its option (the value's index); a button pressed.
                 const input = control.querySelector("input")
@@ -305,7 +308,7 @@ try {
                     buttons[Math.min(buttons.length - 1, Math.max(0, Math.round(value)))]?.click()
                 }
                 return `${control.dataset.ref} (${(control.querySelector("[data-role=label]") ?? control.firstElementChild).textContent})`
-            }, [selector, step.value, step.last === true]) : null
+            }, [selector, step.value, step.last === true, step.labelled ?? null]) : null
             text = label === null ? `(no control to move${step.control === "" ? "" : ` ${step.control}`})` : `(moved ${label} to ${step.value})`
             if (label === null) {
                 run.messages.push({text, control: true, replyMs: 0, settledMs: 0, settled: true, replies: []})
@@ -356,7 +359,7 @@ try {
         ref: control.dataset.ref, label: (control.querySelector("[data-role=label]") ?? control.firstElementChild).textContent, widget: control.dataset.widget,
         direction: control.querySelector("[data-testid=takedo-direction-tag]")?.textContent ?? undefined,
         value: control.querySelector("input") !== null ? Number(control.querySelector("input").value) / 100
-            : Math.max(0, [...control.querySelectorAll("button")].findIndex(button => button.dataset.on === "true"))})))
+            : Math.max(0, [...control.querySelectorAll("button:not([data-done])")].findIndex(button => button.dataset.on === "true"))})))
     run.after = await full()
     run.playing = await page.evaluate(() => window.opendaw.engine.isPlaying())
     run.clock.end = await clock()

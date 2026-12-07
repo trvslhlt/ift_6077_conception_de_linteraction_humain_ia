@@ -316,6 +316,15 @@ export type Knowledge = {
     readonly size: number
 }
 
+// A part's own soundfont preset, not one in the library (demo_bach's harp: "Concert Harp/Instrument"), as a choice's
+// option (soundFit.ts soundChoice): "own:<file box uuid>|<file name>|<preset index>|<preset name>".
+export type OwnSound = { uuid: string, file: string, preset: number, name: string }
+export const ownSoundId = (own: OwnSound): string => `own:${own.uuid}|${own.file}|${own.preset}|${own.name}`
+export const ownSound = (id: string): OwnSound | null => {
+    const found = /^own:([0-9a-f-]{36})\|([^|]*)\|(\d+)\|(.*)$/.exec(id)
+    return found === null ? null : {uuid: found[1], file: found[2], preset: Number(found[3]), name: found[4]}
+}
+
 export const loadKnowledge = (dir: string, catalog: Catalog, warn: (text: string) => void = () => {},
     samples: Samples | null = null): Knowledge => {
     const entries = new Map<string, Entry & { draft?: true }>()
@@ -1009,6 +1018,11 @@ export const loadKnowledge = (dir: string, catalog: Catalog, warn: (text: string
         },
         switchSound: input => {
             if (kbScript === null) {return "the knowledge base's page helpers (scripts/kb.js) are missing"}
+            const own = ownSound(String(input.sound))
+            if (own !== null) {
+                return {code: helper("switchSound", {track: String(input.track), uuid: own.uuid, file_name: own.file, preset: own.preset, preset_name: own.name})!,
+                    says: `${String(input.track)} back on ${own.file}/${own.name}`}
+            }
             const sound = samples?.sound(String(input.sound)) ?? null
             if (sound === null || sound.source !== "soundfont") {return `${String(input.sound)} isn't a soundfont preset`}
             return {code: helper("switchSound", {track: String(input.track), uuid: sound.uuid, file_name: sound.soundfont, preset: sound.index, preset_name: sound.preset})!,

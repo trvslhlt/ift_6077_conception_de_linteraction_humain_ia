@@ -272,7 +272,13 @@ const kb = (() => {
             if (box.presetIndex === undefined || box.file === undefined) {throw new Error(`${unit.label} isn't on the Soundfont device`)}
             const id = lib.std.UUID.parse(args.uuid)
             const file = project.boxGraph.findBox(id).unwrapOrElse(() => project.boxGraph.createBox("SoundfontFileBox", id, made => made.fileName.setValue(args.file_name)))
-            if (box.file.targetVertex.mapOr(target => target.box !== file, true)) {box.file.refer(file)}
+            const was = box.file.targetVertex.mapOr(target => target.box, null)
+            if (was !== file) {
+                box.file.refer(file)
+                // A file no other track plays (demo_bach's Concert Harp) can't stay unreferenced: openDAW refuses the edit
+                // ("requires an edge"). It goes; switching back makes it again by its uuid, from the same stored file.
+                if (was !== null && was.pointerHub.incoming().length === 0) {was.delete()}
+            }
             box.presetIndex.setValue(args.preset)
             return {track: unit.label, sound: args.preset_name}
         },

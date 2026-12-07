@@ -16,7 +16,7 @@ import {Notebook} from "./notebook.ts"
 import {type Anchor, Board, type Direction, type Piece} from "./board.ts"
 import {Captain} from "./captain.ts"
 import {analyse, isBassLine, isDrums} from "./analysis.ts"
-import type {Knowledge} from "./knowledge.ts"
+import {type Knowledge, ownSound} from "./knowledge.ts"
 import {Utility} from "./utility.ts"
 import {type Line, type Triage, triage, triageState} from "./triage.ts"
 import {Tweaks} from "./variants.ts"
@@ -513,7 +513,7 @@ export class Coordinator {
         const snapshot = await this.snapshot()
         const named = (snapshot?.tracks ?? []).filter(track => track.name === sounds.track || track.ref === sounds.track)
         const track = named.filter(track => !track.mix.mute).at(-1) ?? named.at(-1)
-        const sound = knowledge.samples?.sound(id) ?? null
+        const sound = knowledge.samples?.sound(id) ?? (ownSound(id) !== null ? {source: "soundfont" as const} : null)
         if (snapshot === null || track === undefined || sound === null) {return null}
         const reason = `the producer picked ${option} on "${control.label}"`
         const activity = control.direction === undefined ? undefined : {direction: control.direction}
@@ -1031,7 +1031,9 @@ export class Coordinator {
             const status = await this.request("agent:team_lead", {op: "script", code,
                 description: `Tracks named for what they play: ${pairs.map(({from, to}) => `${from} → ${to}`).join(", ")}`},
                 {at: "asap"}, snapshot.at.seq, reason)
-            return status.state === "applied" ? pairs.map(({from, to}) => `${from} → ${to}`) : []
+            if (status.state !== "applied") {return []}
+            this.#deck.renamed(pairs)
+            return pairs.map(({from, to}) => `${from} → ${to}`)
         } finally {
             this.release("agent:team_lead", ["project.script"])
         }

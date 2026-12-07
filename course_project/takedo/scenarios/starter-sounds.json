@@ -1,0 +1,51 @@
+{
+ "//": "A choice of sounds from the start (2026-12-07, the producer: the project's first read should offer more controls, instrument alternatives first, something to show while the first style change is built). The sound designer's card has one for the melody (and the bass, if there is one) as the project opens; a pick switches it at the next beat with no model turn, then a style is asked for while the next pick is made.",
+ "project": "demo_bach.odb",
+ "mode": "perform",
+ "messages": [
+  {
+   "loop": false
+  },
+  {
+   "wait_ms": 15000
+  },
+  {
+   "screenshot": "opened",
+   "whole": true
+  },
+  {
+   "control": "",
+   "widget": "choice",
+   "value": 1
+  },
+  {
+   "wait_ms": 6000
+  },
+  {
+   "control": "",
+   "widget": "choice",
+   "value": 0
+  },
+  {
+   "wait_ms": 6000
+  },
+  {
+   "text": "make it lofi"
+  },
+  {
+   "wait_ms": 3000
+  },
+  {
+   "control": "",
+   "widget": "choice",
+   "value": 2
+  },
+  {
+   "wait_ms": 40000
+  },
+  {
+   "screenshot": "styled",
+   "whole": true
+  }
+ ]
+}

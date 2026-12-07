@@ -20,6 +20,9 @@ const Families: Array<[string, SoundRole[]]> = [["piano", ["keys"]], ["chromatic
 // A General MIDI drum kit (GeneralUser GS's banks 120 and 128): a whole kit as one instrument.
 const kitRoles = (name: string): SoundRole[] => /sfx/i.test(name) ? ["other"] : /orchestra/i.test(name) ? ["percussion"] : ["drums"]
 
+// A sound's name for a card: its preset's, or its file's when the preset is only "Instrument" (openDAW's own soundfonts).
+export const soundName = (sound: Sound): string => /^instrument$/i.test(sound.preset) ? sound.soundfont : sound.preset
+
 export const familyOf = (sound: Sound): string => {
     if (sound.source === "preset") {return `openDAW ${sound.device ?? "synth"} preset`}
     if (sound.soundfont === "GeneralUser GS" && sound.bank >= 120) {return "General MIDI drum kit"}
@@ -34,7 +37,7 @@ export const guessRoles = (sound: Sound): SoundRole[] => {
     if (sound.source === "soundfont" && sound.soundfont === "GeneralUser GS" && sound.program >= 0 && sound.program < 128) {
         return Families[Math.floor(sound.program / 8)][1]
     }
-    const name = `${sound.preset} ${sound.about ?? ""}`.toLowerCase()
+    const name = `${sound.preset} ${sound.soundfont} ${sound.about ?? ""}`.toLowerCase()   // the file says it: "Concert Harp/Instrument"
     const roles: SoundRole[] = []
     if (/bass|303|woofer/.test(name)) {roles.push("bass")}
     if (/piano|rhodes|organ|b3|leslie|clav|key/.test(name)) {roles.push("keys")}
@@ -148,6 +151,42 @@ export class Library {
         const wanted = names.map(name => name.trim().toLowerCase()).filter(name => name !== "")
         const found = this.#samples.sounds.filter(sound => wanted.includes(sound.preset.toLowerCase()))
         return found.find(sound => this.entry(sound.id)?.verdict === "kept") ?? found[0] ?? null
+    }
+
+    // Other sounds a part could play on, for a choice on a card made by code (2026-12-07, the producer: the opening read
+    // should offer instrument alternatives, and a new part its instrument's): good for one of its roles (the part's, its
+    // sound's), the producer's kept ones first, one per family before a second of any, never a rejected one or a kit
+    // unless it's drums. soundfont: only soundfont presets, which a pick switches in place on a Soundfont track.
+    alternatives(current: Sound | null, roles: ReadonlyArray<SoundRole>, count = 3, style: Genre | null = null, soundfont = false): Sound[] {
+        const kit = (sound: Sound) => sound.soundfont === "GeneralUser GS" && sound.bank >= 120
+        const drums = roles.includes("drums")
+        const ranked = this.#samples.sounds.filter(sound => sound.id !== current?.id && sound.preset !== current?.preset
+                && (!soundfont || sound.source === "soundfont") && kit(sound) === drums)
+            .flatMap(sound => {
+                // The roles in the order given (the sound's own first): a harp's bells before the melody's leads.
+                const ranks = roles.flatMap((role, index) => {
+                    const rank = this.rank(sound, role, style)
+                    return rank === null || rank >= 4 ? [] : [rank * roles.length + index]
+                })
+                return ranks.length === 0 ? [] : [{sound, rank: Math.min(...ranks)}]
+            })
+            .sort((a, b) => a.rank - b.rank)
+        // Best rank first; within a rank, one per family before a second of any (a harp: Celeste, Glockenspiel, Music Box,
+        // not three celestas), the family it's on now last.
+        const chosen: Sound[] = []
+        for (const rank of [...new Set(ranked.map(each => each.rank))]) {
+            const group = ranked.filter(each => each.rank === rank).map(each => each.sound)
+            const families = new Set(current === null ? [] : [familyOf(current)])
+            for (const sound of group) {
+                if (chosen.length >= count) {return chosen}
+                if (!families.has(familyOf(sound)) && !chosen.some(other => other.preset === sound.preset)) {chosen.push(sound); families.add(familyOf(sound))}
+            }
+            for (const sound of group) {
+                if (chosen.length >= count) {return chosen}
+                if (!chosen.includes(sound) && !chosen.some(other => other.preset === sound.preset)) {chosen.push(sound)}
+            }
+        }
+        return chosen
     }
 
     // How agents rank a sound for a role and a style (null: any): kept and good for both first, then unheard ones that

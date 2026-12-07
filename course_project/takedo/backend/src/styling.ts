@@ -8,14 +8,14 @@ import type {SessionLog} from "./sessionLog.ts"
 import {type Anchor, type Direction, type Piece} from "./board.ts"
 import type {Captain} from "./captain.ts"
 import {isDrums} from "./analysis.ts"
-import type {Knowledge} from "./knowledge.ts"
-import {effectSteps, ownEcho, ownReverb, styleSteps} from "./mixProfiles.ts"
+import type {Knowledge, OwnSound} from "./knowledge.ts"
+import {effectSteps, ownEcho, ownReverb, roleOf, styleSteps} from "./mixProfiles.ts"
 import {HeavyShuffle, StraightGroove, stripPlans} from "./strips.ts"
 import {effectPanel} from "./panels.ts"
 import {memberActor, type MemberName} from "./team.ts"
 import {type ControlDeck, Offered, Starter} from "./controls.ts"
 import {StyleBook} from "./styleBook.ts"
-import {soundsAgainst} from "./soundFit.ts"
+import {soundChoice, soundsAgainst} from "./soundFit.ts"
 import {type Move, partName, type PartSpec, restyleMoves, type Rule, type Template, templateChains, templateRoles, templateText} from "./restyle.ts"
 import type {Coordinator} from "./coordinator.ts"
 
@@ -191,11 +191,46 @@ export class Styling {
         const panelOf = (devices: ReadonlyArray<Device>, where: string, keys: ReadonlyArray<string>) => devices
             .filter(device => device.enabled && keys.includes(device.key)).map(device => effectPanel(device, where))
             .find(panel => panel.some(control => control.widget === "dial")) ?? []
+        // The sound designer a choice of sounds for the melody and the bass (2026-12-07, the producer: the first read should
+        // offer instrument alternatives, something to play with while the first style is built), picked in code at once.
+        const knowledge = this.#host.knowledge
+        // A soundfont names its sound once it's loaded (page/Adapter.ts soundOf), seconds after the project opens.
+        let loaded = sounding
+        for (let tries = 0; tries < 10 && loaded.some(track => track.device?.key === "Soundfont" && track.device.sound === undefined); tries++) {
+            await new Promise(resolve => setTimeout(resolve, 1000))
+            if (this.#host.project() !== project) {return}
+            loaded = (await this.#c.snapshot("full"))?.tracks.filter(track => !track.mix.mute) ?? loaded
+        }
+        const choice = async (role: string) => {
+            const track = loaded.find(candidate => roleOf(candidate) === role)
+            if (track === undefined) {return null}
+            // A preset from a soundfont outside the library (demo_bach's Concert Harp): the page says which, to switch back to.
+            const own = track.device?.key === "Soundfont" && knowledge?.samples?.sound(track.device.sound ?? "") === null ? await this.#ownSound(track) : null
+            return soundChoice(track, knowledge?.samples ?? null, knowledge?.library ?? null, `c:${track.ref}_sound`, null, own)
+        }
+        const melody = (await choice("lead")) ?? (await choice("chords")), bass = await choice("bass")
+        if (melody !== null) {offer("sound_designer", [melody])}
         offer("sound_designer", sounding.map(track => panelOf(track.effects, track.name, ["Crusher", "Waveshaper", "Tidal", "Revamp"])).find(panel => panel.length > 0) ?? [])
+        if (bass !== null) {offer("sound_designer", [bass])}
         const master = panelOf(snapshot.master.effects, "the master", ["Revamp", "Reverb", "DattorroReverb", "Delay", "Compressor", "Crusher", "Waveshaper", "Tidal"])
         offer("mix_engineer", master.length > 0 ? master
             : sounding.map(track => panelOf(track.effects, track.name, ["Reverb", "DattorroReverb", "Delay"])).find(panel => panel.length > 0) ?? [])
         this.#host.log.write("board", {event: "starter_controls", controls: this.#c.controls().map(control => control.ref)})
+    }
+
+    // A Soundfont track's file and preset as the page has them, for a choice to switch back to (knowledge.ts ownSound).
+    async #ownSound(track: Track): Promise<OwnSound | null> {
+        const code = `const box = ref(${JSON.stringify(track.ref)}).inputAdapter.unwrap().box
+            const file = box.file.targetVertex.unwrap().box
+            return {uuid: lib.std.UUID.toString(file.address.uuid), file: file.fileName.getValue(), preset: box.presetIndex.getValue()}`
+        const {ok, value} = await this.#c.look("agent:sound_designer", code)
+        if (!ok) {return null}
+        try {
+            let read = JSON.parse(value) as unknown
+            if (typeof read === "string") {read = JSON.parse(read)}
+            const {uuid, file, preset} = read as { uuid: string, file: string, preset: number }
+            return typeof uuid === "string" && typeof preset === "number" ? {uuid, file, preset, name: track.device?.sound?.split("/").at(-1) ?? "its own"} : null
+        } catch {return null}
     }
 
     // A style's controls spread over the members who made it (2026-11-26, the producer: in a big direction like a new
