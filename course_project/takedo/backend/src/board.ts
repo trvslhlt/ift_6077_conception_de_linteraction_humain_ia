@@ -142,7 +142,9 @@ export class Board {
     // The Team Lead's short name for a request (its reply's title), shown on the card.
     title(id: string, title: string): void {
         const direction = this.#directions.get(id)
-        const named = title.trim().slice(0, MaxTitle)
+        // Too long, cut at a word ("Grand Piano down 4 dB over 8 bea" was a fast move's whole reply, 2026-12-07).
+        const whole = title.trim().replace(/\.$/, "")
+        const named = whole.length <= MaxTitle ? whole : `${whole.slice(0, MaxTitle).replace(/\s+\S*$/, "")}…`
         if (direction === undefined || direction.color === undefined || named === "" || direction.title === named) {return}
         direction.title = named
         this.#log({event: "direction_title", id, title: named})
