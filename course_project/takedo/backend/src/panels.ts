@@ -5,26 +5,28 @@ import type {Control, Device} from "../../shared/protocol.ts"
 // parameter between musical ends (not the parameter's whole range), and a switch that bypasses it. They share a group,
 // shown as one panel on the card, and count as one control towards the card's limit.
 
+// Wide ranges (2026-12-07, the producer: a few times wanted a level higher or lower than the dial allowed): each dial
+// reaches its device's useful extremes; an EQ's boosts stop at +12 dB (the cap).
 type Knob = { param: string, label: string, low: string, high: string, from: number, to: number }
 const Knobs: Record<string, Knob[]> = {
-    Crusher: [{param: "crush", label: "Crunch", low: "clean", high: "crushed", from: 0, to: 0.9},
-        {param: "bits", label: "Bits", low: "hi-fi", high: "lo-fi", from: 16, to: 4},
+    Crusher: [{param: "crush", label: "Crunch", low: "clean", high: "crushed", from: 0, to: 1},
+        {param: "bits", label: "Bits", low: "hi-fi", high: "lo-fi", from: 16, to: 2},
         {param: "mix", label: "Mix", low: "dry", high: "all", from: 0, to: 1}],
-    Reverb: [{param: "wet", label: "Wet", low: "dry", high: "wet", from: -40, to: -4},
+    Reverb: [{param: "wet", label: "Wet", low: "dry", high: "wet", from: -60, to: 0},
         {param: "decay", label: "Size", low: "small", high: "huge", from: 0.2, to: 0.95}],
-    DattorroReverb: [{param: "wet", label: "Wet", low: "dry", high: "wet", from: -40, to: -4},
+    DattorroReverb: [{param: "wet", label: "Wet", low: "dry", high: "wet", from: -60, to: 0},
         {param: "decay", label: "Decay", low: "short", high: "long", from: 0.2, to: 0.95}],
-    Delay: [{param: "wet", label: "Wet", low: "dry", high: "wet", from: -40, to: -4},
-        {param: "feedback", label: "Repeats", low: "one", high: "many", from: 0, to: 0.8}],
+    Delay: [{param: "wet", label: "Wet", low: "dry", high: "wet", from: -60, to: 0},
+        {param: "feedback", label: "Repeats", low: "one", high: "many", from: 0, to: 0.95}],
     Waveshaper: [{param: "inputGain", label: "Drive", low: "clean", high: "driven", from: 0, to: 30},
         {param: "mix", label: "Mix", low: "dry", high: "all", from: 0, to: 1}],
     Tidal: [{param: "depth", label: "Depth", low: "steady", high: "pulsing", from: 0, to: 1}],
-    Compressor: [{param: "threshold", label: "Squash", low: "light", high: "squashed", from: 0, to: -30},
-        {param: "ratio", label: "Ratio", low: "gentle", high: "hard", from: 1.5, to: 8}],
-    Revamp: [{param: "lowPass/frequency", label: "Tone", low: "dark", high: "open", from: 1500, to: 20000},
-        {param: "highPass/frequency", label: "Low cut", low: "full", high: "thin", from: 20, to: 400},
-        {param: "highShelf/gain", label: "Top", low: "dark", high: "bright", from: -12, to: 6},
-        {param: "lowShelf/gain", label: "Body", low: "thin", high: "warm", from: -6, to: 6}]
+    Compressor: [{param: "threshold", label: "Squash", low: "light", high: "squashed", from: 0, to: -50},
+        {param: "ratio", label: "Ratio", low: "gentle", high: "hard", from: 1, to: 20}],
+    Revamp: [{param: "lowPass/frequency", label: "Tone", low: "dark", high: "open", from: 500, to: 20000},
+        {param: "highPass/frequency", label: "Low cut", low: "full", high: "thin", from: 20, to: 1000},
+        {param: "highShelf/gain", label: "Top", low: "dark", high: "bright", from: -24, to: 12},
+        {param: "lowShelf/gain", label: "Body", low: "thin", high: "warm", from: -12, to: 12}]
 }
 export const MaxGroup = 4
 // What the producer reads for a device (openDAW's names aren't musicians' words: Revamp is an EQ).
@@ -42,7 +44,7 @@ export const effectPanel = (device: Device, where: string): Array<Omit<Control, 
     // A device without a panel of its own: its wet or mix, if it has one.
     const amount = params.find(param => /\.(wet|mix)$/.test(param.ref))
     const knobs = known.length > 0 ? known : amount === undefined ? [] : [amount.ref.endsWith(".wet")
-        ? {param: "wet", label: "Wet", low: "dry", high: "wet", from: -40, to: 0}
+        ? {param: "wet", label: "Wet", low: "dry", high: "wet", from: -60, to: 0}
         : {param: "mix", label: "Mix", low: "dry", high: "all", from: 0, to: 1}]
     const name = plainName(device)
     const group = `${name} on ${where}`.slice(0, 40)

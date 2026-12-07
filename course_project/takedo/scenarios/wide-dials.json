@@ -1,0 +1,9 @@
+{"//": "Dials reach far (2026-12-07, the producer: a few times wanted a level higher or lower than the dial allowed; a level dial went 12 dB each way). Judged by the level dial's ends after a quick level move, and the EQ panel's.",
+ "project": "demo_bach.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 8000},
+  {"text": "turn the harp down a bit"},
+  {"wait_ms": 5000},
+  {"screenshot": "after"}
+ ]
+}

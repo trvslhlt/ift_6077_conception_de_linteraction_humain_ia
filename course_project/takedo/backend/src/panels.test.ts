@@ -13,14 +13,14 @@ describe("effect panels", () => {
         assert.deepEqual(panel.map(control => [control.label, control.widget, control.bind?.[0]?.ref]),
             [["Crunch", "dial", "t1.fx2.crush"], ["Bits", "dial", "t1.fx2.bits"], ["Mix", "dial", "t1.fx2.mix"], ["On", "switch", "t1.fx2.enabled"]])
         assert.ok(panel.every(control => control.group === "Crusher on Drums" && control.kind === "direct"))
-        assert.equal(panel[1]!.value, 0.5)                                  // 10 bits between 16 (0) and 4 (1)
+        assert.equal(panel[1]!.value, 6 / 14)                               // 10 bits between 16 (0) and 2 (1)
     })
     it("leaves out an EQ band that's switched off, and falls back to a device's wet", () => {
         const revamp: Device = {key: "Revamp", name: "Revamp", enabled: true, ref: "master.fx2", params: [param("master.fx2.highShelf/enabled", 1, 0, 1),
             param("master.fx2.highShelf/gain", -3, -24, 24), param("master.fx2.lowShelf/enabled", 0, 0, 1), param("master.fx2.lowShelf/gain", 0, -24, 24)]}
         assert.deepEqual(effectPanel(revamp, "the master").map(control => control.label), ["Top", "On"])
         const other: Device = {key: "Fold", name: "Fold", enabled: false, ref: "t2.fx1", params: [param("t2.fx1.wet", -20, -96, 0)]}
-        assert.deepEqual(effectPanel(other, "Keys").map(control => [control.label, control.value]), [["Wet", 0.5], ["On", 0]])
+        assert.deepEqual(effectPanel(other, "Keys").map(control => [control.label, control.value]), [["Wet", 2 / 3], ["On", 0]])
     })
     it("counts a group once", () => {
         const control = (ref: string, group?: string) => ({ref, group}) as Control

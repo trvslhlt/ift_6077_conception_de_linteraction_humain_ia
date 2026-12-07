@@ -897,7 +897,8 @@ export class Coordinator {
         const track = part === "master" ? "Master" : snapshot.tracks.find(candidate => candidate.ref === part)?.name ?? part
         const name = drums === undefined ? track : `${track} ${drums}`
         const volume = what === "volume"
-        const span = (at: number) => volume ? {from: Math.max(-60, at - 12), to: Math.min(6, at + 12)} : {from: -1, to: 1}
+        // A level from far under to the top (2026-12-07, the producer: wanted a level past the dial's ends; it was 12 dB each way).
+        const span = (at: number) => volume ? {from: Math.max(-60, Math.min(-48, at - 12)), to: 6} : {from: -1, to: 1}
         const first = span(moves[0].to)
         const ref = `c:mix_${part}_${drums === undefined ? "" : `${drums.replace(/\W+/g, "_")}_`}${what}`
         const panel = this.controls().filter(control => control.owner === agent && control.group === Coordinator.MixPanel)
