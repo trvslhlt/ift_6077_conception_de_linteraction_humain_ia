@@ -406,13 +406,13 @@ export class Utility implements Member {
                 }),
             // A choice the piece left open, offered by the member who knows the candidates (2026-12-05, the producer: a
             // choice left to the team gets a control of the agents' top picks; the Team Lead had named sounds it never looked up).
-            tool("offer_choice", "Put a choice on your card: your best candidates for something the producer left to you (a sound, a key, a kit), your pick first, the one you made. Picking another reaches the Team Lead, who has it redone with that one; a choice of soundfont sounds for one track (sounds and track given) is switched at once, in code.", {
+            tool("offer_choice", "Put a choice on your card: your best candidates for something the producer left to you (a sound, a key, a kit), your pick first, the one you made. Picking another reaches the Team Lead, who has it redone with that one; a choice of sounds for one track (sounds and track given) is switched in code, at the next beat or bar.", {
                 name: z.string().regex(/^[a-z][a-z0-9_]{0,30}$/).describe("A short id, lower case (\"pad_sound\")"),
                 label: z.string().max(30).describe("What the producer reads on it, a word or two (\"Pad sound\", \"Key\")"),
                 options: z.array(z.string().max(24)).min(2).max(4).describe("Your candidates, best first (the one you made), each named as the producer would say it (\"Concert Choir\", \"D Dorian\")"),
                 sounds: z.array(z.string()).optional().describe("A choice of sounds: each option's exact id from sounds, in the options' order (\"GeneralUser GS/Concert Choir\"); \"Vaporisateur\" for one set by hand"),
                 meaning: z.string().describe("What each option is exactly, for redoing it later: a key and its scale, a Vaporisateur's settings, and which track it's on"),
-                track: z.string().optional().describe("A choice of soundfont sounds for one track: its name (as you made it) or ref; a pick then switches that track's sound at once, in code")},
+                track: z.string().optional().describe("A choice of sounds (ids from sounds) for one track: its name (as you made it) or ref; a pick then switches that track's sound in code, at the next beat or bar")},
                 handler((current, input) => this.#offerChoice(current, input))),
             tool("look", "Run read-only JavaScript (an async function body, `takedo` in scope) and see what it returns.", {
                 code: z.string()}, handler((current, input) => this.#look(current.context, String(input.code))),
@@ -811,7 +811,7 @@ export class Utility implements Member {
             if (unknown.length > 0) {return `Not offered: ${unknown.join(", ")} ${unknown.length > 1 ? "aren't sounds" : "isn't a sound"} in the library; use ids sounds gave you.`}
         }
         const track = typeof input.track === "string" ? input.track.trim() : ""
-        const switched = sounds !== null && track !== "" && sounds.every(id => library.find(sound => sound.id === id)?.source === "soundfont")
+        const switched = sounds !== null && track !== "" && sounds.every(id => library.some(sound => sound.id === id))
             ? {track, ids: sounds} : undefined
         current.offered = true
         const said = current.context.offerControl(this.agent, {ref, kind: "intent", widget: "choice", label: String(input.label), low: "", high: "", value: 0, options, direction: current.direction.id,

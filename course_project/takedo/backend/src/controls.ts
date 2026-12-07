@@ -247,6 +247,12 @@ export class ControlDeck {
         this.setControls(controls.filter(control => control.direction !== direction))
     }
 
+    // A choice of sounds now on another track (a pick swapped the part onto a new one): later picks switch that one.
+    retarget(ref: string, track: string): void {
+        this.setControls(this.controls().map(control => control.ref === ref && control.sounds !== undefined
+            ? {...control, sounds: {...control.sounds, track}} : control))
+    }
+
     removeControl(owner: Actor, ref: string): string {
         const controls = this.controls()
         // A ref, or a panel's title (all its controls).

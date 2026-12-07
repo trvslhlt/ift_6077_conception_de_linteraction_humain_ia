@@ -5,7 +5,7 @@ import {
 } from "../../shared/protocol.ts"
 import type {Catalog} from "./catalog.ts"
 import type {Gateway, ModelLog} from "./gateway.ts"
-import {createTeam, notDone, performStep} from "./members.ts"
+import {createTeam, notDone, performStep, type Return, Returns} from "./members.ts"
 import {BeforeTake, DirectionTake, everything, OriginalLabel, OriginalTake, type Recall, RecallBars, recallOf, type Scope, scopeOf, Takes} from "./takes.ts"
 import {blendOf} from "./blend.ts"
 import {type Activity, Ledger, touchedBy} from "./ledger.ts"
@@ -513,16 +513,49 @@ export class Coordinator {
         const snapshot = await this.snapshot()
         const named = (snapshot?.tracks ?? []).filter(track => track.name === sounds.track || track.ref === sounds.track)
         const track = named.filter(track => !track.mix.mute).at(-1) ?? named.at(-1)
-        if (track === undefined || track.device?.key !== "Soundfont") {return null}
-        const plan = knowledge.switchSound({track: track.name, sound: id})
-        if (typeof plan === "string") {return null}
-        const level = (sound: string | undefined): number => {
-            const entry = sound === undefined ? undefined : knowledge.library?.entry(sound)
-            return entry?.verdict === "kept" ? entry.tuning.level_db : DefaultTuning.level_db
-        }
-        const shift = level(id) - level(was)
+        const sound = knowledge.samples?.sound(id) ?? null
+        if (snapshot === null || track === undefined || sound === null) {return null}
         const reason = `the producer picked ${option} on "${control.label}"`
         const activity = control.direction === undefined ? undefined : {direction: control.direction}
+        const tuning = (sound: string | undefined) => {
+            const entry = sound === undefined ? undefined : knowledge.library?.entry(sound)
+            return entry?.verdict === "kept" ? entry.tuning : DefaultTuning
+        }
+        // Not a soundfont preset on a soundfont track: a new track on the sound takes the part over at the next bar line
+        // (swap_instrument's swap, in code), the old one muted on that bar and its sends carried over once the new one is in.
+        if (track.device?.key !== "Soundfont" || sound.source !== "soundfont") {
+            const base = track.name.replace(/ \([^)]*\)$/, "")
+            const name = `${base} (${option})`.slice(0, 40)
+            // The notes were moved by the old sound's tuning octave; the new sound's goes on instead, not on top.
+            const made = knowledge.swap({from: track.ref, sound: id, name, octave: -tuning(was).octave}, snapshot)
+            if (typeof made === "string") {
+                this.#log.write("error", {where: "switchSound", control: control.ref, sound: id, error: made})
+                return null
+            }
+            const bar = {at: "next" as const, unit: "bar" as const}
+            void (async () => {
+                await Promise.all([
+                    performStep(this, control.owner, {plan: {op: "script", code: made.code, description: made.says}, when: bar, says: made.says, activity, decided: {by: "code"}}, reason),
+                    performStep(this, control.owner, {plan: {op: "set", ref: `${track.ref}.mix.mute`, to: 1}, when: bar, says: `${track.name} out: ${name} takes over`, activity, decided: {by: "code"}}, reason)])
+                const now = await this.snapshot()
+                const added = now?.tracks.filter(candidate => candidate.name === name && !candidate.mix.mute).at(-1)
+                if (now === null || added === undefined) {return}
+                this.#deck.retarget(control.ref, name)
+                await Promise.all((track.sends ?? []).filter(send => send.gain > -60 && send.bus in Returns).map(send => {
+                    const bus = send.bus as Return
+                    return performStep(this, control.owner, {plan: {op: "send", track: added.ref, bus, effect: {factory: Returns[bus].factory, settings: Returns[bus].settings.map(setting => ({...setting}))}},
+                        when: {at: "asap"}, says: `${name} into the ${bus.toLowerCase()}`, activity, decided: {by: "code"},
+                        then: device => {
+                            const gain = device.params?.find(param => param.ref === `${device.ref}.gain`)
+                            return gain === undefined ? [] : [{plan: {op: "ramp", ref: gain.ref, to: send.gain, beats: 1}, when: {at: "next", unit: "beat"}, says: `${name}'s ${bus.toLowerCase()} send`}]
+                        }}, reason)
+                }))
+            })().catch(error => this.#log.write("error", {where: "switchSound", control: control.ref, error: String(error)}))
+            return `${track.name} → ${option} at the next bar`
+        }
+        const plan = knowledge.switchSound({track: track.name, sound: id})
+        if (typeof plan === "string") {return null}
+        const shift = tuning(id).level_db - tuning(was).level_db
         const when = {at: "next" as const, unit: "beat" as const}
         void performStep(this, control.owner, {plan: {op: "script", code: plan.code, description: `${track.name} on ${option}`}, when,
             says: plan.says, activity, decided: {by: "code"}}, reason)

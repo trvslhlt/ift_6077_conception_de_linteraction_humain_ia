@@ -1,0 +1,13 @@
+{"//": "A pick between sounds that aren't all soundfont presets (2026-12-07: a soundfont pick switches the preset in place; an openDAW preset or a synth can't be, so the pick moves the part to a new track on it at the next bar line, in code, the old one muted on that bar). The melody moved to a synth with a few to choose from, then the second option picked: no model turn, the part on the new sound from the next bar, its notes and sends kept.",
+ "project": "demo_bach.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "move the main melody to one of openDAW's own synth presets, an FM electric piano or a bell, and give me a few to pick from"},
+  {"wait_ms": 35000},
+  {"control": "", "widget": "choice", "value": 1},
+  {"wait_ms": 15000},
+  {"control": "", "widget": "choice", "value": 2},
+  {"wait_ms": 15000},
+  {"screenshot": "picked", "whole": true}
+ ]
+}
