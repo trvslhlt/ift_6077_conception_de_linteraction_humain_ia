@@ -213,6 +213,8 @@ export type Control = { ref: string, owner: Actor, kind: "intent" | "direct", wi
     sounds?: { track: string, ids: string[] }                   // a choice of sounds for one track (its name), one id an option:
                                                                 //   a pick switches the track's sound in code, at the next beat
     bind?: Array<{ ref: string, from: number, to: number }>     // direct: the parameters it sets (t2.mix.volume, t3.fx1.wet)
+    tempo?: { from: number, to: number }                        // a target tempo dial: a move takes the song to from + (to - from) x
+                                                                //   value BPM by code, gliding in Perform (Coordinator #glideTempo)
     transitions?: Record<string, "handover" | "crossfade">     // per track ref, how a part in one end only comes and goes (blend.ts)
     direction?: string }                                        // the producer's request it came from (its card's colour)
 // Who's on the team, for the team view (mentions, autocomplete). role: the @name.

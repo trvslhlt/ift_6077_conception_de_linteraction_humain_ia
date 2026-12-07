@@ -24,6 +24,7 @@ import type {Coordinator} from "./coordinator.ts"
 
 // The knowledge base's folder (main.ts reads it the same way): style templates and the producer's rules live there.
 const KnowledgeDir = process.env.KNOWLEDGE_DIR ?? "../knowledge"
+const TempoRange = {from: 40, to: 200}  // the composer's target tempo dial, BPM
 const MaxBringIn = 6                   // parked parts offered a switch at open (a card's panel)
 const ParkedDb = -40, BringInDb = -6   // a part parked by a fade (at -60 dB) comes in at -6
 
@@ -182,6 +183,12 @@ export class Styling {
         if (this.#c.controls().length > 0) {return this.#host.deck.sendControls()}
         const starter = (control: Omit<Control, "owner">): Omit<Control, "owner"> => ({...control, ref: control.ref.replace(/^c:/, Starter)})
         const offer = (member: MemberName, controls: Array<Omit<Control, "owner">>) => controls.forEach(control => this.#c.offerControl(memberActor(member), starter(control)))
+        // The composer's target tempo (2026-12-07, the producer: the composer should show a target tempo control): a move
+        // takes the song there by code (Coordinator #glideTempo), its label the BPM.
+        const bpm = snapshot.timeline.bpm
+        offer("composer", [{ref: "c:tempo", kind: "intent", widget: "dial", label: `Tempo: ${Math.round(bpm)} BPM`, low: `${TempoRange.from} BPM`,
+            high: `${TempoRange.to} BPM`, value: Math.max(0, Math.min(1, (bpm - TempoRange.from) / (TempoRange.to - TempoRange.from))), tempo: {...TempoRange},
+            meaning: "The song's target tempo: a move glides it there over 2 bars (at once in Compose)"}])
         const sounding = snapshot.tracks.filter(track => !track.mix.mute)
         const drums = sounding.find(isDrums)
         if (drums !== undefined) {

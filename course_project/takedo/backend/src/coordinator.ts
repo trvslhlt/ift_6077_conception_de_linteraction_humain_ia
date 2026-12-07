@@ -111,7 +111,8 @@ export class Coordinator {
         this.#captain = new Captain(source)
         this.#deck = new ControlDeck(this, {log, send, captain: this.#captain, takes: () => this.#takes,
             blend: (ref, value) => this.#blend(ref, value), keepLanded: (ref, value) => this.#keepLanded(ref, value),
-            switchSound: (control, from) => this.#switchSound(control, from)})
+            switchSound: (control, from) => this.#switchSound(control, from),
+            glideTempo: control => this.#glideTempo(control)})
         this.#styling = new Styling(this, {log, catalog, knowledge, captain: this.#captain, deck: this.#deck,
             project: () => this.#project, opened: () => this.#opened})
         this.#jobs = new Jobs(this, {team, catalog, source, knowledge, captain: this.#captain, log})
@@ -505,6 +506,40 @@ export class Coordinator {
     offerControl(owner: Actor, offered: Omit<Control, "owner">): string {return this.#deck.offerControl(owner, offered)}
     // A choice of sounds picked on a card (Control.sounds): the track's Soundfont switched to that preset at the next beat,
     // its notes, effects and mix kept, its level moved by the producer's tunings for the two sounds (how loud each sits).
+    // A target tempo dial moved (Control.tempo): the song there by code. In Perform it glides over 2 bars, never jumps:
+    // into the tempo lane playing with the loop off; with the loop on (a lane would fold with it), a step a beat by code.
+    // In Compose, or stopped, set at once. A later move takes over from a glide still stepping.
+    #tempoGlide = 0
+    async #glideTempo(control: Control): Promise<string | null> {
+        const range = control.tempo, knowledge = this.#knowledge
+        const snapshot = await this.snapshot()
+        if (range === undefined || knowledge === null || snapshot === null) {return null}
+        const bpm = Math.round(range.from + (range.to - range.from) * control.value), now = snapshot.timeline.bpm
+        const glide = ++this.#tempoGlide
+        const activity = control.direction === undefined ? undefined : {direction: control.direction}
+        const run = (target: number, bars: number) => {
+            const code = knowledge.script("tempo", {bpm: Math.round(target * 10) / 10, bars})
+            return code === null ? Promise.resolve("") : performStep(this, control.owner, {plan: {op: "script", code, description: bars > 0
+                ? `tempo gliding to ${bpm} BPM over ${bars} bars` : `tempo → ${Math.round(target)} BPM`}, when: {at: "asap"}, says: `Tempo → ${Math.round(target)} BPM`,
+                decided: {by: "code"}, activity}, `the producer set the target tempo to ${bpm} BPM`)
+        }
+        if (Math.abs(bpm - now) < 0.5) {return `tempo at ${bpm} BPM`}
+        const perform = this.#mode === "perform" && snapshot.playing
+        if (!perform || !snapshot.playback.loop.on) {
+            void run(bpm, perform ? 2 : 0)
+            return perform ? `tempo gliding from ${Math.round(now)} to ${bpm} BPM over 2 bars` : `tempo → ${bpm} BPM`
+        }
+        const steps = 2 * snapshot.timeline.signature[0]
+        void (async () => {
+            for (let step = 1; step <= steps && glide === this.#tempoGlide; step++) {
+                const at = now + (bpm - now) * step / steps
+                await run(at, 0)
+                await new Promise(resolve => setTimeout(resolve, 60000 / at))
+            }
+        })().catch(error => this.#log.write("error", {where: "glideTempo", error: String(error)}))
+        return `tempo stepping from ${Math.round(now)} to ${bpm} BPM over 2 bars`
+    }
+
     async #switchSound(control: Control, from: number): Promise<string | null> {
         const {sounds} = control
         const knowledge = this.#knowledge

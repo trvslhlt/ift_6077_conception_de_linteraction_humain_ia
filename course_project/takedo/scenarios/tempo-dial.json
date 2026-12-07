@@ -1,0 +1,12 @@
+{"//": "The composer's target tempo dial (2026-12-07, the producer: the composer should show a target tempo control). On demo_bach (68 BPM): to 104 BPM with the loop off (a glide in the tempo lane over 2 bars), then to 80 BPM with the loop on (a step a beat by code). Judged by the tempo at the end, the dial's label and no jump.",
+ "project": "demo_bach.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 10000},
+  {"control": "c:start_tempo", "value": 0.4},
+  {"wait_ms": 10000},
+  {"loop": true},
+  {"control": "c:start_tempo", "value": 0.25},
+  {"wait_ms": 10000},
+  {"screenshot": "after"}
+ ]
+}

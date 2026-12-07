@@ -304,6 +304,10 @@ const kb = (() => {
             const {engine, timelineBox, boxGraph} = project
             const glide = args.bars > 0 && engine.isPlaying.getValue() && !timelineBox.loopArea.enabled.getValue()
             if (!glide) {
+                // A lane playing an earlier glide would hold its tempo over this one (2026-12-07, scenario tempo-dial: a
+                // glide to 104 in the lane, then a step a beat to 80 with the loop on, and 104 played on): the lane off,
+                // its points kept.
+                if (timelineBox.tempoTrack.enabled.getValue()) {timelineBox.tempoTrack.enabled.setValue(false)}
                 api.setBpm(args.bpm)
                 return {bpm: timelineBox.bpm.getValue()}
             }

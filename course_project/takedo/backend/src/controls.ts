@@ -62,6 +62,8 @@ export type DeckHost = {
     // A choice of sounds picked (Control.sounds): the track switched to it in code; what's happening, or null when it
     // can't be (not a Soundfont track, the track gone), the move then going to the control's owner.
     switchSound: (control: Control, from: number) => Promise<string | null>
+    // A target tempo dial moved (Control.tempo): the song taken there in code; what's happening, or null when it can't be.
+    glideTempo: (control: Control) => Promise<string | null>
 }
 
 export class ControlDeck {
@@ -106,7 +108,7 @@ export class ControlDeck {
         this.#host.send({type: "controls", controls: this.controls().map(control => {
             const track = trackOfControl(control)
             const out = track === null ? undefined : this.muted.get(track)
-            const moves = control.kind === "direct" || control.sounds !== undefined
+            const moves = control.kind === "direct" || control.sounds !== undefined || control.tempo !== undefined
                 || ((control.widget === "dial" || control.widget === "switch") && this.#host.takes().ends(control.ref) !== null) ? "code" : "model"
             return {...control, moves, ...(out === undefined ? {} : {idle: `${out} is out`})}
         })})
@@ -165,6 +167,7 @@ export class ControlDeck {
         const control: Control = {ref: offered.ref, owner, kind, widget, label: offered.label, low: offered.low, high: offered.high,
             meaning: offered.meaning, value: settled(widget, existing?.widget === widget ? existing.value : offered.value, options),
             ...(group !== undefined ? {group} : {}), ...(options !== undefined ? {options} : {}), ...(sounds !== undefined ? {sounds} : {}),
+            ...(widget === "dial" && offered.tempo !== undefined && offered.tempo.to > offered.tempo.from ? {tempo: offered.tempo} : {}),
             origin: existing?.origin ?? offered.value, ...(bind !== undefined ? {bind} : {}), ...(direction !== undefined ? {direction} : {}),
             ...(existing?.transitions !== undefined ? {transitions: existing.transitions} : {})}
         this.setControls(existing === undefined ? [...controls, control]
@@ -306,6 +309,16 @@ export class ControlDeck {
         if (control.kind === "direct") {return}
         // A choice of sounds (2026-12-07, session 8c4b23b9: picking the Brush Kit and the Wah Guitar on a card took 33 and
         // 40 s, the sound designer redoing its piece through the model): the track switched in code, at the next beat.
+        // A target tempo (2026-12-07, the producer: the composer shows a target tempo control): there by code, its label the BPM.
+        if (control.tempo !== undefined) {
+            if (control.value === moved.value) {return}
+            const bpm = Math.round(control.tempo.from + (control.tempo.to - control.tempo.from) * control.value)
+            this.setControls(this.controls().map(candidate => candidate.ref === ref ? {...candidate, label: `Tempo: ${bpm} BPM`} : candidate))
+            void this.#host.glideTempo(control).then(said => {
+                if (said !== null) {this.#c.card({agent: control.owner, name: memberOf(control.owner) === null ? this.#host.captain.name : Members[memberOf(control.owner)!].name, doing: said})}
+            }).catch(error => this.#host.log.write("error", {where: "glideTempo", ref, error: String(error)}))
+            return
+        }
         if (control.sounds !== undefined && !this.moved.has(ref)) {
             if (control.value === moved.value) {return}
             void this.#host.switchSound(control, moved.value).then(said => {
