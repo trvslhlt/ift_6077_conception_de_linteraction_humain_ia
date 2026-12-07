@@ -1,0 +1,8 @@
+{"//": "A model's mute in Perform fades the part out, then parks it (2026-12-07, session 5fa272c1: for \"return to the original\" the mix engineer cut ten playing parts one by one, each a jump to silence). In a loop-off jam, two parts muted in one request.",
+ "project": "01_good_base.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "mute the drums and the bass, just leave whatever else is there"},
+  {"wait_ms": 25000}
+ ]
+}

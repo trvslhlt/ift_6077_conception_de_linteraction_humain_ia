@@ -36,6 +36,7 @@ const ClaimMs = 30000
 // How long a snapshot or a look may take: the page answers in milliseconds, so this is a page that's stuck or gone.
 const PageAnswerMs = 20000
 const HistoryLines = 12
+const ParkBeats = 8               // a part a model mutes in Perform fades out over two bars of 4/4, then parks
 // How sure Jev must be of the member a message lands with, and of the control it merits (triage.ts).
 const SureMember = 0.8, SureControl = 0.6
 // Tweaks that are a matter of degree, each a dial's word (fastTweak, #tweakDial); the rest (an octave, half time, a fill) aren't.
@@ -362,6 +363,11 @@ export class Coordinator {
             return Promise.resolve(status)
         }
         const card = belongs === undefined ? undefined : this.board.root(belongs.direction)
+        // In Perform a model's mute of a part is a fade out that parks it (no jumps: 2026-12-07, session 5fa272c1, the mix
+        // engineer cut ten playing parts one by one for "return to the original"). The page mutes it once it's silent.
+        if (this.#mode === "perform" && decided.by === "model" && plan.op === "set" && /^t\d+\.mix\.mute$/.test(plan.ref) && plan.to >= 0.5) {
+            plan = {op: "ramp", ref: plan.ref.replace(/\.mix\.mute$/, ".mix.volume"), to: -60, beats: ParkBeats, park: true}
+        }
         const request: Apply = {id, from: agent, plan, when, seq, reason, decided, ...(card !== undefined ? {direction: card} : {})}
         return this.#keepStart().then(() => new Promise<Status>(resolve => {
             this.#log.write("request", request)
