@@ -48,11 +48,16 @@ const kb = (() => {
                 throw new Error("the track has regions in those bars, and this openDAW build doesn't export RegionClipResolver to clear them")
             }
         }
-        const region = api.createNoteRegion({trackBox, position, duration,
-            loopDuration: Math.min(duration, notes.loop_bars * bar), name: notes.name ?? ""})
+        // song: notes in the song's own bars from bar 1 (a bass line read from its chords), so wherever the region starts
+        // it plays the bars it's under, and stops where they end.
+        const songLength = notes.song === true ? notes.loop_bars * bar : 0
+        const length = notes.song === true && position < songLength ? Math.min(duration, songLength - position) : duration
+        const region = api.createNoteRegion({trackBox, position, duration: length,
+            loopDuration: notes.song === true ? songLength : Math.min(length, notes.loop_bars * bar), name: notes.name ?? ""})
+        if (notes.song === true) {region.loopOffset.setValue(position % songLength)}
         notes.notes.forEach(([start, pitch, length, velocity]) => api.createNoteEvent({owner: region,
             position: Math.round(start * beat), duration: Math.max(1, Math.round(length * beat)), pitch, velocity}))
-        return {from: pos(position), bars: notes.bars, notes: notes.notes.length}
+        return {from: pos(position), bars: Math.round(length / bar), notes: notes.notes.length}
     }
     const makeSoundfont = args => {
         const id = lib.std.UUID.parse(args.uuid)

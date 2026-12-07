@@ -18,10 +18,11 @@ import {drumMap, type Knowledge, modeBrief, shortlist} from "./knowledge.ts"
 import {halfTimeWhole, rolesOf, type Tweak, Tweaks, vary} from "./variants.ts"
 import {analyse, isDrums} from "./analysis.ts"
 import {newPartChoice} from "./soundFit.ts"
+import {barChords, bassLine, type BassStyle, BassStyles, chordName} from "./bassLine.ts"
 import {Offered} from "./controls.ts"
 import {silenced} from "./silence.ts"
 import {hitOf, morphNotes, targetHitOf, tile} from "./generate.ts"
-import {chordHits, type ChordSpec, drumHits, intoKey, melodyHits, type MelodySpec, type MiniSpec, rangeOf} from "./compose.ts"
+import {chordHits, type ChordSpec, drumHits, intoKey, melodyHits, type MelodySpec, type MiniSpec, parseKey, rangeOf} from "./compose.ts"
 import {Kinds, type Kind} from "./notebook.ts"
 import {Limits, type LlmMember, type Member, performStep, projectFor, type Task} from "./members.ts"
 
@@ -193,6 +194,7 @@ ${LoopedNotesLine}
 ${Bass808Line}
 - Chords (pads, keys, strings, comping): write the progression, not the notes: make_instrument's chords, write_part's chords (a part on a track that exists, e.g. one a sound entry made empty) and evolve_notes's to_chords take chord names or numerals, a voicing, a register and a rhythm, and code writes the notes in key, voice-led.
 - A change to a part's own notes (busier, simpler, an octave up or down, shorter or longer notes, harder or softer) is evolve_notes's tweak with an amount, made by code from the notes there.
+- A bass line under the song as it is (walking, roots, root and fifth, octaves): bass_line in make_instrument, make_sampler or write_part. Code reads each bar's chord from the parts and writes the line for the whole song, so don't read the other parts' notes first.
 - Bass lines, riffs and melodies: one line of mini-notation in scale degrees (melody, to_melody: \"0 ~ 0 [2 4] ~ 4 _ 3\", 0 the key's tonic), and code writes the notes in key; notes by hand only for what it can't say.
 - Pitches: write them in the key in facts, and keep each part in its role (a part in the bass register stays the bass). Note names here follow openDAW, where C3 is MIDI 60 (not C4): write pitches by the MIDI numbers facts gives.
 ${KeySlot}
@@ -269,6 +271,12 @@ const MelodyArg = z.object({
     bars: MiniBars,
     register: z.enum(["low", "mid", "high"]).describe("Where degree 0 sits: low (a bass: the tonic from MIDI 36), mid (48), high (60)")
 }).describe("Or a bass line, riff or melody as mini-notation, notes written by code in the key")
+
+// A bass line under the song as it plays, by code (bassLine.ts): each bar's chord read from the parts, the line written
+// in the song's own bars (2026-12-07: a walking bass written by hand took the composer 56 s).
+const BassArg = z.object({
+    style: z.enum(["none", ...BassStyles]).describe("walking (quarter notes: root, chord tones, a half step into the next root: jazz, swing, blues), roots (the root held each bar), root_fifth (root then fifth: country, folk, ballads), octaves (eighths, root and its octave: disco, house, funk); none to give notes otherwise")
+}).describe("Or a bass line under the song's chords as they are, written by code for the whole song: no need to read the other parts first")
 
 // A new track's name says its role and sound, as a producer labels a track (2026-11-25, the producer: "I don't know what
 // 'Cubed' means, but I know what 'acid bass' is"); it's also what Jev reads to tell the parts apart.
@@ -563,6 +571,7 @@ export class Utility implements Member {
                 chords: ChordsArg,
                 melody: MelodyArg,
                 drums: DrumsArg,
+                bass_line: BassArg,
                 loop_bars: z.number().int().describe("How many bars the notes loop over; 0 for 1 (with chords: the progression's length)"),
                 from_bar: z.number().int().describe("With the loop on or playback stopped: the timeline bar the part's region starts on; 0 to cover the bars the other parts cover. Ignored while the song plays with the loop off: the part starts on the bar its edit lands on (at_bar)"),
                 bars: z.number().int().describe("How many bars the region runs (with the loop off: to the song's end); 0 for the default"),
@@ -587,9 +596,10 @@ export class Utility implements Member {
         // The tool's input as the kit and sampler ops take it (knowledge.ts).
         const shape = (kind: "kit" | "sampler" | "soundfont", input: Record<string, unknown>): Record<string, unknown> => {
             const common = {name: input.name, volume_db: Number(input.volume_db) || 0}
+            const song = input.song === true ? {song: true, from_bar: 1} : {}
             if (kind === "soundfont") {
                 const notes = (input.notes ?? []) as unknown[]
-                return {...common, sound: input.sound, notes: notes.length > 0 ? placed(input, {notes, loop_bars: Number(input.loop_bars) || 1}) : undefined}
+                return {...common, sound: input.sound, notes: notes.length > 0 ? {...placed(input, {notes, loop_bars: Number(input.loop_bars) || 1}), ...song} : undefined}
             }
             if (kind === "kit") {
                 const pattern = String(input.pattern ?? ""), hits = (input.hits ?? []) as unknown[]
@@ -599,14 +609,15 @@ export class Utility implements Member {
             const notes = (input.notes ?? []) as unknown[]
             return {...common, sample: input.sample, root_key: input.root_key,
                 ...(Number(input.tune) ? {tune: Number(input.tune)} : {}), ...(Number(input.release) > 0 ? {release: Number(input.release)} : {}),
-                notes: notes.length > 0 ? placed(input, {notes, loop_bars: Number(input.loop_bars) || 1}) : undefined}
+                notes: notes.length > 0 ? {...placed(input, {notes, loop_bars: Number(input.loop_bars) || 1}), ...song} : undefined}
         }
         const make = (kind: "kit" | "sampler" | "soundfont") => async (current: Current, given: Record<string, unknown>): Promise<string> => {
             const snapshot = await current.context.snapshot()
             if (snapshot === null) {return "Not done: no project is open."}
-            const composed = this.#withComposed(current.context, given, snapshot.timeline.signature[0])
+            const composed = await this.#withComposed(current.context, given, snapshot.timeline.signature[0])
             if (typeof composed === "string") {return `Not done: ${composed}.`}
-            const {input, moved} = this.#inKey(current, kind, composed)
+            // A bass line read from the song keeps its passing notes (a walking line's half steps).
+            const {input, moved} = composed.song === true ? {input: composed, moved: 0} : this.#inKey(current, kind, composed)
             // A kit of samples the producer hasn't kept while they have drums of their own for the style: theirs are shown
             // first, once a piece (a worker copied a knowledge kit's samples into make_kit).
             if (kind === "kit" && current.ownDrumsShown !== true) {
@@ -641,7 +652,12 @@ export class Utility implements Member {
             // Staged, it has no ref until it lands (2026-12-03, session 10f89262: a worker aimed its new kit's fades at a guessed
             // t5, which by then was another worker's new bass).
             const fitted = moved > 0 ? `\n${moved} note${moved > 1 ? "s" : ""} outside the project's key moved to the nearest note in it.` : ""
-            return `${/^Staged/.test(result) ? `${result}${fitted}\nIt has no ref until it lands: for its volume, pan, mute or send, give its name ${JSON.stringify(name)} as the track, never a guessed tN.` : result}${offered}`
+            // Made with no notes, it has no region either (2026-12-07, scenario card-working: the composer wrote its walking
+            // bass with a script reading the new track's first region, which failed, and the bass came in empty).
+            const empty = kind !== "kit" && shape(kind, input).notes === undefined
+                ? `\nIt has no notes and no region yet: write them with write_part, track ${JSON.stringify(name)} (it writes from the bar the track lands on), never a script looking for its region.` : ""
+            const read = typeof input.chords_read === "string" ? `\nThe chords it follows, bar by bar from bar 1: ${input.chords_read}.` : ""
+            return `${read}${/^Staged/.test(result) ? `${result}${fitted}\nIt has no ref until it lands: for its volume, pan, mute or send, give its name ${JSON.stringify(name)} as the track, never a guessed tN.` : result}${empty}${offered}`
         }
         return [
             tool("samples", "Find drum and percussion samples in TakeDo's collections (~2,800 one-shots from 70 classic drum machines: TR-808, TR-909, LinnDrum, MPC60, SP-12, DMX, ...) by machine, role and words; all empty lists the machines. Whole kits played as one instrument (GeneralUser GS's General MIDI kits: standard, room, jazz, brush, acoustic and more, and the producer's kept kits) are in sounds with role drums: look there too before saying a kind of kit doesn't exist.", {
@@ -699,6 +715,7 @@ export class Utility implements Member {
                 notes: z.array(z.tuple([z.number(), z.number(), z.number(), z.number()])).describe("[beat from 0, MIDI pitch, length in beats, velocity 0..1]; [] for none or with chords"),
                 chords: ChordsArg,
                 melody: MelodyArg,
+                bass_line: BassArg,
                 loop_bars: z.number().int().describe("How many bars the notes loop over; 0 for 1 (with chords: the progression's length)"),
                 volume_db: z.number().describe("The track's volume, dB; 0 for unity"),
                 ...Placement},
@@ -751,6 +768,7 @@ export class Utility implements Member {
                     notes: z.array(z.tuple([z.number(), z.number(), z.number(), z.number()])).describe("[beat from 0, MIDI pitch, length in beats, velocity 0..1]; [] for none or with chords"),
                     chords: ChordsArg,
                     melody: MelodyArg,
+                    bass_line: BassArg,
                     loop_bars: z.number().int().describe("How many bars the notes loop over; 0 for 1 (with chords: the progression's length)"),
                     volume_db: z.number().describe("The track's volume, dB; 0 for unity"),
                     ...Placement},
@@ -895,7 +913,21 @@ export class Utility implements Member {
     #factsKey(context: WorkerContext): string {return context.notebook?.key() ?? ""}
 
     // A tool's chords or melody written into its notes (and loop), its drums into its hits (and beats), by code.
-    #withComposed(context: WorkerContext, input: Record<string, unknown>, beatsPerBar: number): Record<string, unknown> | string {
+    async #withComposed(context: WorkerContext, input: Record<string, unknown>, beatsPerBar: number): Promise<Record<string, unknown> | string> {
+        const bass = input.bass_line as { style?: string } | undefined
+        if (bass?.style !== undefined && (BassStyles as string[]).includes(bass.style)) {
+            const full = await context.snapshot("full")
+            if (full === null) {return "no project is open"}
+            const {chords, bars} = barChords(full, [String(input.track ?? "")])
+            if (bars === 0) {return "no parts with notes to write a bass line under; give its notes or a melody"}
+            const names = chords.map(chordName)
+            context.card({agent: this.agent, name: this.name, doing: `${bass.style.replace("_", " ")} bass by code over ${bars} bars`})
+            // The song's own bars from bar 1, so it sits under each chord wherever it lands (kb writeNotes, song).
+            const key = parseKey(this.#factsKey(context))
+            const scale = key === null ? null : new Set((key.mode === "major" ? [0, 2, 4, 5, 7, 9, 11] : [0, 2, 3, 5, 7, 8, 10]).map(step => (key.tonic + step) % 12))
+            return {...input, notes: bassLine(chords, bass.style as BassStyle, beatsPerBar, scale), loop_bars: bars, bars, song: true,
+                chords_read: names.join(" ")}
+        }
         const chords = input.chords as ChordSpec | undefined
         if (chords !== undefined && chords.progression.trim() !== "") {
             const written = chordHits({...chords, key: this.#factsKey(context) || undefined}, beatsPerBar)
@@ -935,7 +967,7 @@ export class Utility implements Member {
             device: null, midiEffects: [], effects: [], mix: {volume: 0, pan: 0, mute: false, solo: false}, bars: null, lanes: [], regions: []}]}
         if (standIn) {given = {...given, at_bar: Math.max(Number(given.at_bar) || 0, staged.bar)}}
         const beatsPerBar = snapshot.timeline.signature[0]
-        const input = this.#withComposed(current.context, given, beatsPerBar)
+        const input = await this.#withComposed(current.context, given, beatsPerBar)
         if (typeof input === "string") {return `Not done: ${input}.`}
         let notes = (input.notes ?? []) as unknown[]
         if (Array.isArray(input.hits)) {        // drums: each role on the track's pad for it
@@ -948,9 +980,10 @@ export class Utility implements Member {
             input.loop_bars = Number(input.beats) / beatsPerBar
         }
         const made = this.#knowledge!.part({track: input.track, notes: {notes, loop_bars: Number(input.loop_bars) || 1,
-            from_bar: Number(input.from_bar) || 0, bars: Number(input.bars) || 0}}, snapshot)
+            from_bar: input.song === true ? 1 : Number(input.from_bar) || 0, bars: Number(input.bars) || 0, ...(input.song === true ? {song: true} : {})}}, snapshot)
         if (typeof made === "string") {return `Not done: ${made}.`}
-        return this.#run(current, made.says, made.code, Number(input.at_bar) || 0)
+        const result = await this.#run(current, made.says, made.code, Number(input.at_bar) || 0)
+        return typeof input.chords_read === "string" ? `${result}\nThe chords it follows, bar by bar from bar 1: ${input.chords_read}.` : result
     }
 
     // A part's notes changed in stages by code (generate.ts): the model names the target and the pacing, not the notes of

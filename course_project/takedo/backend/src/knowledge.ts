@@ -674,7 +674,8 @@ export const loadKnowledge = (dir: string, catalog: Catalog, warn: (text: string
             // silent half of every pass) repeats to the end; one placed to come in later keeps its start, and runs on too
             // (2026-12-05, scenario staged-name: parts from bar 4 written for their 8-bar fade, silent in the loop's bar 12).
             // On an existing track only from the loop's start: a later stretch rewritten leaves the bars after it.
-            return {from_bar: from, bars: fillLoop(snapshot, from, bars, newTrack), loop_bars: loopBars, name, notes: given.notes}
+            return {from_bar: from, bars: fillLoop(snapshot, from, bars, newTrack), loop_bars: loopBars, name, notes: given.notes,
+                ...(given.song === true ? {song: true} : {})}
         }
         return wantsNotes(input, owner) ? notesOf(input.notes, null, owner, snapshot) : null
     }
@@ -819,7 +820,7 @@ export const loadKnowledge = (dir: string, catalog: Catalog, warn: (text: string
             const given = input.notes, loopBars = typeof given.loop_bars === "number" && given.loop_bars > 0 ? given.loop_bars : 1
             const span = defaultSpan(snapshot, null, loopBars), from = fromBar(given.from_bar, span)
             notes = {from_bar: from, bars: fillLoop(snapshot, from, typeof given.bars === "number" && given.bars > 0 ? given.bars : span.bars, true),
-                loop_bars: loopBars, name, notes: given.notes}
+                loop_bars: loopBars, name, notes: given.notes, ...(given.song === true ? {song: true} : {})}
         } else if (wantsNotes(input, owner)) {
             const written = notesOf(input.notes, null, owner, snapshot)
             if (typeof written === "string") {return written}
