@@ -1,5 +1,5 @@
 {
- "//": "One new part a role (2026-12-07, session 9acbe0b3: after boom bap the producer brought the parked kit and parts back, and \"go to house\" made two 909 kits and four Bright Grand Pianos, one for each part playing, 72 devices on, the audio breaking up for up to 3 s in every 5). demo_parked (needs make-parked): boom bap, its parked harp, kit and bass brought back, then house. Judged by one new track per template part, the parts of a role faded out together, and the dropouts.",
+ "//": "One new part a role (2026-12-07, session 9acbe0b3: after boom bap the producer brought the parked kit and parts back, and \"go to house\" made two 909 kits and four Bright Grand Pianos, one for each part playing, 72 devices on, the audio breaking up for up to 3 s in every 5). demo_parked (needs make-parked): boom bap, its parked harp, kit and bass brought back, then house. Judged by one new track per template part, the parts of a role faded out together, and the dropouts. Screenshots of the team after each: the Team Lead's card holds its Style panel whole (session 9acbe0b3 clipped its dials).",
  "project": "demo_parked.odb",
  "mode": "perform",
  "messages": [
@@ -14,6 +14,9 @@
   },
   {
    "wait_ms": 35000
+  },
+  {
+   "screenshot": "boombap"
   },
   {
    "set": "t1.mix.mute",
@@ -47,6 +50,9 @@
   },
   {
    "wait_ms": 40000
+  },
+  {
+   "screenshot": "house"
   }
  ]
 }

@@ -212,10 +212,12 @@ export const TakeDoPanel = ({lifecycle, service, visible}: Construct): HTMLEleme
     const ping: HTMLButtonElement = <button data-testid="takedo-ping" style={{fontSize: "10px"}}>ping</button>
     ping.onclick = () => connection.ping().catch(() => {/* shown by the status line */})
     // The team in two columns, the Team Lead across both, each member in a place of its own (2026-12-07, the producer's
-    // team view, iterated as a mock first), all on screen: the rows share the column's height, the Team Lead's a little
-    // less (2026-12-07, the producer: resize the cards so they all fit without scrolling, the arranger making six).
+    // team view, iterated as a mock first), all on screen: the members' rows share the column's height (2026-12-07, the
+    // producer: resize the cards so they all fit without scrolling, the arranger making six), the Team Lead's as tall as a
+    // member's (0.6 of one clipped its Style panel's dials, session 9acbe0b3; a row sized to the card's content left out
+    // its roll, which takes the space left).
     const cards: HTMLElement = <div data-testid="takedo-cards" style={{display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "0.5em",
-        flex: "1 1 0", minHeight: "0", gridTemplateRows: "minmax(0, 0.6fr)", gridAutoRows: "minmax(0, 1fr)"}}/>
+        flex: "1 1 0", minHeight: "0", gridAutoRows: "minmax(0, 1fr)"}}/>
     const activityList: HTMLElement = (
         <ul data-testid="takedo-activity" style={{listStyle: "none", margin: "0", padding: "0", fontSize: "11px",
             display: "flex", flexDirection: "column", rowGap: "0.3em"}}/>
