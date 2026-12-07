@@ -414,6 +414,12 @@ describe("a style's effects", () => {
         const settings = lofi.flatMap(step => step.plan.op === "add_effect" ? step.plan.settings : [])
         assert.ok(settings.some(setting => setting.param === "highShelf/gain" && setting.value === -3), "the warm top's cut")
         assert.ok(settings.some(setting => setting.param === "threshold" && setting.value === -14), "the glue's threshold")
+        // An earlier style's grit on the master goes when this one has none (session 9f8aecd3: lofi's drive through DnB);
+        // techno, which has a master Waveshaper, keeps it and sets it.
+        const drive = {key: "Waveshaper", name: "Waveshaper", enabled: true, ref: "master.fx2", params: []}
+        const gritty: Snapshot = {...now, master: {volume: 0, effects: [drive]}}
+        assert.ok(effectSteps("dnb", templates.get("dnb")!.effects, gritty, catalog).some(step => step.plan.op === "remove_effect" && step.plan.ref === "master.fx2"), "lofi's drive out for DnB")
+        assert.ok(!effectSteps("techno", templates.get("techno")!.effects, gritty, catalog).some(step => step.plan.op === "remove_effect"), "techno keeps a master drive")
         // A MIDI effect on the part's notes (the producer's lofi keys, 2026-12-04): an Arpeggio at 1/6, by script.
         const arp = effectSteps("lofi", templates.get("lofi")!.effects, now, catalog).find(step => step.plan.op === "script" && step.plan.code.includes("Arpeggio"))
         assert.ok(arp?.plan.op === "script" && arp.plan.code.includes(`ref("t2").box.midiEffects`) && arp.plan.code.includes(`box["rateIndex"].setValue(5)`), arp?.plan.op === "script" ? arp.plan.code : "no arpeggio")

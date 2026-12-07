@@ -1,0 +1,10 @@
+{"//": "An earlier style's grit leaves the master with it (2026-12-07, session 9f8aecd3: lofi's tape drive, a Waveshaper at 14 dB half wet, stayed on the master through DnB, and the producer heard distortion they hadn't asked for). Lofi, then DnB: the master's drive fades out and switches off as DnB lands.",
+ "project": "demo_bach.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "change to a lofi beat"},
+  {"wait_ms": 45000},
+  {"text": "go to dnb style"},
+  {"wait_ms": 60000}
+ ]
+}

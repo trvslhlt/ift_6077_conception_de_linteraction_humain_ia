@@ -1,0 +1,8 @@
+{"//": "What the DnB style costs the audio engine (2026-12-07, session 9f8aecd3: from lofi to DnB on demo_bach the engine's mean block went from ~0.35 ms to 2.1-2.7 ms of 2.67 and the audio broke up for 4-5 s of every 5; on the Mac, one part on openDAW/Shimmer, the template's pad layer, costs ~1 ms a block). Run on the Mac's own Chromium.",
+ "project": "demo_bach.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "go to dnb style"},
+  {"wait_ms": 70000}
+ ]
+}

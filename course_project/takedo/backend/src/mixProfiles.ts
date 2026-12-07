@@ -154,6 +154,8 @@ export const styleSteps = (style: string, profile: Space, snapshot: Snapshot, ro
     return {steps, says: `The ${style} mix: ${profile.summary}.`}
 }
 
+const MasterGrit = ["Waveshaper", "Crusher"]
+
 // The steps a style's effects take on the project as it is: each part playing gets its role's chain, the master its
 // own. A device of that kind already on the part (the strip's Revamp and Compressor, strips.ts, or one an earlier style
 // put there) has its settings glide there over Glide beats, a stepped one switching at the bar; a missing one is added
@@ -214,6 +216,14 @@ export const effectSteps = (style: string, effects: StyleEffects, snapshot: Snap
                 steps.push({plan: setting.stepped ? {op: "set", ref: param.ref, to: setting.value} : {op: "ramp", ref: param.ref, to: setting.value, beats: Glide},
                     when, says: `${says}: ${param.name.toLowerCase()} to ${param.stepped ? (device.parameters.find(p => p.path === setting.param)?.values?.[setting.value] ?? setting.value) : setting.value}`})
             }
+        }
+        // The master's grit is the style's: a drive or crusher an earlier style left there, and this one doesn't have,
+        // goes (2026-12-07, session 9f8aecd3: lofi's tape drive, a Waveshaper at 14 dB, stayed on the master through
+        // DnB, and the producer heard distortion they hadn't asked for).
+        if (ref === "master") {
+            audio.filter(effect => effect.enabled && effect.ref !== undefined && MasterGrit.includes(effect.key) && !claimed.has(effect)).forEach(effect => {
+                steps.push({plan: {op: "remove_effect", ref: effect.ref!}, when, says: `the master's ${effect.name} out: ${style} has none`})
+            })
         }
     }
     for (const track of snapshot.tracks.filter(track => track.kind !== "bus" && !track.mix.mute)) {
