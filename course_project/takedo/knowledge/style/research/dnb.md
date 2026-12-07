@@ -11,7 +11,7 @@
 - Key F minor (new); new groove `pattern/dnb-liquid-roller` (2 bars, ghost snares, 8th hats + 16th shaker, a kick variation and shuffle in bar 2).
 - Bass now TB303 SQR-1 (kept "sub") held one root per bar, range F0 up: a smooth sub instead of the growling Bass Roads.
 - Rhodes held, one chord per 2 bars: `i9 VImaj7 iv9 VII` / `vi9 IVmaj7 ii9 Imaj7`.
-- The producer's vibraphone lead (an octave low, 55-72) kept exactly; Shimmer pad and Celeste bell arp kept.
+- The producer's vibraphone lead (an octave low, 55-72) kept exactly; Celeste bell arp kept. The pad is openDAW/Ice.Galaxy (Tubular), the producer's swap for Shimmer (2026-12-07): Neon's Shimmer cost ~1 ms of each 2.67 ms audio block on the Mac and broke the audio up.
 
 ## What it can't
 - No real sampled break (Amen/Think) layered under the kit; no reese bass movement.

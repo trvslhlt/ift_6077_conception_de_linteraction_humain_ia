@@ -134,9 +134,9 @@
   },
   "layers": [
     {
-      "name": "DnB Shimmer",
+      "name": "DnB Pad",
       "kind": "pad",
-      "sound": "openDAW/Shimmer",
+      "sound": "openDAW/Ice.Galaxy",
       "range": [
         55,
         79
