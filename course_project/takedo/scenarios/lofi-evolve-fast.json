@@ -1,8 +1,22 @@
-{"//": "A 5 minute demo (2026-12-07, the producer: way too slow; session 5dc69962, \"evolve into a lofi beat\" faded over 16 bars at 68 BPM, 55 s, its controls at 65 s). Judged by the time to settle and the bars it took.",
- "project": "demo_bach.odb", "mode": "perform", "messages": [
-  {"loop": false},
-  {"wait_ms": 3000},
-  {"text": "evolve into a lofi beat"},
-  {"wait_ms": 40000}
+{
+ "//": "A 5 minute demo (2026-12-07, the producer: way too slow; session 5dc69962, \"evolve into a lofi beat\" faded over 16 bars at 68 BPM, 55 s, its controls at 65 s). Judged by the time to settle and the bars it took.",
+ "project": "demo_bach.odb",
+ "mode": "perform",
+ "messages": [
+  {
+   "loop": false
+  },
+  {
+   "wait_ms": 3000
+  },
+  {
+   "text": "evolve into a lofi beat"
+  },
+  {
+   "wait_ms": 40000
+  },
+  {
+   "screenshot": "team"
+  }
  ]
 }

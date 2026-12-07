@@ -403,9 +403,11 @@ export const TakeDoPanel = ({lifecycle, service, visible}: Construct): HTMLEleme
         const roll = rolls.get(agent)
         if (roll === undefined) {return}
         const color = memberColor(agent)
+        // Shown with its own display (a panel's flex row): "" would make it a block and stack its dials.
         ;[...roll.stage.children].forEach(child => {
-            const key = (child as HTMLElement).dataset.rollKey
-            ;(child as HTMLElement).style.display = key === undefined || key === roll.showing ? "" : "none"
+            const element = child as HTMLElement, key = element.dataset.rollKey
+            if (element.dataset.display === undefined) {element.dataset.display = element.style.display === "none" ? "" : element.style.display}
+            element.style.display = key === undefined || key === roll.showing ? element.dataset.display : "none"
         })
         const count = roll.order.length, at = roll.order.indexOf(roll.showing ?? "")
         const dots: HTMLElement = <span style={{display: "inline-flex", alignItems: "center", columnGap: "4px"}}/>
@@ -487,13 +489,24 @@ export const TakeDoPanel = ({lifecycle, service, visible}: Construct): HTMLEleme
             {button("✓", true, "Keep it as it is, and take the control off")}{button("✗", false, "Undo what it did, and take the control off")}
         </span>
     }
+    // A panel's header on a narrow card: its tag gives way to its name, its ✓ and ✗ never.
+    const panelTag = (control: Control): HTMLElement | null => {
+        const tag = directionTag(control.direction, "small")
+        if (tag !== null) {tag.style.minWidth = "2.5em"; tag.style.flexShrink = "3"}
+        return tag
+    }
+    const panelDone = (control: Control): HTMLElement => {
+        const buttons = doneButtons(control)
+        buttons.style.flexShrink = "0"
+        return buttons
+    }
     // A control on a part that's out is dimmed, with why (Control.idle): it still moves, but nothing is heard.
     const shell = (control: Control, body: HTMLElement, ends: boolean): HTMLElement => (
         <div data-testid="takedo-control" data-ref={control.ref} data-widget={control.widget} data-kind={control.kind}
              data-idle={control.idle ?? ""} title={control.idle !== undefined ? `${control.idle}: not heard now. ${control.meaning}` : control.meaning}
              style={{opacity: control.idle !== undefined ? "0.45" : "1", display: "flex", flexDirection: "column"}}>
             <div data-role="head" style={{display: "flex", alignItems: "center", columnGap: "0.2em", fontWeight: "bold"}}>
-                {directionTag(control.direction, "small")}<span data-role="label">{control.label}</span>{movesIcon(control)}{control.idle !== undefined ? <span style={{fontWeight: "normal",
+                {control.group === undefined ? directionTag(control.direction, "small") : null}<span data-role="label">{control.label}</span>{movesIcon(control)}{control.idle !== undefined ? <span style={{fontWeight: "normal",
                 fontStyle: "italic"}}> · {control.idle}</span> : null}{control.group === undefined ? doneButtons(control) : null}</div>
             {body}
             {ends ? <div style={{display: "flex", justifyContent: "space-between", columnGap: "0.4em", opacity: "0.6", fontSize: "10px"}}>
@@ -555,12 +568,14 @@ input.takedo-dial:active::-webkit-slider-thumb { cursor: grabbing; background: r
     // hidden, carries the value (for keyboards, screen readers and the scenarios), so a knob moves as a slider does.
     const Size = 44, Sweep = 270
     const knob = (control: Control): HTMLElement => {
+        // In a panel, small and side by side (2026-12-07, the producer: controls shouldn't scroll; 3 dials fit one row).
+        const grouped = control.group !== undefined, size = grouped ? 34 : Size
         const input: HTMLInputElement = (
             <input type="range" min="0" max="100" step="1" value={String(Math.round(control.value * 100))}
                    data-testid="takedo-control-input" aria-label={`${control.label}, from ${control.low} to ${control.high}`}
                    style={{position: "absolute", opacity: "0", width: "1px", height: "1px", pointerEvents: "none"}}/>
         )
-        const r = Size / 2 - 5, c = Size / 2
+        const r = size / 2 - 5, c = size / 2
         const point = (f: number) => {
             const angle = (-Sweep / 2 + Sweep * f - 90) * Math.PI / 180
             return [c + r * Math.cos(angle), c + r * Math.sin(angle)]
@@ -569,7 +584,7 @@ input.takedo-dial:active::-webkit-slider-thumb { cursor: grabbing; background: r
             const [x0, y0] = point(0), [x1, y1] = point(Math.max(0.0001, f))
             return `M ${x0} ${y0} A ${r} ${r} 0 ${Sweep * f > 180 ? 1 : 0} 1 ${x1} ${y1}`
         }
-        const face = svg("svg", {width: String(Size), height: String(Size), viewBox: `0 0 ${Size} ${Size}`})
+        const face = svg("svg", {width: String(size), height: String(size), viewBox: `0 0 ${size} ${size}`})
         const track = svg("path", {d: arc(1), fill: "none", stroke: "rgba(120, 130, 140, 0.45)", "stroke-width": "4", "stroke-linecap": "round"})
         const level = svg("path", {fill: "none", stroke: "rgb(110, 170, 190)", "stroke-width": "4", "stroke-linecap": "round"})
         const cap = svg("circle", {cx: String(c), cy: String(c), r: String(r - 6), fill: "rgb(40, 44, 50)", stroke: "#555"})
@@ -589,8 +604,8 @@ input.takedo-dial:active::-webkit-slider-thumb { cursor: grabbing; background: r
             draw(value)
             if (live) {direct(control, value, false)}
         }
-        const holder: HTMLElement = <div tabIndex={0} data-testid="takedo-control-knob" style={{position: "relative", width: `${Size}px`,
-            height: `${Size}px`, cursor: "ns-resize", touchAction: "none", alignSelf: "center", outline: "none"}}>{face}{input}</div>
+        const holder: HTMLElement = <div tabIndex={0} data-testid="takedo-control-knob" style={{position: "relative", width: `${size}px`,
+            height: `${size}px`, cursor: "ns-resize", touchAction: "none", alignSelf: "center", outline: "none"}}>{face}{input}</div>
         let start: { y: number, value: number } | null = null
         holder.onpointerdown = event => {
             holder.setPointerCapture(event.pointerId)
@@ -629,6 +644,19 @@ input.takedo-dial:active::-webkit-slider-thumb { cursor: grabbing; background: r
             set(Number(input.value) / 100, false)
             if (control.kind === "direct") {handle.adapter?.gestureMark()}
             send(control, value)
+        }
+        if (grouped) {
+            // Its label under it, its ends in its tooltip, the direction's tag once on the panel.
+            const ends = `${control.low} to ${control.high}`
+            return <div data-testid="takedo-control" data-ref={control.ref} data-widget={control.widget} data-kind={control.kind}
+                        data-idle={control.idle ?? ""} title={`${control.idle !== undefined ? `${control.idle}: not heard now. ` : ""}${control.meaning} (${ends})`}
+                        style={{opacity: control.idle !== undefined ? "0.45" : "1", display: "flex", flexDirection: "column", alignItems: "center",
+                            width: "60px", rowGap: "0.1em"}}>
+                {holder}
+                <div data-role="head" style={{fontSize: "10px", lineHeight: "1.15", textAlign: "center", width: "100%", overflow: "hidden",
+                    display: "-webkit-box", webkitLineClamp: "2", webkitBoxOrient: "vertical", overflowWrap: "anywhere"}}>
+                    <span data-role="label">{control.label}</span>{movesIcon(control)}</div>
+            </div> as HTMLElement
         }
         // The ends under the knob, not across the card.
         const element = shell(control, holder, true)
@@ -712,9 +740,11 @@ input.takedo-dial:active::-webkit-slider-thumb { cursor: grabbing; background: r
                 continue
             }
             const panel: HTMLElement = panels.get(control.group) ?? <div data-testid="takedo-control-panel" data-group={control.group} data-roll-key={`group:${control.group}`}
-                    style={{border: "1px solid #444", borderRadius: "6px", padding: "0.35em 0.5em", display: "flex", flexWrap: "wrap", gap: "0.4em 0.6em", alignItems: "flex-start"}}>
-                    <div style={{flexBasis: "100%", display: "flex", alignItems: "center", fontWeight: "bold"}}>
-                        <span style={{opacity: "0.85"}}>{control.group}</span>{doneButtons(control)}</div>
+                    style={{border: "1px solid #444", borderRadius: "6px", padding: "0.3em 0.4em", display: "flex", flexWrap: "wrap", gap: "0.3em 0.2em",
+                        alignItems: "flex-start", justifyContent: "space-around"}}>
+                    <div style={{flexBasis: "100%", minWidth: "0", display: "flex", alignItems: "center", fontWeight: "bold"}}>
+                        {panelTag(control)}<span style={{opacity: "0.85", marginLeft: "0.3em", overflow: "hidden", textOverflow: "ellipsis",
+                        whiteSpace: "nowrap", minWidth: "0", flex: "1 1 auto"}}>{control.group}</span>{panelDone(control)}</div>
                 </div> as HTMLElement
             if (!panels.has(control.group)) {
                 panels.set(control.group, panel)
