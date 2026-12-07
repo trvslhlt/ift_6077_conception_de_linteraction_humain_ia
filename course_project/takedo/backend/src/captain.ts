@@ -188,20 +188,26 @@ export class Captain {
     // A turn built when its time comes (control moves and job reports, coalesced: only what's new by then is told);
     // null from build: nothing left to tell.
     later(context: TeamLeadContext, build: () => Promise<{ turn: Turn, snapshot: Snapshot } | null>): Promise<void> {
+        this.#pending++
         const next = this.#queue.then(async () => {
             const built = await build()
             if (built !== null) {await this.#work(context, built.turn, built.snapshot)}
-        })
+        }).finally(() => {this.#pending--})
         this.#queue = next.catch(() => {})
         return next
     }
+
+    #pending = 0
+    // A turn queued or under way.
+    get turning(): boolean {return this.#pending > 0}
 
     // Once the turns queued so far have ended (their replies sent).
     turnsDone(): Promise<void> {return this.#queue}
 
     // One turn at a time: they share the session.
     handle(context: TeamLeadContext, turn: Turn, snapshot: Snapshot): Promise<void> {
-        const next = this.#queue.then(() => this.#work(context, turn, snapshot))
+        this.#pending++
+        const next = this.#queue.then(() => this.#work(context, turn, snapshot)).finally(() => {this.#pending--})
         this.#queue = next.catch(() => {})   // the caller hears of it
         return next
     }

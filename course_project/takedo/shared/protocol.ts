@@ -188,7 +188,8 @@ export type MemberCard = { agent: Actor, name: string, doing: string }
 // title that names it across the view, a colour its controls and activity share, and ✓/✗). open: its work is the
 // team's; accepted: the producer's ✓ (done: its controls are gone); rejected: their ✗ (its work taken back).
 export type DirectionState = "open" | "accepted" | "rejected"
-export type DirectionCard = { id: string, title: string, text: string, color: string, state: DirectionState, t: number }
+// working: the team is still on it (the Team Lead's turn, or its edits still to land); the page draws it unsettled.
+export type DirectionCard = { id: string, title: string, text: string, color: string, state: DirectionState, t: number, working?: boolean }
 // Distinct from the members' colours (the page's MemberColors), each readable on the chat's dark background.
 export const DirectionColors = ["#ff6b6b", "#4dd4ff", "#ffd23f", "#a3e635", "#ff8fd0", "#ffa94d", "#9d8cff", "#2ee6a6"] as const
 // A member's control on its card (TAKEDO_API.md, "Controls"; INTERACTION.md's A2UI note): data only, drawn by the page

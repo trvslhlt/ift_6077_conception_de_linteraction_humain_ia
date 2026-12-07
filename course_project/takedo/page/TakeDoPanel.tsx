@@ -298,6 +298,15 @@ export const TakeDoPanel = ({lifecycle, service, visible}: Construct): HTMLEleme
             tag.textContent = direction.title
             tag.style.background = direction.color
         })
+        // While the team is still on it (working out what it means, or its edits still to land): a dashed border on a darker
+        // card, "working…"; once it has landed, solid on the card's colour (2026-12-07, the producer: a different card while
+        // a message is being interpreted, so the resolution of a direction is clearer).
+        const working = direction.state === "open" && direction.working === true
+        const settle = (element: HTMLElement): void => {
+            element.dataset.working = String(working)
+            element.style.borderStyle = working ? "dashed" : "solid"
+            element.style.background = working ? "rgba(30, 33, 38, 0.95)" : `color-mix(in srgb, ${direction.color} 5%, rgba(42, 47, 53, 0.95))`
+        }
         const button = (text: string, keep: boolean, title: string): HTMLButtonElement => {
             const element: HTMLButtonElement = <button data-testid={`takedo-direction-${keep ? "keep" : "undo"}`} title={title}
                 style={{fontSize: "12px", lineHeight: "1", padding: "0.2em 0.45em", cursor: "pointer", borderRadius: "4px",
@@ -308,7 +317,8 @@ export const TakeDoPanel = ({lifecycle, service, visible}: Construct): HTMLEleme
         const head: HTMLElement = (
             <div data-role="head" style={{display: "flex", alignItems: "center", columnGap: "0.4em"}}>
                 {directionTag(direction.id, "card")}
-                <span data-testid="takedo-direction-state" style={{fontSize: "11px", opacity: "0.7"}}>{StateWords[direction.state]}</span>
+                <span data-testid="takedo-direction-state" style={{fontSize: "11px", opacity: "0.7", fontStyle: working ? "italic" : "normal"}}>
+                    {working ? "working…" : StateWords[direction.state]}</span>
                 {direction.state === "open" ? <span style={{display: "inline-flex", columnGap: "0.25em", marginLeft: "auto"}}>
                     {button("✓", true, "Done: keep it as it is, and take its controls off")}{button("✗", false, "Take it back: what's still coming is cancelled, what it changed glides back")}</span> : null}
             </div>
@@ -317,6 +327,7 @@ export const TakeDoPanel = ({lifecycle, service, visible}: Construct): HTMLEleme
         if (existing !== undefined) {
             existing.element.dataset.state = direction.state
             existing.element.style.opacity = direction.state === "open" ? "1" : "0.75"
+            settle(existing.element)
             existing.element.querySelector("[data-role=head]")?.replaceWith(head)
             return
         }
@@ -328,6 +339,7 @@ export const TakeDoPanel = ({lifecycle, service, visible}: Construct): HTMLEleme
                 {head}{body}
             </li>
         )
+        settle(element)
         directionCards.set(direction.id, {element, body})
         chat.append(element)
         if (pinned) {toNewest()}

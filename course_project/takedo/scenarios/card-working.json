@@ -1,0 +1,11 @@
+{"//": "A request's card while the team works it out, then once it has landed (2026-12-07, the producer: a different card style while a message is being interpreted, so the resolution of a direction is clearer). Dashed and \"working…\" while the Team Lead's turn runs or its edits are still to land; solid on its colour after.",
+ "project": "demo_bach.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "add a jazz bass line"},
+  {"wait_ms": 4000},
+  {"screenshot": "working", "whole": true},
+  {"wait_ms": 50000},
+  {"screenshot": "landed", "whole": true}
+ ]
+}

@@ -100,7 +100,8 @@ export class Coordinator {
         this.#log = log
         this.#notebooks = notebooks
         this.board = new Board(data => this.#log.write("board", data))
-        this.board.listen(card => this.#send({type: "direction", card}))
+        this.board.listen(card => this.#send({type: "direction", card: {...card, working: this.#working.has(card.id)}}))
+        setInterval(() => this.#watchWorking(), 500).unref()
         const team = createTeam(catalog)
         this.#knowledge = knowledge
         const utility = new Utility(team, catalog, source, knowledge)
@@ -968,6 +969,24 @@ export class Coordinator {
         if (snapshot === null) {return "no project open"}
         this.#log.write("review_snapshot", {by: "producer", style: this.#styling.lastStyle, snapshot})
         return `kept ${this.#project}${this.#styling.lastStyle !== "" ? ` (${this.#styling.lastStyle})` : ""}`
+    }
+
+    // ---------- a request's card while the team is on it ----------
+
+    // A request is being worked out while the Team Lead's turn on it runs (the newest request) or its edits are still to
+    // land; then it has landed, and its card is drawn settled (2026-12-07, the producer: a different card style while a
+    // message is being interpreted, so the resolution of a direction is clearer).
+    #working = new Set<string>()
+    #watchWorking(): void {
+        const open = this.board.cards().filter(card => card.state === "open").sort((a, b) => a.t - b.t)
+        const newest = open.at(-1)?.id
+        for (const card of open) {
+            const working = this.board.busy(card.id) || (card.id === newest && this.#captain.turning)
+            if (working === this.#working.has(card.id)) {continue}
+            if (working) {this.#working.add(card.id)} else {this.#working.delete(card.id)}
+            this.#send({type: "direction", card: {...card, working}})
+        }
+        for (const id of [...this.#working]) {if (!open.some(card => card.id === id)) {this.#working.delete(id)}}
     }
 
     // ---------- the overview ----------
