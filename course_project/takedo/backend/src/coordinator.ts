@@ -6,7 +6,7 @@ import {
 import type {Catalog} from "./catalog.ts"
 import type {Gateway, ModelLog} from "./gateway.ts"
 import {createTeam, notDone, performStep} from "./members.ts"
-import {BeforeTake, DirectionTake, type Recall, RecallBars, recallOf, type Scope, scopeOf, Takes} from "./takes.ts"
+import {BeforeTake, DirectionTake, everything, OriginalLabel, OriginalTake, type Recall, RecallBars, recallOf, type Scope, scopeOf, Takes} from "./takes.ts"
 import {blendOf} from "./blend.ts"
 import {type Activity, Ledger, touchedBy} from "./ledger.ts"
 import type {LogType, SessionLog} from "./sessionLog.ts"
@@ -182,6 +182,7 @@ export class Coordinator {
                 this.#deck.moved.clear()
                 this.#deck.sendControls()
                 if (this.#notebook !== null) {void this.#styling.starterControls().catch(error => this.#log.write("error", {where: "starter_controls", error: String(error)}))}
+                if (this.#notebook !== null && this.#takes.original() === null) {void this.keepTake(OriginalTake, 0, OriginalLabel)}
                 this.#maybeOverview()
                 // A message the backend was restarted in the middle of, picked back up.
                 if (this.#notebook !== null) {
@@ -627,13 +628,17 @@ export class Coordinator {
         if (take === null) {return `Not done: no take ${id} (takes: ${this.#takes.lines().join("; ") || "none"}).`}
         const now = await this.snapshot("full")
         if (now === null) {return "Not done: no project is open."}
-        const recall = recallOf(take.snapshot, now, scopeOf(take, this.#ledger.entries(), this.#ledger.directionsOf(take.control)))
+        // The original: everything since, whoever changed it (parts made since fade out and park, the song's own come back).
+        const whole = take.control === OriginalTake
+        const recall = recallOf(take.snapshot, now, whole ? everything : scopeOf(take, this.#ledger.entries(), this.#ledger.directionsOf(take.control)))
         const conflicts = recall.conflicts.length === 0 ? "" : ` Not brought back, because another direction changed them too since: ` +
             `${recall.conflicts.join(", ")}'s notes. To take this dial's part out of them, assign a piece for each (notes): its notes ` +
             `as they are now, without what this dial's direction did to them, at the dial's new position.`
-        if (recall.scripts.length === 0 && recall.values.length === 0 && recall.tempo === null && recall.regions.length === 0) {return `Nothing to bring back for this dial: what it changed since take ${id} is as the take has it, or someone else's now.${conflicts}`}
-        const says = await this.#sendRecall(agent, recall, now, `recall take ${id}`, reason, activity)
-        return `Recalling take ${id} over the next ${RecallBars} bars, only what this dial's directions changed: ${says.join(", ")}.` +
+        if (recall.scripts.length === 0 && recall.values.length === 0 && recall.tempo === null && recall.regions.length === 0) {
+            return whole ? "Nothing to bring back: the song is as the session opened it." : `Nothing to bring back for this dial: what it changed since take ${id} is as the take has it, or someone else's now.${conflicts}`
+        }
+        const says = await this.#sendRecall(agent, recall, now, whole ? "back to the original" : `recall take ${id}`, reason, activity)
+        return `${whole ? "Bringing the original back" : `Recalling take ${id}`} over the next ${RecallBars} bars, ${whole ? "everything changed since" : "only what this dial's directions changed"}: ${says.join(", ")}.` +
             (recall.missing.length > 0 ? ` Can't bring back: ${recall.missing.join(", ")}.` : "") + conflicts
     }
 

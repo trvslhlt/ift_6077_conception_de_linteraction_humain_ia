@@ -1,0 +1,13 @@
+{"//": "Back to the original (2026-12-07, session 5fa272c1, perform, demo_bach, loop off: after lofi, jazz and ambient, \"now return to the original composition\" was built from the lofi dial's take and mutes by hand; the harp stayed muted, ten parts were cut at once). The song as the session opened it should come back: the harp in at its level, 68 BPM, every part made since faded out and parked.",
+ "project": "demo_bach.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "evolve into a lofi beat"},
+  {"wait_ms": 45000},
+  {"text": "now make it a jazz song"},
+  {"wait_ms": 45000},
+  {"text": "now return to the original composition"},
+  {"wait_ms": 30000},
+  {"screenshot": "original", "whole": true}
+ ]
+}

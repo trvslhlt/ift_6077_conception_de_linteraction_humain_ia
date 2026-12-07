@@ -50,6 +50,9 @@ export class Takes {
 
     get(id: string): Take | null {return this.#takes.find(take => take.id === id) ?? null}
 
+    // The song as this session opened it (OriginalTake), if it was kept.
+    original(): Take | null {return this.#takes.find(take => take.control === OriginalTake) ?? null}
+
     // A request's take: the project before it.
     ofDirection(direction: string): Take | null {return this.#takes.find(take => take.control === `${DirectionTake}${direction}`) ?? null}
 
@@ -78,6 +81,11 @@ export class Takes {
 // silence first and fade in; effects come back on at its start and go off at its end.
 // The label of a dial's take of the project before its direction (its ✗ glides back to it).
 export const BeforeTake = "the project before this direction"
+// The song as the session opened it (2026-12-07, session 5fa272c1: "now return to the original composition", asked twice,
+// was built each time from a dial's take and mutes by hand, and the harp stayed muted). Kept when the project opens, once
+// per opening (a reconnect keeps it); recalling it brings back everything changed since, whoever changed it.
+export const OriginalTake = "original"
+export const OriginalLabel = "the song as this session opened it, before anyone changed it"
 
 export const RecallBars = 4
 const Silence = -60
