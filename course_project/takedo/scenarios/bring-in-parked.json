@@ -1,0 +1,14 @@
+{"//": "Parts parked ahead to bring in fast in a demo (2026-12-07, session 4a4d7aa2: the producer's demo_bach with bass, drums and pad muted, their instruments off; \"slowly bring the drums\" went up 4 dB still muted, an unmute left the instrument off, and the team never got it heard in 100 s). A drum part made, its instrument switched off, muted by the producer; then brought in. Judged by the drums unmuted, their instrument on and their level up within a few seconds and bars, by code.",
+ "project": "demo_bach.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "add a simple drum beat"},
+  {"wait_ms": 45000},
+  {"setup": "ref(\"t2\").inputAdapter.ifSome(input => input.box.enabled.setValue(false)); return \"t2's instrument off\""},
+  {"set": "t2.mix.mute", "value": 1},
+  {"wait_ms": 4000},
+  {"text": "slowly bring the drums in"},
+  {"wait_ms": 20000},
+  {"screenshot": "after"}
+ ]
+}

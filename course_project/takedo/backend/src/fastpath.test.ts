@@ -61,9 +61,22 @@ describe("the mix fast path", () => {
         const fast = fastMix(judged("whole_mix", "quieter", {amount: 2.8, when: "gradual"}), "fade the track out", snapshot)
         assert.deepEqual(fast?.step.plan, {op: "ramp", ref: "master.mix.volume", to: -60, beats: 8})
     })
-    it("unmutes a muted part, and leaves an unmuted one to the Team Lead", () => {
-        assert.deepEqual(fastMix(judged("t2", "unmute"), "bring the keys back", snapshot)?.step.plan, {op: "set", ref: "t2.mix.mute", to: 0})
+    it("brings a muted part in: silent now, unmuted on the next bar, faded up to its level; an unmuted one to the Team Lead", () => {
+        const bar = {at: "next", unit: "bar"}
+        const fast = fastMix(judged("t2", "unmute"), "bring the keys back", snapshot)
+        assert.deepEqual([fast?.step, ...fast?.also ?? []].map(step => [step?.plan, step?.when]), [
+            [{op: "set", ref: "t2.mix.volume", to: -60}, {at: "asap"}],
+            [{op: "set", ref: "t2.mix.mute", to: 0}, bar],
+            [{op: "ramp", ref: "t2.mix.volume", to: -6, beats: 4}, bar]])
+        assert.equal(fast?.says, "Keys coming in from the next bar, over 4 beats.")
         assert.equal(fastMix(judged("t1", "unmute"), "bring the drums back", snapshot), null)
+    })
+    it("brings a muted part in on louder too, slowly over 4 bars; one parked by a fade (-60 dB) to -6 dB", () => {
+        // 2026-12-07, session 4a4d7aa2: "slowly bring the drums" on the producer's parked drums went up 4 dB, still muted.
+        const slow = fastMix(judged("t2", "louder", {when: "gradual"}), "slowly bring the keys in", snapshot)
+        assert.deepEqual(slow?.also?.[1].plan, {op: "ramp", ref: "t2.mix.volume", to: -6, beats: 16})
+        const faded: Snapshot = {...snapshot, tracks: [track("t2", "Keys", -60, true)]}
+        assert.deepEqual(fastMix(judged("t2", "louder"), "bring in the keys", faded)?.also?.[1].plan, {op: "ramp", ref: "t2.mix.volume", to: -6, beats: 4})
     })
     it("pans from where the part is", () => {
         assert.deepEqual(fastMix(judged("t3", "pan_left", {amount: 0}), "pan the bass a little left", snapshot)?.step.plan,

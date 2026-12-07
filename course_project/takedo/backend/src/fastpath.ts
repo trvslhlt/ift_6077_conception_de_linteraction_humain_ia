@@ -23,6 +23,8 @@ const VolumeSteps = [2, 4, 8]           // dB by Jev's amount: subtle, moderate,
 const PanSteps = [0.25, 0.5, 0.75]      // of the way to one side; "all the way" is hard left or right
 const Smooth = 2                        // beats: a volume or pan move glides, so it doesn't click
 const Fade = 8                          // beats: "gradually", a fade
+const BringInBeats = 4                  // beats: a muted part brought in fades up over a bar ("slowly": 16)
+const BringInFloor = -40, BringInDb = -6 // a part parked by a fade sits at -60 dB: it comes back to -6
 
 // also: steps landing with it (a compressor's threshold and ratio); panel: the device whose panel goes on the card after.
 export type FastMix = { step: Step, says: string, also?: Step[], panel?: string, drums?: string }   // drums: the kit's drums it moved ("hats")
@@ -64,6 +66,18 @@ export const fastMix = (judged: Triage, message: string, snapshot: Snapshot,
     // A kit's named drums (the hats, the kick): their own pads; a pan or "back" on them goes to the Team Lead.
     const drums = master ? null : namedPads(message, track!)
     if (drums !== null && !["quieter", "louder", "mute", "unmute"].includes(judged.move)) {return null}
+    // A muted part brought in ("bring the drums in", "slowly bring in the bass", louder or unmuted): silent now, unmuted on
+    // the next bar line and faded up to its own level from there (2026-12-07, session 4a4d7aa2: the producer's parked
+    // drums, "slowly bring the drums" went up 4 dB still muted, and nothing was heard).
+    if (!master && drums === null && track!.mix.mute && (judged.move === "louder" || judged.move === "unmute")) {
+        const to = track!.mix.volume > BringInFloor ? Math.min(MaxDb, track!.mix.volume) : BringInDb
+        const over = judged.when === "gradual" ? Fade * 2 : BringInBeats
+        const bar = {at: "next" as const, unit: "bar" as const}
+        const says = `${capital(name)} coming in from the next bar, over ${over} beats.`
+        return {step: {plan: {op: "set", ref: `${prefix}.mix.volume`, to: MinDb}, when: {at: "asap"}, says}, says,
+            also: [{plan: {op: "set", ref: `${prefix}.mix.mute`, to: 0}, when: bar, says: ""},
+                {plan: {op: "ramp", ref: `${prefix}.mix.volume`, to, beats: over}, when: bar, says: ""}]}
+    }
     switch (judged.move) {
         case "back": {
             // The part's control changed last, back to where it was (a glide; a mute is a step).

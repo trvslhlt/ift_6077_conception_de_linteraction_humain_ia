@@ -146,6 +146,7 @@ export class Adapter implements Terminable {
     readonly #mutedSince = new Map<string, number>()            // unit address → when it was last seen go muted
     #parking = false                                            // around parking's own writes: housekeeping, not a change
     readonly #waking = new Map<string, number>()                // unit address → until when it stays on, an unmute on its way
+    readonly #seen = new Set<string>()                          // unit addresses parking has looked at once (#watchParking)
     #auditioning: AudioUnitBox[] = []                            // the Sounds tab's audition track, while it plays
     #lastAgentEdit: { label: string, steps: number } | null = null   // the latest script or added effect, for a crash
     #historySteps = 0
@@ -2041,6 +2042,16 @@ export class Adapter implements Terminable {
             for (const unit of this.#units()) {
                 if (unit.isOutput) {continue}
                 const key = unit.address.toString()
+                // Parked before this page opened it (a project saved with parts parked: 2026-12-07, session 4a4d7aa2, the
+                // producer's demo_bach with its bass, drums and pad parked to bring in; unmuted, the drums stayed silent,
+                // their instrument off): muted with its instrument off is parked, its effects that are off with it.
+                if (!this.#seen.has(key)) {
+                    this.#seen.add(key)
+                    if (this.#now(unit.namedParameter.mute) !== 0 && !this.#parked.has(key) && unit.inputAdapter.mapOr(input => !input.enabledField.getValue(), false)) {
+                        this.#parked.set(key, {instrument: true, effects: this.#effects(unit).filter(effect => !effect.adapter.enabledField.getValue())
+                            .map(effect => effect.adapter.enabledField.address)})
+                    }
+                }
                 if (this.#now(unit.namedParameter.mute) !== 0) {
                     const since = this.#mutedSince.get(key) ?? now
                     this.#mutedSince.set(key, since)
@@ -2063,7 +2074,9 @@ export class Adapter implements Terminable {
             if (instrument) {unit.inputAdapter.ifSome(input => input.enabledField.setValue(false))}
             this.#effects(unit).forEach(effect => {if (effects.some(address => address.equals(effect.adapter.enabledField.address))) {effect.adapter.enabledField.setValue(false)}})
         })) {return}
-        this.#parked.set(unit.address.toString(), {instrument, effects})
+        // Its instrument on again when it's unmuted, even one off already (switched off by hand, or saved parked): a part
+        // is unmuted to be heard (2026-12-07, session 4a4d7aa2: the producer's parked drums stayed silent unmuted).
+        this.#parked.set(unit.address.toString(), {instrument: unit.inputAdapter.nonEmpty(), effects})
     }
 
     // Only what parking switched off: an effect the producer bypassed stays bypassed.
