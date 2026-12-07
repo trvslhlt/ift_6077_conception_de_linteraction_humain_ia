@@ -17,6 +17,8 @@ import type {Catalog} from "./catalog.ts"
 import {drumMap, type Knowledge, modeBrief, shortlist} from "./knowledge.ts"
 import {halfTimeWhole, rolesOf, type Tweak, Tweaks, vary} from "./variants.ts"
 import {analyse, isDrums} from "./analysis.ts"
+import {newPartChoice} from "./soundFit.ts"
+import {Offered} from "./controls.ts"
 import {silenced} from "./silence.ts"
 import {hitOf, morphNotes, targetHitOf, tile} from "./generate.ts"
 import {chordHits, type ChordSpec, drumHits, intoKey, melodyHits, type MelodySpec, type MiniSpec, rangeOf} from "./compose.ts"
@@ -633,10 +635,13 @@ export class Utility implements Member {
             }
             current.madeAt = (current.madeAt ?? new Map()).set(name, {bar: landsOn, kit: kind !== "soundfont"})
             if (kind !== "kit") {current.bare?.push(name)}
+            // A new part on a library sound gets a choice of others on the card, by code (2026-12-07, the producer: a new
+            // track should come with its instrument choices), unless a choice for it is there already.
+            const offered = kind === "soundfont" ? this.#soundChoice(current, name, String(input.sound ?? "")) : ""
             // Staged, it has no ref until it lands (2026-12-03, session 10f89262: a worker aimed its new kit's fades at a guessed
             // t5, which by then was another worker's new bass).
             const fitted = moved > 0 ? `\n${moved} note${moved > 1 ? "s" : ""} outside the project's key moved to the nearest note in it.` : ""
-            return /^Staged/.test(result) ? `${result}${fitted}\nIt has no ref until it lands: for its volume, pan, mute or send, give its name ${JSON.stringify(name)} as the track, never a guessed tN.` : result
+            return `${/^Staged/.test(result) ? `${result}${fitted}\nIt has no ref until it lands: for its volume, pan, mute or send, give its name ${JSON.stringify(name)} as the track, never a guessed tN.` : result}${offered}`
         }
         return [
             tool("samples", "Find drum and percussion samples in TakeDo's collections (~2,800 one-shots from 70 classic drum machines: TR-808, TR-909, LinnDrum, MPC60, SP-12, DMX, ...) by machine, role and words; all empty lists the machines. Whole kits played as one instrument (GeneralUser GS's General MIDI kits: standard, room, jazz, brush, acoustic and more, and the producer's kept kits) are in sounds with role drums: look there too before saying a kind of kit doesn't exist.", {
@@ -801,6 +806,25 @@ export class Utility implements Member {
         ]
     }
 
+    // A new part's choice of sounds (soundFit.ts newPartChoice), as a line for the tool's answer; "" when none.
+    #soundChoice(current: Current, name: string, id: string): string {
+        const library = this.#knowledge?.library ?? null, sound = this.#knowledge?.samples?.sound(id) ?? null
+        if (library === null || sound === null || current.job === undefined || this.agent === "agent:utility") {return ""}
+        if (current.context.controls().some(control => control.sounds?.track === name)) {return ""}
+        // A choice of its sound the member offered already, before the part was made (with no track, a pick of it goes to
+        // a model): this one, switched in code, takes its place (session 2026-12-07: "Bass sound" and "Sound: Walking Bass").
+        current.context.controls().filter(control => control.owner === this.agent && control.widget === "choice" && control.sounds === undefined
+            && control.meaning.includes(`= ${sound.id}`)).forEach(control => current.context.removeControl(this.agent, control.ref))
+        const style = genresIn(`${current.task.piece ?? ""} ${current.task.message}`)[0] ?? null
+        const choice = newPartChoice(name, sound, library, `c:${name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 24) || "part"}_sound`, style)
+        if (choice === null) {return ""}
+        current.offered = true
+        const said = current.context.offerControl(this.agent, {...choice, direction: current.direction.id})
+        if (!said.startsWith(Offered)) {return ""}
+        current.context.ledger.dial(choice.ref, current.direction.id)
+        return `\nA choice of its sound is on your card already (${choice.options!.join(", ")}); a pick switches it in code. Don't offer another for it.`
+    }
+
     // A choice put on the member's card (offer_choice; swap_instrument's alternatives). With sounds and the track they're
     // for, every one a soundfont preset, a pick switches the track in code (Control.sounds, Coordinator #switchSound).
     #offerChoice(current: Current, input: Record<string, unknown>): string {
@@ -815,6 +839,9 @@ export class Utility implements Member {
             const unknown = sounds.filter(sound => sound !== "Vaporisateur" && !known.has(sound))
             if (unknown.length > 0) {return `Not offered: ${unknown.join(", ")} ${unknown.length > 1 ? "aren't sounds" : "isn't a sound"} in the library; use ids sounds gave you.`}
         }
+        // A choice of the same part's sound is there already (made with the part, by code): not a second one.
+        const twin = sounds === null ? undefined : current.context.controls().find(control => control.sounds !== undefined && sounds.includes(control.sounds.ids[0]!))
+        if (twin !== undefined && twin.ref !== ref) {return `Not offered: "${twin.label}" (${twin.ref}) is on the card already, a choice of the ${twin.sounds!.track}'s sound that switches in code.`}
         const track = typeof input.track === "string" ? input.track.trim() : ""
         const switched = sounds !== null && track !== "" && sounds.every(id => library.some(sound => sound.id === id))
             ? {track, ids: sounds} : undefined

@@ -8,7 +8,7 @@ export type EditContext = Pick<Coordinator, "snapshot" | "claim" | "release" | "
 
 // A worker on a piece (utility.ts): edits, its card, the board and notebook it plans on, looks, and what the producer did.
 export type WorkerContext = EditContext & Pick<Coordinator, "card" | "board" | "notebook" | "mode" | "jobLate" | "gateway"
-    | "modelLog" | "look" | "handChanges" | "templates" | "rules" | "controls" | "offerControl" | "ledger">
+    | "modelLog" | "look" | "handChanges" | "templates" | "rules" | "controls" | "offerControl" | "removeControl" | "ledger">
 
 // The Team Lead (captain.ts): a worker's, plus handing out pieces, the controls, takes, style templates and the chat.
 export type TeamLeadContext = WorkerContext & Pick<Coordinator, "say" | "event" | "landsWith" | "producerSaid" | "assign" | "cancel"

@@ -1,0 +1,11 @@
+{"//": "A new part comes with a choice of its sound (2026-12-07, the producer: \"add a jazz bass line\" should offer controls for the bass instrument's choice). The bass lands with a choice of others on its card, made by code, and a pick switches it at the next beat.",
+ "project": "demo_bach.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "add a jazz bass line"},
+  {"wait_ms": 45000},
+  {"control": "", "widget": "choice", "value": 1, "labelled": "Bass"},
+  {"wait_ms": 8000},
+  {"screenshot": "picked", "whole": true}
+ ]
+}
