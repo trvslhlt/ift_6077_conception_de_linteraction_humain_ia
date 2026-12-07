@@ -42,6 +42,10 @@ export class Styling {
     readonly #styles: StyleBook
     // Style mix profiles waiting for their direction's parts to land: direction id → style (mixProfiles.ts).
     readonly pendingMix = new Map<string, string>()
+    // A restyle's parts on their way: direction id → done once every part has landed with its own share of the mix.
+    // The style's mix waits for it (2026-12-07, session 5dc69962: the mix ran while shoegaze's later parts were still
+    // timed for their bars, and gave the guitars their Delays, Waveshapers and sends a second time).
+    readonly #landing = new Map<string, Promise<unknown>>()
     lastStyle = ""                               // the latest style whose space and effects landed (templateReview.ts)
 
     constructor(coordinator: Coordinator, host: StylingHost) {
@@ -98,7 +102,9 @@ export class Styling {
         // the message: bars of playing, so a loop doesn't fold them together.
         const entries = entryBars(made.moves, overBars)
         const from = {position: snapshot.playback.position, played: snapshot.playback.played}
-        void set.then(() => widen?.()).then(() => Promise.all(made.moves.map((move, index) => this.#move(direction, move, beats, entries[index], from, style))))
+        const moved = set.then(() => widen?.()).then(() => Promise.all(made.moves.map((move, index) => this.#move(direction, move, beats, entries[index], from, style))))
+        this.#landing.set(direction.id, moved.catch(() => undefined))
+        void moved
             .then(results => this.#host.log.write("board", {event: "restyle", style, direction: direction.id, results}))
             .then(() => this.#styleControls(direction, snapshot, made.moves))
             .catch(error => this.#host.log.write("error", {where: "style_controls", error: String(error)}))
@@ -422,6 +428,16 @@ export class Styling {
         if (!(await this.#settled(direction.id, 4000, 5 * 60_000))) {
             this.pendingMix.delete(direction.id)
             return
+        }
+        // The restyle's parts, timed for later bars, aren't on the board yet: wait for every one, then for what they set off.
+        const landing = this.#landing.get(direction.id)
+        if (landing !== undefined) {
+            await landing
+            this.#landing.delete(direction.id)
+            if (!(await this.#settled(direction.id, 0, 60_000))) {
+                this.pendingMix.delete(direction.id)
+                return
+            }
         }
         const style = this.pendingMix.get(direction.id)
         this.pendingMix.delete(direction.id)

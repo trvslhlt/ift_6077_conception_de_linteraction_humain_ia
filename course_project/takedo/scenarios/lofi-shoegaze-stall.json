@@ -1,0 +1,14 @@
+{"//": "The audio thread hung going to shoegaze (2026-12-07, session 5dc69962: demo_bach, lofi over 16 bars, a percussion layer, the melody swapped, then shoegaze; 3 beats after the Clean Guitar parts began to fade in, the audio context's clock froze and no block rendered again). The same path, judged by the engine still rendering at the end.",
+ "project": "demo_bach.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "evolve into a lofi beat"},
+  {"wait_ms": 70000},
+  {"text": "add a percussion layer for accents"},
+  {"wait_ms": 50000},
+  {"text": "switch the main melody to a new instrument"},
+  {"wait_ms": 35000},
+  {"text": "now go to shoegaze"},
+  {"wait_ms": 60000}
+ ]
+}
