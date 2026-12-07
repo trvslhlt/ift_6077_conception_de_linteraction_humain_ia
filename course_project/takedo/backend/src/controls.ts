@@ -174,7 +174,7 @@ export class ControlDeck {
     // control is: an effect's panel takes the effect out (parked, faded); a dial or switch between two takes goes back
     // to the project before its direction (glided, by code); a direct control's parameters glide back to where they
     // were when it was offered; anything else (a choice, a button, a dial still landing) is a direction to the Team
-    // Lead, to undo what it did. Its owner says what happened.
+    // Lead, to undo what it did. On ✗ its owner says what happened.
     async controlDone(ref: string, keep: boolean): Promise<void> {
         const controls = this.controls()
         const control = controls.find(candidate => candidate.ref === ref)
@@ -183,10 +183,8 @@ export class ControlDeck {
         const name = control.group ?? control.label
         const drop = () => this.setControls(this.controls().filter(candidate => !panel.some(gone => gone.ref === candidate.ref)))
         this.#host.log.write("board", {event: "control_done", ref, keep, panel: panel.map(gone => gone.ref)})
-        if (keep) {
-            drop()
-            return this.#c.say(control.owner, `Keeping ${name} as it is; I've taken it off my card.`)
-        }
+        // ✓ only clears it: nothing said in the chat (2026-12-06, the producer: no message when a control or a request is accepted).
+        if (keep) {return drop()}
         const bypass = panel.flatMap(candidate => candidate.bind ?? []).find(({ref}) => /\.fx\d+\.enabled$/.test(ref))
         const direction = this.#c.board.direction(`✗ ${name}`, true, control.direction)
         const step = (plan: Plan, says: string) => performStep(this.#c, control.owner, {plan, when: {at: "asap"}, says, decided: {by: "code"},
