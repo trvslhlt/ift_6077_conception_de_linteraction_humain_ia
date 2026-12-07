@@ -3,7 +3,7 @@ import type {Step} from "./members.ts"
 import type {Triage} from "./triage.ts"
 import {playing} from "./blend.ts"
 import {hitOf, morphNotes} from "./generate.ts"
-import {rolesOf, vary} from "./variants.ts"
+import {halfTimeWhole, rolesOf, vary} from "./variants.ts"
 import {isDrums, padsOf} from "./analysis.ts"
 import {padRoleOf} from "./knowledge.ts"
 
@@ -314,10 +314,25 @@ export const fastTweak = (judged: Triage, message: string, full: Snapshot, scrip
     const at = (pos: string) => hitOf([pos, 0, 0, 0], beatsPerBar)[0]
     const beats = region.loop !== null ? region.loop * beatsPerBar : at(region.to) - at(region.from)
     const from = region.notes.map(note => hitOf(note, beatsPerBar))
-    const varied = vary(judged.tweak, {hits: from, beats, beatsPerBar, ...rolesOf(track)}, Math.round(judged.amount))
-    if (typeof varied === "string") {return null}         // the Team Lead can say why, or find another way
     const fromBar = {position: full.playback.position, played: full.playback.played}
     const label = `${track.name} ${TweakSays[judged.tweak]}`
+    // Every notes region the part plays over these bars, so its voices stay together (demo_bach's harp: two over the
+    // same bars, on two lanes; only one was halved, and they drifted apart).
+    if (judged.tweak === "halftime" && !isDrums(track)) {
+        const across = (candidate: typeof region) => at(candidate.from) <= at(region.from) ? at(candidate.to) > at(region.from) : at(candidate.from) < at(region.to)
+        const regions = track.regions.filter(candidate => candidate.kind === "notes" && candidate.notes !== undefined && !candidate.muted && across(candidate))
+        const steps: Step[] = []
+        for (const each of regions) {
+            const length = each.loop !== null ? each.loop * beatsPerBar : at(each.to) - at(each.from)
+            const code = script("replaceNotes", {region: each.ref, ...halfTimeWhole(each.notes!.map(note => hitOf(note, beatsPerBar)), length)})
+            if (code === null) {return null}
+            steps.push({plan: {op: "script", code, description: `${label}${regions.length > 1 ? ` (${each.ref})` : ""}`},
+                when: {at: "bar", bar: 1, from: fromBar}, says: steps.length === 0 ? label : ""})
+        }
+        return {steps, says: `${label}, from the next bar.`}
+    }
+    const varied = vary(judged.tweak, {hits: from, beats, beatsPerBar, ...rolesOf(track)}, Math.round(judged.amount))
+    if (typeof varied === "string") {return null}         // the Team Lead can say why, or find another way
     const steps: Step[] = []
     for (const [index, notes] of morphNotes(from, varied, TweakStages).entries()) {
         const code = script("replaceNotes", {region: region.ref, notes})

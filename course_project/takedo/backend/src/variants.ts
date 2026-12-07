@@ -44,6 +44,11 @@ export const rolesOf = (track: Track): Pick<Part, "roleOf" | "padOf"> => {
 
 const round = (value: number): number => Number(value.toFixed(4))
 const clamp = (value: number, low: number, high: number): number => Math.max(low, Math.min(high, value))
+// A pitched part at half time (2026-12-07, session 85fb1dc5: "half time the main melody"): all of it at half the speed,
+// its loop twice as long, written in place (kb.replaceNotes with loop_beats and scale), not the second half dropped.
+export const halfTimeWhole = (hits: Hit[], beats: number): { notes: Hit[], loop_beats: number, scale: number } =>
+    ({notes: sorted(hits.map(([beat, pitch, length, velocity]): Hit => [beat * 2, pitch, length * 2, velocity])), loop_beats: beats * 2, scale: 2})
+
 const sorted = (hits: Hit[]): Hit[] => hits.map(([beat, pitch, beats, velocity]): Hit => [round(beat), pitch, round(beats), round(velocity)])
     .sort((a, b) => a[0] - b[0] || a[1] - b[1])
 const level = (amount: number): number => clamp(Math.round(amount), 0, 3)

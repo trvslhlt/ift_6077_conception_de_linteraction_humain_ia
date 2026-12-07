@@ -148,7 +148,19 @@ const kb = (() => {
             collection.events.asArray().slice().forEach(event => event.box.delete())
             args.notes.forEach(([start, pitch, length, velocity]) => api.createNoteEvent({owner: region.box,
                 position: Math.round(start * beat), duration: Math.max(1, Math.round(length * beat)), pitch, velocity}))
-            return {region: args.region, notes: args.notes.length}
+            // A new loop length (a melody at half time: its whole loop at half the speed, twice as long), in phase: where
+            // the old pattern is now (`here`), the new one is at that point times args.scale. The page then splits the
+            // region at the playhead (loop off), keeping the bars played, and carries the offset on from there.
+            if (typeof args.loop_beats === "number" && args.loop_beats > 0) {
+                const loop = region.loopDuration > 0 ? region.loopDuration : region.duration
+                const next = Math.round(args.loop_beats * beat)
+                const played = Math.max(0, here - region.position)
+                const now = (region.loopOffset + played) % loop
+                const target = ((args.scale ?? 1) * now) % next
+                region.box.loopDuration.setValue(next)
+                region.box.loopOffset.setValue(((target - played) % next + next) % next)
+            }
+            return {region: args.region, notes: args.notes.length, ...(args.loop_beats ? {loop_beats: args.loop_beats} : {})}
         },
         // A compressor on a track keyed from another track's output, so the track ducks when the source plays
         // (openDAW 652e6ca: CompressorDeviceBox's side-chain pointer, as in its AudioUnitFreeze test). Auto makeup

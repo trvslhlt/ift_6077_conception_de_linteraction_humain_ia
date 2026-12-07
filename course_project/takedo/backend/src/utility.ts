@@ -15,8 +15,8 @@ import {type Action, type Anchor, type Direction, type Piece, type PieceKind, Pi
 import type {WorkerContext} from "./context.ts"
 import type {Catalog} from "./catalog.ts"
 import {drumMap, type Knowledge, modeBrief, shortlist} from "./knowledge.ts"
-import {rolesOf, type Tweak, Tweaks, vary} from "./variants.ts"
-import {analyse} from "./analysis.ts"
+import {halfTimeWhole, rolesOf, type Tweak, Tweaks, vary} from "./variants.ts"
+import {analyse, isDrums} from "./analysis.ts"
 import {silenced} from "./silence.ts"
 import {hitOf, morphNotes, targetHitOf, tile} from "./generate.ts"
 import {chordHits, type ChordSpec, drumHits, intoKey, melodyHits, type MelodySpec, type MiniSpec, rangeOf} from "./compose.ts"
@@ -984,6 +984,16 @@ export class Utility implements Member {
             context.card({agent: this.agent, name: this.name, doing: `drums by code: ${drums.pattern}`})
         }
         const tweak = String(input.tweak ?? "none")
+        // A pitched part at half time is all of it at half the speed, its loop twice as long, in one stage (2026-12-07,
+        // session 85fb1dc5: "half time the main melody" was written as a second region over the vibraphone's own,
+        // refused as overlapping; the tweak kept the loop's length and dropped its second half). Drums keep the feel.
+        if (tweak === "halftime" && !isDrums(track)) {
+            const code = knowledge.script("replaceNotes", {region: ref, ...halfTimeWhole(from, loopBeats)})
+            if (code === null) {return "Not done: the knowledge base's page helpers (scripts/kb.js) are missing."}
+            context.card({agent: this.agent, name: this.name, doing: `${region.name || ref} at half time by code`})
+            return this.#run(current, `${region.name || ref} at half time: every note at half the speed, the loop ${loopBeats * 2 / beatsPerBar} bars`,
+                code, Number(input.at_bar) || 0)
+        }
         if (tweak !== "none" && tweak in Tweaks) {
             const varied = vary(tweak as Tweak, {hits: from, beats: loopBeats, beatsPerBar, ...rolesOf(track)}, Number(input.amount) || 0)
             if (typeof varied === "string") {return `Not done: ${varied}.`}

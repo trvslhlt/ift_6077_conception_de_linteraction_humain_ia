@@ -1,0 +1,9 @@
+{"//": "A melody at half time (2026-12-07, session 85fb1dc5, perform, demo_bach: \"half time the main melody\" was written as a new region at the bar over the part's own, refused as overlapping; the retry cut the old one and left a gap). The halftime tweak on a pitched part now rewrites its region in place: every note at half the speed, the loop twice as long, the bars played kept as they were.",
+ "project": "demo_bach.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "half time the main melody"},
+  {"wait_ms": 35000},
+  {"screenshot": "halftime", "whole": true}
+ ]
+}

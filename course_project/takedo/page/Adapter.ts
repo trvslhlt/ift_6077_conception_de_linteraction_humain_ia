@@ -111,7 +111,7 @@ const KeepAheadBars = 4
 const KeepGoingBars = 16
 
 type NoteEventCollectionAdapter = ReturnType<NoteRegionBoxAdapter["optCollection"]["unwrap"]>
-type Kept = { region: NoteRegionBoxAdapter, saved: number[][], notes: string, at: ppqn }
+type Kept = { region: NoteRegionBoxAdapter, saved: number[][], notes: string, at: ppqn, loop: [number, number] }
 // A part's notes, each as its fields' values. Read from the boxes: the adapter's list of events catches up only when the
 // edit ends, so mid-edit it still shows the notes from before.
 const noteFields = (collection: NoteEventCollectionAdapter): number[][] => collection.box.events.pointerHub.incoming()
@@ -1183,13 +1183,14 @@ export class Adapter implements Terminable {
             .filter(region => region.position < at && region.complete > at && region.hasCollection)
             .map(region => {
                 const saved = noteFields(region.optCollection.unwrap())
-                return {region, saved, notes: notesText(saved), at}
+                return {region, saved, notes: notesText(saved), at, loop: [region.loopOffset, region.loopDuration] as [number, number]}
             })
     }
 
     #keepPast(kept: Kept[]): void {
-        kept.forEach(({region, saved, notes, at}) => {
-            if (!region.box.isAttached() || notesText(noteFields(region.optCollection.unwrap())) === notes) {return}
+        kept.forEach(({region, saved, notes, at, loop: [wasOffset, wasLoop]}) => {
+            const changed = region.box.isAttached() && (region.loopDuration !== wasLoop || region.loopOffset !== wasOffset)
+            if (!region.box.isAttached() || (!changed && notesText(noteFields(region.optCollection.unwrap())) === notes)) {return}
             const {boxGraph} = this.#project
             const copy = NoteEventCollectionBox.create(boxGraph, UUID.generate())
             saved.forEach(([position, duration, pitch, velocity, playCount, playCurve, cent, chance]) => NoteEventBox.create(boxGraph, UUID.generate(), box => {
@@ -1202,7 +1203,8 @@ export class Adapter implements Terminable {
             region.box.position.setValue(at)
             region.box.duration.setValue(duration - played)
             region.box.loopOffset.setValue((loopOffset + played) % loopDuration)
-            const past = region.copyTo({position, duration: played, loopOffset, loopDuration})
+            // The bars played keep their loop as it was (a part at half time doubles it in the script).
+            const past = region.copyTo({position, duration: played, loopOffset: wasOffset, loopDuration: wasLoop})
             past.box.events.refer(copy.owners)
         })
     }
