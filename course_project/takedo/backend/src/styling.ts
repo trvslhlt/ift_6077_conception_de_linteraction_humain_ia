@@ -162,7 +162,7 @@ export class Styling {
 
     // Controls the members have from the start (2026-11-26, the producer: maybe the members should already have
     // controls based on the project when it is loaded): offered by code from what the project has, each on the card of
-    // the member who'd ride it: the conductor a switch for the drums, the performer a swing dial for them (a direction
+    // the member who'd ride it: the arranger a switch for the drums, the performer a swing dial for them (a direction
     // when moved), the sound designer a panel for a part's character effect, the mix engineer one for the master's
     // effect. Starters give way when a direction's control needs the room (offerControl).
     async starterControls(): Promise<void> {
@@ -185,7 +185,7 @@ export class Styling {
         const sounding = snapshot.tracks.filter(track => !track.mix.mute)
         const drums = sounding.find(isDrums)
         if (drums !== undefined) {
-            offer("conductor", [{ref: `c:${drums.ref}_in`, kind: "direct", widget: "switch", label: drums.name.slice(0, 30), low: "out", high: "in",
+            offer("arranger", [{ref: `c:${drums.ref}_in`, kind: "direct", widget: "switch", label: drums.name.slice(0, 30), low: "out", high: "in",
                 meaning: `The ${drums.name} dropped out or back in`, value: 1, bind: [{ref: `${drums.ref}.mix.mute`, from: 1, to: 0}]}])
             // Swing is the drums' Zeitgeist groove amount (2026-11-27, the producer: "shouldn't swing just be an automation
             // change on zeitgeist?"; an intent dial went to a model, a 20 s job, and its glides between takes did nothing):
@@ -202,10 +202,10 @@ export class Styling {
         }
         // The parts parked to bring in (2026-12-07, the producer: a few parked tracks to kick off the demo, faster than a
         // new part; session 4a4d7aa2, demo_bach's bass, drums and pad muted, no control for them): a switch each on the
-        // conductor's card, one panel, in at a click (the page switches a parked instrument back on as it's unmuted). One
+        // arranger's card, one panel, in at a click (the page switches a parked instrument back on as it's unmuted). One
         // parked by a fade sits at -60 dB: it comes in at -6.
         const parked = snapshot.tracks.filter(track => track.mix.mute && track.device !== null).slice(0, MaxBringIn)
-        offer("conductor", parked.map(track => ({ref: `c:${track.ref}_in`, kind: "direct", widget: "switch", label: track.name.slice(0, 30),
+        offer("arranger", parked.map(track => ({ref: `c:${track.ref}_in`, kind: "direct", widget: "switch", label: track.name.slice(0, 30),
             low: "out", high: "in", value: 0, group: "Parts to bring in", meaning: `The ${track.name}, parked: in brings it in at once, out parks it again`,
             bind: [{ref: `${track.ref}.mix.mute`, from: 1, to: 0},
                 ...(track.mix.volume <= ParkedDb ? [{ref: `${track.ref}.mix.volume`, from: track.mix.volume, to: BringInDb}] : [])]})))
@@ -257,7 +257,7 @@ export class Styling {
 
     // A style's controls spread over the members who made it (2026-11-26, the producer: in a big direction like a new
     // style more members should show controls), offered by code once its pieces have landed, each where a producer
-    // rides that side of it: the conductor a switch dropping the new drums out and back in, the mix engineer a panel for
+    // rides that side of it: the arranger a switch dropping the new drums out and back in, the mix engineer a panel for
     // the master's new effect, the sound designer one for a new part's character effect. Each as many as the card's
     // limits allow; the Team Lead's dial for the style stays its own.
     async #styleControls(direction: Direction, before: Snapshot, moves: ReadonlyArray<Move>): Promise<void> {
@@ -273,7 +273,7 @@ export class Styling {
         }
         const drums = fresh.find(track => moves.some(move => move.role === "drums" && move.name === track.name)) ?? fresh.find(isDrums)
         if (drums !== undefined) {
-            offer("conductor", [{ref: `c:${drums.ref}_in`, kind: "direct", widget: "switch", label: drums.name.slice(0, 30), low: "out", high: "in",
+            offer("arranger", [{ref: `c:${drums.ref}_in`, kind: "direct", widget: "switch", label: drums.name.slice(0, 30), low: "out", high: "in",
                 meaning: `The ${drums.name} dropped out or back in`, value: 1, bind: [{ref: `${drums.ref}.mix.mute`, from: 1, to: 0}]}],
                 `A switch on my card drops the ${drums.name} out and brings it back.`)
         }

@@ -140,7 +140,8 @@ const speaker = (actor: string): string =>
 // its card's edge and name, its chat lines' edge and name, its name in the activity. You keep the activity's green.
 const MemberColors: Record<string, string> = {
     "user": "#8fd18f", "agent:team_lead": "#e8c468", "agent:composer": "#b48ef0", "agent:performer": "#f08a6c",
-    "agent:sound_designer": "#5fd0c8", "agent:mix_engineer": "#7fb0ff", "agent:conductor": "#f07fb4"
+    "agent:sound_designer": "#5fd0c8", "agent:mix_engineer": "#7fb0ff", "agent:conductor": "#f07fb4",
+    "agent:arranger": "#c9a26b"
 }
 const memberColor = (actor: string): string => MemberColors[actor] ?? "#aaaaaa"
 

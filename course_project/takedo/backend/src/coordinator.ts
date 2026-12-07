@@ -848,7 +848,7 @@ export class Coordinator {
         // designer's; an effect its member's (#effectMember); a tweak the member Jev is sure it lands with (a swing: the performer).
         const member = this.landsWith(message)?.member
         const agent: Actor = toned !== null ? memberActor("sound_designer")
-            : mixed !== null ? memberActor("mix_engineer")
+            : mixed !== null ? memberActor([mixed.step, ...mixed.also ?? []].some(step => step.plan.op === "set" && step.plan.ref.endsWith(".mix.mute")) ? "arranger" : "mix_engineer")
             : single !== null ? memberActor(this.#effectMember(message, judged.effect))
             : member !== undefined && (MemberNames as readonly string[]).includes(member) ? memberActor(member as MemberName) : "agent:team_lead"
         // Its own direction on the board, so the edit is owned (the ledger) and an effect it adds gets its knob (#effectKnob);

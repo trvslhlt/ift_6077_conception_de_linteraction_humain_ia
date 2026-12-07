@@ -59,10 +59,12 @@ export const Members = {
         "pushed, tighter, looser, more human), dynamics and accents (softer, harder), articulation (staccato, legato).",
     sound_designer: "The sound designer: what one part sounds like. Its instrument or sound swapped, its tone (warmer, " +
         "brighter, darker, rounder, more analog), effects that are part of its character (distortion, crusher, chorus).",
-    mix_engineer: "The mix engineer: how the parts sit together. Levels, pan, mutes, space (reverb, delay, sends), " +
+    mix_engineer: "The mix engineer: how the parts sit together. Levels, pan, space (reverb, delay, sends), " +
         "ducking and sidechain, width, headroom and limiting, the master's sound.",
-    conductor: "The conductor: time and form. The tempo, energy over time (build up, break down, a drop), parts " +
-        "dropping out and coming back at bars, fills on cue, how long the song runs.",
+    conductor: "The conductor: time and form. The tempo, energy over time (build up, break down, a drop), fills on " +
+        "cue, how long the song runs.",
+    arranger: "The arranger: parts in and out. A part muted, dropped out, brought in or back, at once or at a bar; " +
+        "which parts play when.",
     team: "Several members at once: a style or genre change, or a broad direction about the whole song (bigger, more " +
         "detailed, make the crowd go wild).",
     none: "Not a direction for the music: a question, a report that something is broken, missing or inaudible, an " +
