@@ -54,6 +54,24 @@ const kb = (() => {
             position: Math.round(start * beat), duration: Math.max(1, Math.round(length * beat)), pitch, velocity}))
         return {from: pos(position), bars: notes.bars, notes: notes.notes.length}
     }
+    const makeSoundfont = args => {
+        const id = lib.std.UUID.parse(args.uuid)
+        const file = project.boxGraph.findBox(id).unwrapOrElse(() => project.boxGraph.createBox("SoundfontFileBox", id, box => box.fileName.setValue(args.file_name)))
+        const product = api.createInstrument(lib.adapters.InstrumentFactories.Soundfont, {name: args.name, attachment: file})
+        product.instrumentBox.presetIndex.setValue(args.preset)
+        if (args.volume_db !== null && args.volume_db !== undefined) {product.audioUnitBox.volume.setValue(args.volume_db)}
+        return {product, tuned: tune(product.audioUnitBox, args.effects)}
+    }
+    const makePreset = args => {
+        const bytes = takedo.preset(args.uuid)
+        if (bytes === null) {throw new Error(`the preset ${args.preset_name} isn't loaded in the page yet; try again in a moment`)}
+        const product = newInstrument(args.device, args.name, args.volume_db)
+        const attempt = lib.adapters.PresetDecoder.replaceAudioUnit(bytes, product.audioUnitBox, {keepTimeline: true})
+        if (attempt.isFailure()) {throw new Error(`the preset ${args.preset_name} didn't apply: ${attempt.failureReason()}`)}
+        const input = product.audioUnitBox.input.pointerHub.incoming().at(0)?.box
+        if (input !== undefined && args.name) {input.label.setValue(args.name)}
+        return {product, tuned: tune(product.audioUnitBox, args.effects)}
+    }
     const notesTrackOf = unit => {
         const track = unit.tracks.values().find(candidate => candidate.type === NotesTrack)
         if (track === undefined) {throw new Error(`${unit.label} has no notes track`)}
@@ -189,28 +207,62 @@ const kb = (() => {
         // A new track on openDAW's Soundfont device playing one preset (index as openDAW lists the file's presets), the
         // file one of TakeDo's (the studio reloads it from /sample-collections) or openDAW's own.
         soundfont(args) {
-            const id = lib.std.UUID.parse(args.uuid)
-            const file = project.boxGraph.findBox(id).unwrapOrElse(() => project.boxGraph.createBox("SoundfontFileBox", id, box => box.fileName.setValue(args.file_name)))
-            const product = api.createInstrument(lib.adapters.InstrumentFactories.Soundfont, {name: args.name, attachment: file})
-            product.instrumentBox.presetIndex.setValue(args.preset)
-            if (args.volume_db !== null && args.volume_db !== undefined) {product.audioUnitBox.volume.setValue(args.volume_db)}
-            const tuned = tune(product.audioUnitBox, args.effects)
+            const {product, tuned} = makeSoundfont(args)
             return {track: "new", name: product.instrumentBox.label.getValue(), sound: args.preset_name, ...(tuned.length > 0 ? {effects: tuned} : {}),
                 ...(args.notes ? {notes: writeNotes(product.trackBox, null, args.notes)} : {})}
         },
         // One of openDAW's factory presets as a new track (Tubular's FM Rhodes, Neon's house bass): its device made, then
         // the preset's instrument and its own effects put in, the track kept for the notes.
         preset(args) {
-            const bytes = takedo.preset(args.uuid)
-            if (bytes === null) {throw new Error(`the preset ${args.preset_name} isn't loaded in the page yet; try again in a moment`)}
-            const product = newInstrument(args.device, args.name, args.volume_db)
-            const attempt = lib.adapters.PresetDecoder.replaceAudioUnit(bytes, product.audioUnitBox, {keepTimeline: true})
-            if (attempt.isFailure()) {throw new Error(`the preset ${args.preset_name} didn't apply: ${attempt.failureReason()}`)}
-            const input = product.audioUnitBox.input.pointerHub.incoming().at(0)?.box
-            if (input !== undefined && args.name) {input.label.setValue(args.name)}
-            const tuned = tune(product.audioUnitBox, args.effects)
+            const {product, tuned} = makePreset(args)
             return {track: "new", name: args.name, sound: args.preset_name, ...(tuned.length > 0 ? {effects: tuned} : {}),
                 ...(args.notes ? {notes: writeNotes(product.trackBox, null, args.notes)} : {})}
+        },
+        // A part moved to another sound (args.make: soundfont or preset), its notes kept: a new track on the sound with the
+        // old part's regions copied (args.from, a ref), moved by args.octave octaves, at its pan. args.whole: every region
+        // where it is (compose, the loop on, stopped); else from the bar the edit lands on (`here`), the bars played left
+        // to the old part, each region's pattern in phase.
+        swap(args) {
+            const from = unitOf(args.from)
+            const {product, tuned} = args.make === "preset" ? makePreset(args) : makeSoundfont(args)
+            if (typeof args.pan === "number") {product.audioUnitBox.panning.setValue(args.pan)}
+            const shift = 12 * (args.octave ?? 0)
+            let notes = 0, regions = 0
+            // Each of the part's notes tracks onto a track of its own (2026-12-07, demo_bach: the harp plays two regions over
+            // the same bars, on two tracks; on one track openDAW refuses them as overlapping).
+            from.tracks.values().filter(track => track.type === NotesTrack).forEach((track, index) => {
+                const live = track.regions.collection.asArray().filter(region => region.hasCollection && (args.whole || region.complete > here))
+                if (live.length === 0) {return}
+                const trackBox = index === 0 ? product.trackBox : api.createNoteTrack(product.audioUnitBox)
+                live.forEach(region => {
+                    const start = args.whole ? region.position : Math.max(region.position, here)
+                    const loop = region.loopDuration > 0 ? region.loopDuration : region.duration
+                    const made = api.createNoteRegion({trackBox, position: start, duration: region.complete - start,
+                        loopDuration: loop, name: region.label ?? ""})
+                    made.loopOffset.setValue((region.loopOffset + start - region.position) % loop)
+                    region.optCollection.unwrap().events.asArray().forEach(event => {
+                        api.createNoteEvent({owner: made, position: event.position, duration: event.duration,
+                            pitch: Math.max(0, Math.min(127, event.pitch + shift)), velocity: event.velocity})
+                        notes++
+                    })
+                    regions++
+                })
+            })
+            return {track: "new", name: product.instrumentBox.label.getValue(), sound: args.preset_name, from: args.from,
+                copied: {regions, notes, from: pos(args.whole ? 0 : here)}, ...(tuned.length > 0 ? {effects: tuned} : {})}
+        },
+        // A Soundfont track switched to another preset where it is (a choice of sounds picked on a card): its notes,
+        // effects and mix stay. args.track: its name (the last unmuted one of that name) or ref.
+        switchSound(args) {
+            const units = project.rootBoxAdapter.audioUnits.adapters().filter(unit => unit.label === args.track)
+            const unit = units.filter(unit => unit.box.mute.getValue() === false).at(-1) ?? units.at(-1) ?? unitOf(args.track)
+            const box = deviceOf(unit).box
+            if (box.presetIndex === undefined || box.file === undefined) {throw new Error(`${unit.label} isn't on the Soundfont device`)}
+            const id = lib.std.UUID.parse(args.uuid)
+            const file = project.boxGraph.findBox(id).unwrapOrElse(() => project.boxGraph.createBox("SoundfontFileBox", id, made => made.fileName.setValue(args.file_name)))
+            if (box.file.targetVertex.mapOr(target => target.box !== file, true)) {box.file.refer(file)}
+            box.presetIndex.setValue(args.preset)
+            return {track: unit.label, sound: args.preset_name}
         },
         // One of openDAW's effect presets (Large Plate, Soft Wall, Vocal EQ) at the end of a track's effects.
         effectPreset(args) {

@@ -59,6 +59,9 @@ export type DeckHost = {
     // A dial's glide between its two takes, and keeping the take its move landed on (takes.ts).
     blend: (ref: string, value: number) => Promise<void>
     keepLanded: (ref: string, value: number) => Promise<void>
+    // A choice of sounds picked (Control.sounds): the track switched to it in code; what's happening, or null when it
+    // can't be (not a Soundfont track, the track gone), the move then going to the control's owner.
+    switchSound: (control: Control, from: number) => Promise<string | null>
 }
 
 export class ControlDeck {
@@ -103,7 +106,8 @@ export class ControlDeck {
         this.#host.send({type: "controls", controls: this.controls().map(control => {
             const track = trackOfControl(control)
             const out = track === null ? undefined : this.muted.get(track)
-            const moves = control.kind === "direct" || ((control.widget === "dial" || control.widget === "switch") && this.#host.takes().ends(control.ref) !== null) ? "code" : "model"
+            const moves = control.kind === "direct" || control.sounds !== undefined
+                || ((control.widget === "dial" || control.widget === "switch") && this.#host.takes().ends(control.ref) !== null) ? "code" : "model"
             return {...control, moves, ...(out === undefined ? {} : {idle: `${out} is out`})}
         })})
     }
@@ -150,6 +154,7 @@ export class ControlDeck {
         if (options !== undefined && (options.length < 2 || options.length > MaxOptions)) {
             return `Not offered: a choice needs 2 to ${MaxOptions} options.`
         }
+        const sounds = widget === "choice" && offered.sounds !== undefined && offered.sounds.ids.length === options?.length ? offered.sounds : undefined
         const bind = kind === "direct" ? (offered.bind ?? []).filter(({ref, from, to}) =>
             ParamRef.test(ref) && Number.isFinite(from) && Number.isFinite(to)) : undefined
         if (bind !== undefined && (bind.length === 0 || (widget !== "dial" && widget !== "switch"))) {
@@ -159,13 +164,14 @@ export class ControlDeck {
         const direction = existing?.direction ?? (offered.direction === undefined ? undefined : this.#c.board.root(offered.direction))
         const control: Control = {ref: offered.ref, owner, kind, widget, label: offered.label, low: offered.low, high: offered.high,
             meaning: offered.meaning, value: settled(widget, existing?.widget === widget ? existing.value : offered.value, options),
-            ...(group !== undefined ? {group} : {}), ...(options !== undefined ? {options} : {}),
+            ...(group !== undefined ? {group} : {}), ...(options !== undefined ? {options} : {}), ...(sounds !== undefined ? {sounds} : {}),
             origin: existing?.origin ?? offered.value, ...(bind !== undefined ? {bind} : {}), ...(direction !== undefined ? {direction} : {}),
             ...(existing?.transitions !== undefined ? {transitions: existing.transitions} : {})}
         this.setControls(existing === undefined ? [...controls, control]
             : controls.map(candidate => candidate.ref === control.ref ? control : candidate))
         return `${Offered} "${control.label}" at ${placed(control)}. ${kind === "direct"
             ? "The producer's moves set its parameters at once, as their own hand; you'll see them as producer_changed."
+            : sounds !== undefined ? `A pick switches ${sounds.track} to that sound at once, in code; nothing for you to do.`
             : widget === "button" ? "A press will reach you as control_moved." : "Moving it will reach you as control_moved."}`
     }
 
@@ -281,6 +287,24 @@ export class ControlDeck {
         // A direct control's move is the producer's own hand on its parameters (the page set them): nothing for its owner
         // to do now; it sees them as producer_changed with its next turn.
         if (control.kind === "direct") {return}
+        // A choice of sounds (2026-12-07, session 8c4b23b9: picking the Brush Kit and the Wah Guitar on a card took 33 and
+        // 40 s, the sound designer redoing its piece through the model): the track switched in code, at the next beat.
+        if (control.sounds !== undefined && !this.moved.has(ref)) {
+            if (control.value === moved.value) {return}
+            void this.#host.switchSound(control, moved.value).then(said => {
+                if (said !== null) {
+                    this.#c.card({agent: control.owner, name: memberOf(control.owner) === null ? this.#host.captain.name : Members[memberOf(control.owner)!].name, doing: said})
+                    return
+                }
+                this.#steer(ref, control, moved, was)
+            }).catch(error => this.#host.log.write("error", {where: "switchSound", ref, error: String(error)}))
+            return
+        }
+        this.#steer(ref, control, moved, was)
+    }
+
+    // A move for its owner, or one a dial glides between its takes.
+    #steer(ref: string, control: Control, moved: Control, was: number | null): void {
         // A button keeps no position: each press is news (Pressed, below).
         if (!this.moved.has(ref)) {this.moved.set(ref, control.widget === "button" ? Pressed : was ?? moved.value)}
         const describe = (): string => {

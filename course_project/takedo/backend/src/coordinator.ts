@@ -1,6 +1,6 @@
 import {randomUUID} from "node:crypto"
 import {
-    type Actor, type Apply, type Decided, type BackendToPage, type ChangeEvent, type Control, type Detail, type MemberCard, type PageToBackend,
+    type Actor, type Apply, DefaultTuning, type Decided, type BackendToPage, type ChangeEvent, type Control, type Detail, type MemberCard, type PageToBackend,
     type Plan, type SessionMode, type Snapshot, type Genre, type Status, target, type When
 } from "../../shared/protocol.ts"
 import type {Catalog} from "./catalog.ts"
@@ -108,7 +108,8 @@ export class Coordinator {
         this.#soundTab = new SoundTab(knowledge, send, log, () => this.snapshot(), () => this.#notebook)
         this.#captain = new Captain(source)
         this.#deck = new ControlDeck(this, {log, send, captain: this.#captain, takes: () => this.#takes,
-            blend: (ref, value) => this.#blend(ref, value), keepLanded: (ref, value) => this.#keepLanded(ref, value)})
+            blend: (ref, value) => this.#blend(ref, value), keepLanded: (ref, value) => this.#keepLanded(ref, value),
+            switchSound: (control, from) => this.#switchSound(control, from)})
         this.#styling = new Styling(this, {log, catalog, knowledge, captain: this.#captain, deck: this.#deck,
             project: () => this.#project, opened: () => this.#opened})
         this.#jobs = new Jobs(this, {team, catalog, source, knowledge, captain: this.#captain, log})
@@ -500,6 +501,38 @@ export class Coordinator {
 
     controls(): Control[] {return this.#deck.controls()}
     offerControl(owner: Actor, offered: Omit<Control, "owner">): string {return this.#deck.offerControl(owner, offered)}
+    // A choice of sounds picked on a card (Control.sounds): the track's Soundfont switched to that preset at the next beat,
+    // its notes, effects and mix kept, its level moved by the producer's tunings for the two sounds (how loud each sits).
+    async #switchSound(control: Control, from: number): Promise<string | null> {
+        const {sounds} = control
+        const knowledge = this.#knowledge
+        if (sounds === undefined || knowledge === null) {return null}
+        const id = sounds.ids[Math.round(control.value)], was = sounds.ids[Math.round(from)]
+        const option = control.options?.[Math.round(control.value)] ?? id
+        if (id === undefined) {return null}
+        const snapshot = await this.snapshot()
+        const named = (snapshot?.tracks ?? []).filter(track => track.name === sounds.track || track.ref === sounds.track)
+        const track = named.filter(track => !track.mix.mute).at(-1) ?? named.at(-1)
+        if (track === undefined || track.device?.key !== "Soundfont") {return null}
+        const plan = knowledge.switchSound({track: track.name, sound: id})
+        if (typeof plan === "string") {return null}
+        const level = (sound: string | undefined): number => {
+            const entry = sound === undefined ? undefined : knowledge.library?.entry(sound)
+            return entry?.verdict === "kept" ? entry.tuning.level_db : DefaultTuning.level_db
+        }
+        const shift = level(id) - level(was)
+        const reason = `the producer picked ${option} on "${control.label}"`
+        const activity = control.direction === undefined ? undefined : {direction: control.direction}
+        const when = {at: "next" as const, unit: "beat" as const}
+        void performStep(this, control.owner, {plan: {op: "script", code: plan.code, description: `${track.name} on ${option}`}, when,
+            says: plan.says, activity, decided: {by: "code"}}, reason)
+        if (Math.abs(shift) >= 0.5) {
+            void performStep(this, control.owner, {plan: {op: "ramp", ref: `${track.ref}.mix.volume`, to: Math.max(-60, Math.min(6, track.mix.volume + shift)), beats: 1},
+                when, says: `${track.name} level for ${option}`, activity, decided: {by: "code"}}, reason)
+        }
+        return `${track.name} → ${option} at the next beat`
+    }
+
     removeControl(owner: Actor, ref: string): string {return this.#deck.removeControl(owner, ref)}
     setTransition(owner: Actor, ref: string, track: string, transition: "handover" | "crossfade"): string {
         return this.#deck.setTransition(owner, ref, track, transition)

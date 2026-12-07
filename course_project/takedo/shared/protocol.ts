@@ -209,6 +209,8 @@ export type Control = { ref: string, owner: Actor, kind: "intent" | "direct", wi
                                                                 //   or a dial gliding between its takes), or a model's turn (🐢)
     origin?: number                                             // where it was first offered: ✗ puts a direct control back there
     options?: string[]                                          // choice: its options, in order
+    sounds?: { track: string, ids: string[] }                   // a choice of sounds for one track (its name), one id an option:
+                                                                //   a pick switches the track's sound in code, at the next beat
     bind?: Array<{ ref: string, from: number, to: number }>     // direct: the parameters it sets (t2.mix.volume, t3.fx1.wet)
     transitions?: Record<string, "handover" | "crossfade">     // per track ref, how a part in one end only comes and goes (blend.ts)
     direction?: string }                                        // the producer's request it came from (its card's colour)

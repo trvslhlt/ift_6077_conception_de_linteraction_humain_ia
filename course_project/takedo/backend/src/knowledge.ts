@@ -295,6 +295,11 @@ export type Knowledge = {
     sampler(input: Record<string, unknown>, snapshot: Snapshot): { code: string, says: string } | string
     // A new track playing a soundfont's preset (a sampled instrument: "GeneralUser GS/Finger Bass"), optionally with notes.
     soundfont(input: Record<string, unknown>, snapshot: Snapshot): { code: string, says: string } | string
+    // A part moved to another sound, its notes kept (kb.swap): input {from: the part's ref, sound, name, octave}; its level
+    // and pan carried over, the producer's tuning for the new sound on top.
+    swap(input: Record<string, unknown>, snapshot: Snapshot): { code: string, says: string } | string
+    // A Soundfont track switched to another of the file's presets where it is (kb.switchSound): input {track, sound}.
+    switchSound(input: Record<string, unknown>): { code: string, says: string } | string
     // A new track on one of openDAW's synths at the settings given (field paths: {cutoff: 0.28}), with notes and a tone,
     // as soundfont's input (restyle.ts: a template part's synth, the lofi Cubed).
     synth(input: Record<string, unknown>, snapshot: Snapshot): { code: string, says: string } | string
@@ -685,8 +690,10 @@ export const loadKnowledge = (dir: string, catalog: Catalog, warn: (text: string
         return [...tone, ...character]
     }
     // tuning: the producer's for this sound (kept), or one given (the Sounds tab's audition); octave moves the notes.
+    // swap: the part this sound takes over from, its notes copied (kb.swap) instead of notes written.
     const soundfontPlan = (input: Record<string, unknown>, snapshot: Snapshot, owner: Entry | null,
-                           given: SoundTuning | null = null): { code: string, says: string } | string => {
+                           given: SoundTuning | null = null,
+                           swap: { from: Track, octave: number } | null = null): { code: string, says: string } | string => {
         if (kbScript === null) {return "the knowledge base's page helpers (scripts/kb.js) are missing"}
         if (samples === null || samples.sounds.length === 0) {return "no soundfonts here (make samples)"}
         const sound = samples.sound(String(input.sound))
@@ -718,6 +725,19 @@ export const loadKnowledge = (dir: string, catalog: Catalog, warn: (text: string
             ? {low_cut: input.tone.low_cut, high_cut: input.tone.high_cut} : null
         const effects = tuning === null && tone === null ? [] : tuningEffects({...(tuning ?? DefaultTuning), ...(tone !== null ? {tone} : {})})
         const says = `${name}: a new track playing ${sound.id}${tuning !== null && given === null ? " (the producer's tuning)" : ""}${notes === null ? "" : `, ${startText(notes)}`}`
+        if (swap !== null) {
+            const drums = swap.from.device?.drums === true || swap.from.device?.key === "Playfield"
+            if (swap.from.device?.key === "Playfield") {return `${swap.from.name} is a kit of samples (its notes are pads, not General MIDI drums): make_instrument the new kit and write_part its drums`}
+            if (kit !== drums) {return kit ? `${sound.id} is a drum kit and ${swap.from.name} plays pitches` : `${swap.from.name} plays drums and ${sound.id} isn't a kit`}
+            const whole = snapshot.playback.mode === "compose" || snapshot.playback.loop.on || !snapshot.playback.playing
+            const octave = swap.octave + (tuning === null || kit ? 0 : tuning.octave)
+            const args = sound.source === "preset"
+                ? {make: "preset", name, uuid: sound.uuid, device: sound.device, preset_name: sound.preset, volume_db: volume, effects}
+                : {make: "soundfont", name, uuid: sound.uuid, file_name: sound.soundfont, preset: sound.index, preset_name: sound.preset, volume_db: volume, effects}
+            if (sound.source === "preset" && catalog.device(sound.device ?? "")?.allowed === false) {return `${sound.id} is for ${sound.device}, which isn't allowed`}
+            return {code: helper("swap", {...args, from: swap.from.ref, octave, whole, pan: swap.from.mix.pan})!,
+                says: `${name}: ${swap.from.name}'s part on ${sound.id}${tuning !== null && given === null ? " (the producer's tuning)" : ""}, its notes kept${octave !== 0 ? ` (${octave > 0 ? "+" : ""}${octave} octave${Math.abs(octave) > 1 ? "s" : ""})` : ""}`}
+        }
         if (sound.source === "preset") {
             if (catalog.device(sound.device ?? "")?.allowed === false) {return `${sound.id} is for ${sound.device}, which isn't allowed`}
             return {code: helper("preset", {name, uuid: sound.uuid, device: sound.device, preset_name: sound.preset,
@@ -981,6 +1001,19 @@ export const loadKnowledge = (dir: string, catalog: Catalog, warn: (text: string
         },
         sampler: (input, snapshot) => samplerPlan(input, snapshot, null),
         soundfont: (input, snapshot) => soundfontPlan(input, snapshot, null),
+        swap: (input, snapshot) => {
+            const from = snapshot.tracks.find(track => track.ref === String(input.from))
+            if (from === undefined || from.kind !== "notes") {return `no part ${String(input.from)} with notes to move`}
+            return soundfontPlan({name: input.name, sound: input.sound, volume_db: from.mix.volume}, snapshot, null, null,
+                {from, octave: Math.round(Number(input.octave) || 0)})
+        },
+        switchSound: input => {
+            if (kbScript === null) {return "the knowledge base's page helpers (scripts/kb.js) are missing"}
+            const sound = samples?.sound(String(input.sound)) ?? null
+            if (sound === null || sound.source !== "soundfont") {return `${String(input.sound)} isn't a soundfont preset`}
+            return {code: helper("switchSound", {track: String(input.track), uuid: sound.uuid, file_name: sound.soundfont, preset: sound.index, preset_name: sound.preset})!,
+                says: `${String(input.track)} on ${sound.id}`}
+        },
         synth: (input, snapshot) => synthPlan(input, snapshot),
         effectPreset: (input, snapshot) => effectPresetPlan(input, snapshot),
         part: (input, snapshot) => partPlan(input, snapshot),

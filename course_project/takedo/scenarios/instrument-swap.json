@@ -1,0 +1,11 @@
+{"//": "A part moved to another sound, then another picked on the card (2026-12-07, session 8c4b23b9, perform, demo_bach, loop off: \"switch the main melody to a shoegaze guitar\" took 117 s and three jobs, no tool kept the harp's notes on a new sound; picking the Wah Guitar on the card then took 40 s more through the model). One swap_instrument call should move the harp's notes to a guitar, the harp parked on that bar; the pick should switch the guitar's preset in code, at the next beat.",
+ "project": "demo_bach.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "switch the main melody to a shoegaze guitar"},
+  {"wait_ms": 30000},
+  {"control": "", "widget": "choice", "value": 1},
+  {"wait_ms": 10000},
+  {"screenshot": "swapped", "whole": true}
+ ]
+}

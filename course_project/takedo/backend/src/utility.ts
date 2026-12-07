@@ -162,7 +162,7 @@ const EvolveNotesLine = `- evolve_notes: a part's notes changing over several ba
 const LoopedNotesLine = `- A region's notes play on every pass of its loop: rewriting them changes every repeat from when it lands.`
 const StyleKitLine = `- A style's drum sound (trap, house, techno, boom-bap, 80s) is a new kit, not new notes on the old one, and the producer's own come first (below). Else apply_knowledge a kit entry (sound/kit-trap-808, kit-house-909, kit-boombap-mpc60, kit-boombap-sp12, kit-synthpop-linndrum) with the style's pattern, or make_kit with samples you pick (samples finds them across 70 drum machines); with replaces naming the old drums, which parks them on the bar the kit comes in. The producer's drums come first, before a knowledge kit: sounds with the role drums (or percussion) and the style lists whole kits they kept (✓; make_instrument it, then write_part its drums, which play General MIDI drum notes), and samples with a role and the style lists drum samples they kept (✓; build a kit with make_kit, each pad's tuning going on by itself). A knowledge kit entry only when neither has one for the style; a rejected sample in it is swapped for a kept one.`
 const ProducersSoundsLine = `- The producer's sound library (kept, rejected, tuned and tagged by ear): call sounds with the part's role and the style the music is going for (lofi, trap, ...); it lists sounds for both first, the producer's kept ones (✓) before unheard ones, each with the styles and moods it's for (the producer's, or guessed). Use one for the style, and its tuning (level, octave, tone, character) goes on with it by itself, so don't set those again. Their words (tags, note) are their judgement: one kept but called cheesy, harsh or thin isn't for a lush or tasteful part. A sound "not for" the style only when nothing for it fits the part, and say so in your reply; a rejected one is refused.`
-const NewSoundLine = `- A new part's sound: pick a sampled instrument first: the knowledge base's \"Sampled instruments\" entries name a genre's usual ones (bass, keys, guitar, strings, pads, brass, leads) with their registers; sounds finds the rest of 300 (GeneralUser GS and openDAW's). make_instrument makes the track with its notes. Set a synth (Vaporisateur, Tubular) by hand only for a sound no sample has or when the producer asks for a synth, and then start from a knowledge sound entry. Play a sampled instrument in its register. A part moved to another sound: make_instrument on the new sound with the part's notes, and the old track replaced; never a Soundfont's preset index set by hand (its numbers aren't the sounds' names: 90 was Polysynth, not the Warm Pad).`
+const NewSoundLine = `- A new part's sound: pick a sampled instrument first: the knowledge base's \"Sampled instruments\" entries name a genre's usual ones (bass, keys, guitar, strings, pads, brass, leads) with their registers; sounds finds the rest of 300 (GeneralUser GS and openDAW's). make_instrument makes the track with its notes. Set a synth (Vaporisateur, Tubular) by hand only for a sound no sample has or when the producer asks for a synth, and then start from a knowledge sound entry. Play a sampled instrument in its register. A part moved to another sound (\"switch the kit\", \"the melody on a guitar\"): swap_instrument, one call, with your other candidates as its alternatives (no offer_choice after it); never the notes written again or copied by a script, never a Soundfont's preset index set by hand (its numbers aren't the sounds' names: 90 was Polysynth, not the Warm Pad).`
 // A sound's character (2026-12-06, the producer: "many of the issues i hear in each template is that the sounds have no
 // character (off the shelf midi sounds)"): a stock preset as it comes is half a sound.
 const CharacterLine = `- A new or swapped sound isn't done as the bare preset: in the same piece give it its character, one or two effects that fit the sound and the style, entering mild (apply_knowledge a chain: a guitar through chain/amp, an organ chain/leslie, keys chain/tape-wobble or chain/saturate, a clav or guitar chain/flanger, strings chain/ensemble, a sampled part chain/sampler-grit, bells and pads chain/shimmer or chain/lush-hall, a pluck chain/autopan). Not when the piece asks for it plain or dry, or for a part a style's template made (its own character comes with it by code).`
@@ -406,29 +406,14 @@ export class Utility implements Member {
                 }),
             // A choice the piece left open, offered by the member who knows the candidates (2026-12-05, the producer: a
             // choice left to the team gets a control of the agents' top picks; the Team Lead had named sounds it never looked up).
-            tool("offer_choice", "Put a choice on your card: your best candidates for something the producer left to you (a sound, a key, a kit), your pick first, the one you made. Picking another reaches the Team Lead, who has it redone with that one.", {
+            tool("offer_choice", "Put a choice on your card: your best candidates for something the producer left to you (a sound, a key, a kit), your pick first, the one you made. Picking another reaches the Team Lead, who has it redone with that one; a choice of soundfont sounds for one track (sounds and track given) is switched at once, in code.", {
                 name: z.string().regex(/^[a-z][a-z0-9_]{0,30}$/).describe("A short id, lower case (\"pad_sound\")"),
                 label: z.string().max(30).describe("What the producer reads on it, a word or two (\"Pad sound\", \"Key\")"),
                 options: z.array(z.string().max(24)).min(2).max(4).describe("Your candidates, best first (the one you made), each named as the producer would say it (\"Concert Choir\", \"D Dorian\")"),
                 sounds: z.array(z.string()).optional().describe("A choice of sounds: each option's exact id from sounds, in the options' order (\"GeneralUser GS/Concert Choir\"); \"Vaporisateur\" for one set by hand"),
-                meaning: z.string().describe("What each option is exactly, for redoing it later: a key and its scale, a Vaporisateur's settings, and which track it's on")},
-                handler((current, input) => {
-                    if (current.job === undefined || this.agent === "agent:utility") {return "Not offered: only a member's piece offers a choice."}
-                    const ref = `c:${String(input.name)}`
-                    // Only sounds that exist (2026-12-05: a "Long Pad" offered as openDAW/pad-long-neon, which isn't one, failed when picked).
-                    const options = (input.options as string[]).map(String), sounds = Array.isArray(input.sounds) ? (input.sounds as string[]).map(String) : null
-                    if (sounds !== null) {
-                        if (sounds.length !== options.length) {return `Not offered: ${options.length} options but ${sounds.length} sounds; give one sound per option.`}
-                        const known = new Set((this.#knowledge?.samples?.sounds ?? []).map(sound => sound.id))
-                        const unknown = sounds.filter(sound => sound !== "Vaporisateur" && !known.has(sound))
-                        if (unknown.length > 0) {return `Not offered: ${unknown.join(", ")} ${unknown.length > 1 ? "aren't sounds" : "isn't a sound"} in the library; use ids sounds gave you.`}
-                    }
-                    current.offered = true
-                    const said = current.context.offerControl(this.agent, {ref, kind: "intent", widget: "choice", label: String(input.label), low: "", high: "", value: 0, options, direction: current.direction.id,
-                        meaning: `${String(input.meaning)}${sounds === null ? "" : ` Sounds: ${options.map((option, index) => `${option} = ${sounds[index]}`).join("; ")}.`}`})
-                    if (current.context.controls().some(control => control.ref === ref)) {current.context.ledger.dial(ref, current.direction.id)}
-                    return said
-                })),
+                meaning: z.string().describe("What each option is exactly, for redoing it later: a key and its scale, a Vaporisateur's settings, and which track it's on"),
+                track: z.string().optional().describe("A choice of soundfont sounds for one track: its name (as you made it) or ref; a pick then switches that track's sound at once, in code")},
+                handler((current, input) => this.#offerChoice(current, input))),
             tool("look", "Run read-only JavaScript (an async function body, `takedo` in scope) and see what it returns.", {
                 code: z.string()}, handler((current, input) => this.#look(current.context, String(input.code))),
                 {annotations: {readOnlyHint: true}}),
@@ -760,6 +745,43 @@ export class Utility implements Member {
                     volume_db: z.number().describe("The track's volume, dB; 0 for unity"),
                     ...Placement},
                     handler(make("soundfont"))),
+                // 2026-12-07, session 8c4b23b9: "switch the drum kit for one more acoustic sounding" took the sound designer
+                // 33 s and 18 turns (the groove written again by hand), the melody to a guitar 117 s and three jobs (no tool
+                // kept a part's notes on a new sound; one copied them with a script of its own).
+                tool("swap_instrument", "A part moved to another sound, its notes kept: one call. A new track playing the sound (from sounds) with the part's notes from the bar it lands on (in compose, all of them), moved by whole octaves if you give one, at the part's level and pan, with its sends; the old part parked on that bar (deleted in compose). alternatives: your other candidates (ids from sounds), offered with yours as a choice on your card, a pick switching the sound at once. Drums to drums (a General MIDI kit), pitches to pitches; a Playfield kit's pads need make_instrument and write_part.", {
+                    track: z.string().describe("The part's track ref (t1)"),
+                    sound: z.string().describe("The new sound's id from sounds (\"GeneralUser GS/Brush Kit\")"),
+                    name: z.string().describe("The new track's name (what it plays and on what: \"Melody Guitar\"); \"\" for the sound's"),
+                    octave: z.number().int().describe("Whole octaves to move the notes into the new sound's register; 0 for none"),
+                    alternatives: z.array(z.string()).max(3).describe("Other good candidates' ids from sounds, for the producer to pick from; [] for none"),
+                    at_bar: Placement.at_bar},
+                    handler(async (current, input) => {
+                        const snapshot = await current.context.snapshot()
+                        if (snapshot === null) {return "Not done: no project is open."}
+                        const old = snapshot.tracks.find(track => track.ref === String(input.track))
+                        if (old === undefined) {return `Not done: no track ${String(input.track)}.`}
+                        const sound = samples.sound(String(input.sound))
+                        if (sound === null) {return `Not done: no sound ${String(input.sound)} (find them with sounds).`}
+                        const asked = String(input.name ?? "").trim()
+                        const name = asked !== "" && asked !== old.name ? asked : sound.preset === old.name ? `${sound.preset} 2` : sound.preset
+                        const made = knowledge.swap({from: old.ref, sound: sound.id, name, octave: Number(input.octave) || 0}, snapshot)
+                        if (typeof made === "string") {return `Not done: ${made}.`}
+                        current.context.card({agent: this.agent, name: this.name, doing: `${old.name} → ${sound.preset}…`})
+                        current.made?.push(name)
+                        const result = await this.#replacing(current, old.ref, Number(input.at_bar) || 0, snapshot,
+                            bar => this.#run(current, made.says, made.code, bar), name)
+                        if (refused(result)) {
+                            current.made = current.made?.filter(other => other !== name)
+                            return result
+                        }
+                        const others = ((input.alternatives ?? []) as unknown[]).map(String).map(id => samples.sound(id)).filter(other => other !== null && other.id !== sound.id)
+                        if (others.length === 0) {return result}
+                        const options = [sound, ...others].map(other => other!.preset.slice(0, 24))
+                        const offered = this.#offerChoice(current, {name: `${name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 24) || "part"}_sound`,
+                            label: `${name}`.slice(0, 30), options, sounds: [sound, ...others].map(other => other!.id), track: name,
+                            meaning: `The sound ${old.name}'s part plays on, on the track ${name}.`})
+                        return `${result}\n${offered}`
+                    })),
                 ...(samples.effects.length === 0 ? [] : [tool("effect_preset", `Put one of openDAW's factory effect presets at the end of a track's effects (or the master's), already set: ${samples.effects.map(effect => `${effect.name} (${effect.device}${effect.about ? `, ${effect.about}` : ""})`).join("; ")}. Quicker and safer than setting an effect by hand; change its parameters after if the piece needs.`, {
                     track: z.string().describe("The track's ref (t2), or master"),
                     preset: z.string().describe("The preset's name (\"Large Plate\")"),
@@ -772,6 +794,31 @@ export class Utility implements Member {
                         return this.#run(current, made.says, made.code, Number(input.at_bar) || 0)
                     }))])])
         ]
+    }
+
+    // A choice put on the member's card (offer_choice; swap_instrument's alternatives). With sounds and the track they're
+    // for, every one a soundfont preset, a pick switches the track in code (Control.sounds, Coordinator #switchSound).
+    #offerChoice(current: Current, input: Record<string, unknown>): string {
+        if (current.job === undefined || this.agent === "agent:utility") {return "Not offered: only a member's piece offers a choice."}
+        const ref = `c:${String(input.name)}`
+        // Only sounds that exist (2026-12-05: a "Long Pad" offered as openDAW/pad-long-neon, which isn't one, failed when picked).
+        const options = (input.options as string[]).map(String), sounds = Array.isArray(input.sounds) ? (input.sounds as string[]).map(String) : null
+        const library = this.#knowledge?.samples?.sounds ?? []
+        if (sounds !== null) {
+            if (sounds.length !== options.length) {return `Not offered: ${options.length} options but ${sounds.length} sounds; give one sound per option.`}
+            const known = new Set(library.map(sound => sound.id))
+            const unknown = sounds.filter(sound => sound !== "Vaporisateur" && !known.has(sound))
+            if (unknown.length > 0) {return `Not offered: ${unknown.join(", ")} ${unknown.length > 1 ? "aren't sounds" : "isn't a sound"} in the library; use ids sounds gave you.`}
+        }
+        const track = typeof input.track === "string" ? input.track.trim() : ""
+        const switched = sounds !== null && track !== "" && sounds.every(id => library.find(sound => sound.id === id)?.source === "soundfont")
+            ? {track, ids: sounds} : undefined
+        current.offered = true
+        const said = current.context.offerControl(this.agent, {ref, kind: "intent", widget: "choice", label: String(input.label), low: "", high: "", value: 0, options, direction: current.direction.id,
+            ...(switched !== undefined ? {sounds: switched} : {}),
+            meaning: `${String(input.meaning)}${sounds === null ? "" : ` Sounds: ${options.map((option, index) => `${option} = ${sounds[index]}`).join("; ")}.`}`})
+        if (current.context.controls().some(control => control.ref === ref)) {current.context.ledger.dial(ref, current.direction.id)}
+        return said
     }
 
     // The producer's own drums for a knowledge kit's styles, as the reason not to use the kit; null when they have none.
