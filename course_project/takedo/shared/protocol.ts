@@ -96,8 +96,10 @@ export type ModulatePlan = { op: "modulate", ref: string, low: number, high: num
 // had there (a modulation too). Each point: a value (the parameter's units) at `beat`, quarter notes from bar `from`'s
 // downbeat, held to the next point (glide false) or gliding to it (glide true). With the loop on, a span inside the loop
 // plays every pass. In perform with the loop off, a span that starts in bars already played is refused (the take).
+// until: a bar (not included) the span's pattern repeats up to, from..to its one pass (a gesture's likeness that keeps
+// going, 2026-12-08: "it worked well for a bit and then stopped"); a modulate with low equal to high ends it.
 export type AutomatePlan = { op: "automate", ref: string, from: number, to: number,
-    points: Array<{ beat: number, value: number, glide: boolean }> }
+    points: Array<{ beat: number, value: number, glide: boolean }>, until?: number }
 // Appended to the chain, with settings (parameter paths, as the catalog lists them) applied in the same edit.
 export type AddEffectPlan = { op: "add_effect", track: string, device: string, factory: string,
     settings: Array<{ param: string, value: number }> }

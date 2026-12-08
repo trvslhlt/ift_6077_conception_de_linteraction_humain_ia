@@ -181,6 +181,7 @@ export class Coordinator {
                     this.#mixBefore.clear()
                     this.#effectAsked = null
                     this.#effectPanels.clear()
+                    this.#likeAutomations.length = 0
                     this.#landsWith = null
                     this.#addressed = null
                 }
@@ -654,6 +655,10 @@ export class Coordinator {
         this.#deck.dropDirection(id)
         const unlanded = this.board.unlanded(family)
         if (unlanded.length > 0) {this.#log.write("board", {event: "reject_cancel", id, said: this.cancel(unlanded)})}
+        // A gesture's likeness repeats past anything a recall sets: ended first (automateLike).
+        if (this.#likeAutomations.some(like => family.includes(like.direction))) {
+            this.#log.write("board", {event: "reject_stop_like", id, said: await this.stopLike(this.board.card(id) === undefined ? null : {id} as Direction)})
+        }
         // Requests on their way to the page when cancelled land or drop within a moment.
         await new Promise(resolve => setTimeout(resolve, 1500))
         const now = await this.snapshot("full")
@@ -1292,17 +1297,38 @@ export class Coordinator {
         const gesture = gestureOf(this.#handChanges, ref, bpb)
         if (gesture === null) {return `Not done: no gesture of the producer's on ${ref} to go by; assign it.`}
         const loop = snapshot.playback.loop
-        const [from, to] = loop.on ? [Number(loop.from.split(".")[0]), Number(loop.to.split(".")[0])]
-            : [snapshot.playback.bar + 1, snapshot.playback.bar + 1 + Math.max(1, Math.min(32, Math.round(bars)))]
+        // Loop off: an 8-bar pass, repeating until the producer stops it (to the song's end, 64 bars at least), or for
+        // the bars they named (2026-12-08: 8 bars and done, "it worked well for a bit and then stopped").
+        const next = snapshot.playback.bar + 1
+        const songEnd = Number(snapshot.timeline.length.split(".")[0])
+        const [from, to] = loop.on ? [Number(loop.from.split(".")[0]), Number(loop.to.split(".")[0])] : [next, next + (bars > 0 ? Math.min(8, bars) : 8)]
+        const until = loop.on ? undefined : bars > 0 ? next + Math.min(128, bars) : Math.max(songEnd, next + 64)
         if (to <= from) {return "Not done: no bars to write it over; assign it."}
         const points = likeGesture(gesture, (to - from) * bpb, rhythmic, direction.id)
         const agent: Actor = /\.fx\d+\./.test(ref) ? "agent:sound_designer" : "agent:mix_engineer"
         const value = (number: number) => String(Math.round(number * 100) / 100)
-        const says = `${ref} like the producer's gesture, bars ${from}–${to - 1}`
-        const done = await performStep(this, agent, {plan: {op: "automate", ref, from, to, points}, when: {at: "asap"}, says,
-            decided: {by: "code"}, activity: {direction: direction.id}}, `the producer's gesture on ${ref}, as automation`)
-        this.#log.write("board", {event: "automate_like", ref, from, to, points: points.length, low: gesture.low, high: gesture.high, interval: gesture.interval, rhythmic})
-        return `${done} (${points.length} moves between ${value(gesture.low)} and ${value(gesture.high)}, about every ${value(gesture.interval)} beats as the producer's were${rhythmic ? ", stepped on the sixteenths" : ", gliding"}${loop.on ? ", every pass of the loop" : ""}). Reply in one sentence.`
+        const says = `${ref} like the producer's gesture, bars ${from}–${(until ?? to) - 1}`
+        const done = await performStep(this, agent, {plan: {op: "automate", ref, from, to, points, ...(until !== undefined && until > to ? {until} : {})},
+            when: {at: "asap"}, says, decided: {by: "code"}, activity: {direction: direction.id}}, `the producer's gesture on ${ref}, as automation`)
+        this.#likeAutomations.push({direction: direction.id, ref, value: gesture.moves[gesture.moves.length - 1].value})
+        this.#log.write("board", {event: "automate_like", ref, from, to, until: until ?? null, points: points.length, low: gesture.low, high: gesture.high, interval: gesture.interval, rhythmic})
+        return `${done} (${points.length} moves between ${value(gesture.low)} and ${value(gesture.high)}, about every ${value(gesture.interval)} beats as the producer's were${rhythmic ? ", stepped on the sixteenths" : ", gliding"}${loop.on ? ", every pass of the loop" : bars > 0 ? `, for ${bars} bars` : ", an 8-bar pass repeating until the producer stops it (\"stop\" or ✗ on its card; stop_like ends it)"}). Reply in one sentence.`
+    }
+
+    // A gesture's likeness ended from the next beat, gliding to where the hand left it: the producer's "stop", or ✗ on its card.
+    readonly #likeAutomations: Array<{ direction: string, ref: string, value: number }> = []
+    async stopLike(direction: Direction | null, ref?: string): Promise<string> {
+        const family = direction === null ? null : this.board.family(direction.id)
+        const ending = this.#likeAutomations.filter(like => (ref === undefined || like.ref === ref) && (family === null || ref !== undefined || family.includes(like.direction)))
+        if (ending.length === 0) {return "Nothing to stop: no automation like the producer's gesture is playing."}
+        const said: string[] = []
+        for (const like of ending) {
+            this.#likeAutomations.splice(this.#likeAutomations.indexOf(like), 1)
+            const agent: Actor = /\.fx\d+\./.test(like.ref) ? "agent:sound_designer" : "agent:mix_engineer"
+            said.push(await performStep(this, agent, {plan: {op: "modulate", ref: like.ref, low: like.value, high: like.value, beats: 4, shape: "sine"},
+                when: {at: "asap"}, says: `${like.ref}: its automation stopped`, decided: {by: "code"}, ...(direction !== null ? {activity: {direction: direction.id}} : {})}, "the gesture's automation stopped"))
+        }
+        return said.join(" ")
     }
 
     // A device's panel on a member's card, and they say so (or, already there, the card has it).

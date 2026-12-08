@@ -1351,7 +1351,9 @@ export class Adapter implements Terminable {
             let emptied = false
             const cleared = this.#tagged(request, () => editing.modify(() => {
                 parameter.track.ifSome(track => {
-                    RegionClipResolver.fromRange(track, looped ? start : at, end)()
+                    // To its last region's end: a repeating automation (automate's until) can run past the song.
+                    const last = Math.max(end, ...track.regions.collection.asArray().map(region => region.complete))
+                    RegionClipResolver.fromRange(track, looped ? start : at, looped ? end : last)()
                     if (track.regions.collection.asArray().length > 0) {return}
                     // The field plays once the lane is gone: it starts where the modulation was, then glides.
                     parameter.field.setValue(from as never)
@@ -1438,13 +1440,15 @@ export class Adapter implements Terminable {
         // and nothing was heard). The bars played stay as they were.
         const moved = this.#onTimeline() && start < next
         if (moved) {start = next}
-        const bars = moved ? `bars ${start / bar + 1}–${(start + span) / bar} (moved on from ${plan.from}–${plan.to - 1}, played by then)` : `bars ${plan.from}–${plan.to - 1}`
+        // Repeating to `until` (a bar after the pass): the region runs there, its pass looping.
+        const length = Number.isInteger(plan.until) && plan.until! > plan.to ? (plan.until! - plan.from) * bar : span
+        const bars = `${moved ? `bars ${start / bar + 1}–${(start + span) / bar} (moved on from ${plan.from}–${plan.to - 1}, played by then)` : `bars ${plan.from}–${plan.to - 1}`}${length > span ? `, repeating to bar ${(start + length) / bar}` : ""}`
         const before = numeric(this.valueAt(parameter, start))
         if (points[0].at > 0) {points.unshift({at: 0, value: before, glide: false})}
         const unit = (value: number): number => numeric(parameter.valueMapping.x((switched ? value !== 0 : value) as never))
         const label = `${AutomationLabel}, ${bars}, ${plan.points.length} points`
         const written = this.#tagged(request, () => editing.modify(() => {
-            const write = this.#laneRegion(parameter, start, span, span, label)
+            const write = this.#laneRegion(parameter, start, length, span, label)
             // Two points at one position (a step) take indexes 0 and 1; openDAW keeps at most two there.
             const indexes = new Map<number, number>()
             points.forEach(point => {

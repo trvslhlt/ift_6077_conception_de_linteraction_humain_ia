@@ -613,9 +613,12 @@ export class Captain {
                 handler(current => current.context.mixControls(current.direction))),
             tool("automate_like", "Automation like a gesture the producer made by hand on a parameter (producer_changed says \"a gesture\"), when they ask for something like it (\"similar to mine\", \"like I did\", \"keep doing that\", \"erratic crunch like that\"): by code, at once, its range and pace with its order varied, never a replay; over the loop's bars when the loop is on, else from the next bar. The whole direction: don't assign it.", {
                 ref: z.string().describe("The parameter's ref as producer_changed gives it (master.fx2.crush)"),
-                bars: z.number().int().min(1).max(32).default(8).describe("With the loop off, how many bars it runs: 8 unless the producer said"),
+                bars: z.number().int().min(0).max(128).default(0).describe("With the loop off, how many bars it runs when the producer said; 0 (the default): it keeps going until they stop it"),
                 rhythmic: z.boolean().default(false).describe("True when the producer asked for it rhythmic, in time, stepped (\"rhythmic\", \"on the beat\", \"choppy\"); false keeps a hand's glide")},
                 handler((current, input) => current.context.automateLike(current.direction, String(input.ref), Number(input.bars ?? 8), input.rhythmic === true))),
+            tool("stop_like", "End automation automate_like wrote (\"stop\", \"stop varying the crunch\", \"that's enough\"), from the next beat, gliding to where the producer's hand left it.", {
+                ref: z.string().optional().describe("The parameter's ref; leave out for every one this direction made")},
+                handler((current, input) => current.context.stopLike(input.ref === undefined ? null : current.direction, input.ref === undefined ? undefined : String(input.ref)))),
             tool("keep_groove", "Keep the drums as the producer edited them by hand as their style's groove from now on (\"make a note of the drum pattern I modified\", \"save this beat\", \"use this pattern for jazz\"): the kit's notes as they play now, by drum role, become a pattern and the style template's drums play it. Not a change to make: don't touch the notes.", {
                 track: z.string().describe("The kit's track ref (t7)"),
                 said: z.string().describe("The producer's own words, quoted exactly")},
