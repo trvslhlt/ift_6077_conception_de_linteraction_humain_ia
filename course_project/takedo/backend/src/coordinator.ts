@@ -21,7 +21,7 @@ import {newPartChoice, soundChoice} from "./soundFit.ts"
 import {Utility} from "./utility.ts"
 import {type Line, type Triage, triage, triageState} from "./triage.ts"
 import {Tweaks} from "./variants.ts"
-import {answersQuestion, fastEffect, fastMix, fastTone, SurePath, fastTweak} from "./fastpath.ts"
+import {answersQuestion, fastEffect, fastMix, fastTone, Sure, SurePath, fastTweak} from "./fastpath.ts"
 import {effectPanel, MaxGroup, naturalSpan, plainName} from "./panels.ts"
 import {memberActor, type MemberName, MemberNames, Members, memberOf, TeamList} from "./team.ts"
 import {SoundTab} from "./soundTab.ts"
@@ -38,6 +38,12 @@ const ClaimMs = 30000
 const PageAnswerMs = 20000
 const HistoryLines = 12
 const ParkBeats = 8               // a part a model mutes in Perform fades out over two bars of 4/4, then parks
+// The effects a message names, by device (a key, or keys that are one effect, | between), for their panels (#effectKnob).
+const EffectNamed: Array<[string, RegExp]> = [["Crusher", /crush|\bbit/i], ["Delay", /delay|echo/i], ["Reverb|DattorroReverb", /reverb|\bverb\b|\broom\b|\bhall\b/i],
+    ["Waveshaper", /distort|overdrive|\bdrive\b|saturat|waveshap/i], ["Compressor", /compress/i], ["Tidal", /tremolo|tidal/i], ["Revamp", /\beq\b|equali[sz]/i]]
+const EffectKinds: Record<string, string> = {Crusher: "crusher", Waveshaper: "distortion", Tidal: "tremolo", Delay: "delay", Reverb: "reverb", DattorroReverb: "reverb"}
+const MaxEffectPanels = 3
+
 // A message asking the team to keep something as it is ("make a note of the drum pattern I modified", session
 // 75676e3b, which the quick path took for "more swing"): never a change, always the Team Lead's.
 const KeepAsked = /\b(make a note|note (of|that|this)|save (this|that|it|the|my)|remember (this|that|the|my)|keep (this|that|the|my) (pattern|groove|beat|drums?))\b/i
@@ -172,6 +178,7 @@ export class Coordinator {
                     this.#deck.idleSaid.clear()
                     this.#mixBefore.clear()
                     this.#effectAsked = null
+                    this.#effectPanels.clear()
                     this.#landsWith = null
                     this.#addressed = null
                 }
@@ -873,7 +880,10 @@ export class Coordinator {
         })
         if (judged === null) {return false}
         this.#landsWith = {message, judged}
-        if (judged.path === "effect" && judged.pathP >= SurePath) {this.#effectAsked = message}
+        // An effect asked for, whoever does it (2026-12-08, session ceddee08: "add bit crusher and delay" went to the
+        // Team Lead, path 0.8, and its effects came with no panels): its panels by code all the same.
+        if ((judged.path === "effect" && judged.pathP >= SurePath) || (judged.action === "add" && judged.actionP >= Sure && judged.effect !== "other" && judged.effectP >= Sure)
+            || EffectNamed.some(([, words]) => words.test(message)) && /\b(add|put|give|throw|stick|try)\b/i.test(message)) {this.#effectAsked = message}
         const mixed = fastMix(judged, message, snapshot, Object.fromEntries(this.#mixBefore))
         const effected = mixed ?? fastEffect(judged, message, full ?? snapshot)
         // A tone on the part's strip EQ (strips.ts), the sound designer's.
@@ -1001,6 +1011,7 @@ export class Coordinator {
     rules(styles: ReadonlyArray<string>): Rule[] {return this.#styling.rules(styles)}
     learn(rule: Rule, part: Partial<PartSpec> | null): Promise<string> {return this.#styling.learn(rule, part)}
     keepGroove(part: string, said: string): Promise<string> {return this.#styling.keepGroove(part, said)}
+    get lastStyle(): string {return this.#styling.lastStyle}
     // A part on another sound, the producer naming none ("switch the main melody to a new instrument"), by code (2026-12-07,
     // the producer: way too slow for a 5 minute demo; session 5dc69962, the sound designer's piece took 14 s of model
     // turns, 29 s from the message to the kalimba): a choice of its sound on the sound designer's card (its own first,
@@ -1210,18 +1221,46 @@ export class Coordinator {
     // control to ride): when an edit made for a message Jev judged one effect adds one, code offers a direct dial on
     // the Team Lead's card bound to its amount (wet or mix), and the Team Lead says so. Only for that message's first
     // effect: a style direction's effects get none, so the card doesn't fill up.
+    // A message naming effects (2026-12-08, session ceddee08: "add bit crusher and delay" on five parts): a panel for
+    // each effect it names (at most MaxEffectPanels), the first one added, riding the same effect on every part the
+    // direction adds it to; naming none, its first effect's, as before.
+    #effectPanels = new Map<string, { owner: Actor, refs: string[], ready: Promise<void> }>()
     async #effectKnob(request: Apply, status: Status, activity: Activity | undefined): Promise<void> {
         const asked = activity === undefined ? undefined : this.board.textOf(activity.direction)
-        if (this.#effectAsked === null || asked !== this.#effectAsked) {return}
+        if (this.#effectAsked === null || asked !== this.#effectAsked || activity === undefined || request.plan.op !== "add_effect") {return}
         const added = touchedBy(request.plan, status).effects.find(effect => effect.change === "added")
         if (added === undefined) {return}
-        this.#effectAsked = null
-        // After its fade-in (a beat, page/Adapter.ts EffectFadeBeats), so the knob starts where the effect settles.
-        const tempo = (await this.snapshot())?.timeline.bpm ?? 120
-        await new Promise(resolve => setTimeout(resolve, 1.5 * 60000 / tempo))
-        // On the card of the member the request landed with (a reverb the mix engineer's, a crusher the sound designer's):
-        // a panel of the settings it's ridden by and a bypass switch (panels.ts), one slot on the card.
-        await this.#offerPanel(memberActor(this.#effectMember(asked ?? "", this.#landsWith?.judged.effect ?? "other")), added.ref, activity?.direction)
+        const device = request.plan.device
+        const named = EffectNamed.filter(([, words]) => words.test(asked)).map(([key]) => key)
+        if (named.length > 0 ? !named.some(key => key.split("|").includes(device)) : [...this.#effectPanels.keys()].some(other => other.startsWith(`${activity.direction}/`))) {return}
+        const key = `${activity.direction}/${named.find(keys => keys.split("|").includes(device)) ?? device}`
+        const kept = this.#effectPanels.get(key)
+        if (kept === undefined) {
+            if ([...this.#effectPanels.keys()].filter(other => other.startsWith(`${activity.direction}/`)).length >= MaxEffectPanels) {return}
+            // On the card of the member the request landed with (a reverb the mix engineer's, a crusher the sound designer's):
+            // a panel of the settings it's ridden by and a bypass switch (panels.ts), one slot on the card.
+            const owner = memberActor(this.#effectMember(asked, EffectKinds[device] ?? this.#landsWith?.judged.effect ?? "other"))
+            const ready = (async () => {
+                // After its fade-in (a beat, page/Adapter.ts EffectFadeBeats), so the knob starts where the effect settles.
+                const tempo = (await this.snapshot())?.timeline.bpm ?? 120
+                await new Promise(resolve => setTimeout(resolve, 1.5 * 60000 / tempo))
+                await this.#offerPanel(owner, added.ref, activity.direction)
+            })()
+            this.#effectPanels.set(key, {owner, refs: [added.ref], ready})
+            return ready
+        }
+        // The same effect on another part: its panel rides them all, under one title.
+        kept.refs.push(added.ref)
+        await kept.ready
+        const first = kept.refs[0]
+        const panel = this.controls().filter(control => control.owner === kept.owner && control.bind?.some(bind => bind.ref.startsWith(`${first}.`)))
+        for (const {owner: _owner, ...control} of panel) {
+            const bind = control.bind ?? []
+            const more = kept.refs.slice(1).flatMap(ref => bind.filter(one => one.ref.startsWith(`${first}.`)).map(one => ({...one, ref: `${ref}${one.ref.slice(first.length)}`})))
+            const group = control.group === undefined ? undefined : `${control.group.replace(/ on .*$/, "")} on ${kept.refs.length} parts`.slice(0, 40)
+            this.offerControl(kept.owner, {...control, ...(group !== undefined ? {group} : {}),
+                bind: [...bind.filter(one => one.ref.startsWith(`${first}.`)), ...more].slice(0, 16)})
+        }
     }
 
     // A direct dial a model offers on one effect parameter, over that parameter's natural range (panels.ts naturalSpan),

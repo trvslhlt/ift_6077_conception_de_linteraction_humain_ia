@@ -12,6 +12,7 @@ import {modeBrief} from "./knowledge.ts"
 import {genresIn} from "./soundStyles.ts"
 import {ruleLine} from "./restyle.ts"
 import {BeforeTake, DirectionTake} from "./takes.ts"
+import {Offered} from "./controls.ts"
 import {exampleText, loadExamples} from "./styleExamples.ts"
 import {MaxControls, MaxTotalControls, memberActor, type MemberName, MemberNames, Members} from "./team.ts"
 
@@ -30,6 +31,9 @@ const MaxDirections = 200
 // A style change fades over at most 8 bars (2026-12-07, the producer: a 5 minute demo; session 5dc69962, "evolve into
 // a lofi beat" took 16 bars at 68 BPM, 55 s, before its controls came).
 const MaxOverBars = 8
+// A style's name on its dial, where its template's key isn't how a producer says it.
+const StyleLabels: Record<string, string> = {dnb: "DnB", lofi: "Lofi", boombap: "Boom bap", edm: "EDM", rnb: "R&B"}
+
 const remembered = <V>(map: Map<string, V>, key: string, value: V): void => {
     map.delete(key)
     map.set(key, value)
@@ -344,6 +348,23 @@ export class Captain {
         }
     }
 
+
+    // A style's dial, by code, on the Team Lead's card once a restyle is under way (2026-12-08, session ceddee08: the
+    // second "now dnb" came with no DnB dial, the model didn't offer one): 0 the song before this direction (its take),
+    // 1 the style. A dial the model offers after under the same name changes this one.
+    async #styleDial(current: Current, style: string, from: string): Promise<string> {
+        const name = `${style.toLowerCase().replace(/[^a-z0-9]+/g, "_")}_amount`.slice(0, 31)
+        const ref = `c:${name}`
+        const label = StyleLabels[style] ?? `${style.charAt(0).toUpperCase()}${style.slice(1)}`
+        const low = from !== "" && from !== style ? from : "before"
+        const said = current.context.offerControl(this.agent, {ref, kind: "intent", widget: "dial", label, low, high: style,
+            direction: current.direction.id, value: 1,
+            meaning: `How far the song is toward ${style}: 0 the song before this direction (${low}), 1 the ${style} version; between, a blend of the two, by code`})
+        if (!said.startsWith(Offered)) {return ` No ${label} dial: ${said}`}
+        current.context.ledger.dial(ref, current.direction.id)
+        if (current.before !== undefined) {await current.context.keepTake(ref, 0, BeforeTake, current.before)}
+        return ` A ${label} dial (${low} to ${style}) is on your card already, by code, the song before at 0: don't offer another for this style; mention it in your reply.`
+    }
     async #adjust(current: Current, input: Record<string, unknown>): Promise<string> {
         const {context} = current
         const snapshot = await context.snapshot()
@@ -539,10 +560,12 @@ export class Captain {
                 style: z.string().describe("A style with a template: its name, before the colon in the turn's style_templates; the closest one to what the producer named (\"latin\" is reggaeton, \"hip hop\" boombap)"),
                 over_bars: z.number().int().min(0).max(32).describe("Bars the old parts fade out over as the new ones fade in, the drums too; 0 for at once, 4 for most changes, 8 (the most) for a slow or gradual one"),
                 leave_out: z.array(z.string()).optional().describe("Layers to leave out, by name or kind (\"pad\", \"arp\"), only when the producer asked for it sparse or without them; by default every layer comes in")},
-                handler((current, input) => {
-                    current.restyled = String(input.style)
-                    return current.context.restyle(current.direction, current.anchor, String(input.style), Math.min(MaxOverBars, Number(input.over_bars) || 0),
+                handler(async (current, input) => {
+                    const style = String(input.style), from = current.context.lastStyle
+                    current.restyled = style
+                    const said = await current.context.restyle(current.direction, current.anchor, style, Math.min(MaxOverBars, Number(input.over_bars) || 0),
                         Array.isArray(input.leave_out) ? input.leave_out.map(String) : [])
+                    return said.startsWith("Not done") ? said : `${said}${await this.#styleDial(current, style, from)}`
                 })),
             tool("new_sound", "Put a part on another sound when the producer names none (\"switch the main melody to a new instrument\", \"try another sound for the bass\", \"a different keys sound\"), by code at the next beat, its notes kept: the library's best for its role, with the others as a choice on the sound designer's card (a pick switches at once). Called again for the same part, the next one. For a soundfont part; answers Not done for others (then assign it). When the producer names the sound or its character (\"a brighter one\", \"a flute\"), assign it instead.", {
                 track: z.string().describe("The part's track ref (t7)")},

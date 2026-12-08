@@ -1,0 +1,13 @@
+{"//": "Controls that come by code, not at a model's whim (2026-12-08, session ceddee08: the second 'now dnb' came with no DnB dial, and 'add bit crusher and delay' on five parts with no panels; 'show their controls' and 'there are no controls' got one Crusher mix dial). demo_bach to jazz, 'now dnb': a DnB dial on the Team Lead's card, jazz at 0; 'add bit crusher and delay': a Crusher panel and a Delay panel, each riding every part it went on.",
+ "project": "demo_bach.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "make it jazz"},
+  {"wait_ms": 35000},
+  {"text": "now dnb"},
+  {"wait_ms": 35000},
+  {"text": "add bit crusher and delay"},
+  {"wait_ms": 45000},
+  {"screenshot": "panels", "whole": true}
+ ]
+}
