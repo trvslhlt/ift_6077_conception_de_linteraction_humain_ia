@@ -27,6 +27,7 @@ import {memberActor, type MemberName, MemberNames, Members, memberOf, TeamList} 
 import {SoundTab} from "./soundTab.ts"
 import {Styling} from "./styling.ts"
 import {Jobs} from "./jobs.ts"
+import {genresIn} from "./soundStyles.ts"
 import {ControlDeck, Edge, Offered, Starter, trackOfControl} from "./controls.ts"
 import {harmonyOf, held, intoRange, type PartSpec, type Rule, type Template} from "./restyle.ts"
 
@@ -882,8 +883,9 @@ export class Coordinator {
         this.#landsWith = {message, judged}
         // An effect asked for, whoever does it (2026-12-08, session ceddee08: "add bit crusher and delay" went to the
         // Team Lead, path 0.8, and its effects came with no panels): its panels by code all the same.
-        if ((judged.path === "effect" && judged.pathP >= SurePath) || (judged.action === "add" && judged.actionP >= Sure && judged.effect !== "other" && judged.effectP >= Sure)
-            || EffectNamed.some(([, words]) => words.test(message)) && /\b(add|put|give|throw|stick|try)\b/i.test(message)) {this.#effectAsked = message}
+        // Never a style's message: its effects come with the style, no panels (2026-12-08, "make it jazz" got the vibes' delay's).
+        if (genresIn(message).length === 0 && ((judged.path === "effect" && judged.pathP >= SurePath) || (judged.action === "add" && judged.actionP >= Sure && judged.effect !== "other" && judged.effectP >= Sure)
+            || EffectNamed.some(([, words]) => words.test(message)) && /\b(add|put|give|throw|stick|try)\b/i.test(message))) {this.#effectAsked = message}
         const mixed = fastMix(judged, message, snapshot, Object.fromEntries(this.#mixBefore))
         const effected = mixed ?? fastEffect(judged, message, full ?? snapshot)
         // A tone on the part's strip EQ (strips.ts), the sound designer's.

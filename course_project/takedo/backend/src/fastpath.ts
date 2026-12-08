@@ -162,14 +162,35 @@ const EffectPlans: Record<string, EffectPlan> = {
 
 const Motion = /\b(modulat\w*|sweep\w*|lfo|wobbl\w*|movement|moving|automat\w*|ride|riding|pulsing|pulse)\b/i
 
+// The effects a message names, by EffectPlans' kinds.
+const EffectWords: Array<[string, RegExp]> = [["crusher", /crush|\bbit\b|bitcrush/i], ["delay", /delay|echo/i], ["reverb", /reverb|\bverb\b/i],
+    ["distortion", /distort|overdrive|\bdrive\b|saturat/i], ["compressor", /compress/i], ["tremolo", /tremolo/i]]
+// Words that put an effect somewhere: a part, a role, or a pointer back to one ("on it", "for the drums", "that").
+const Placed = /\b(on|to|for|in|onto|into|it|them|this|that|those|these|its|their|drums?|kick|snare|hats?|hihats?|bass|keys|piano|chords?|pads?|lead|melody|vocals?|voices?|guitar|strings|synth|horns?|beat)\b/i
+
+// An effect asked for with nothing named to put it on ("add a delay", "add bit crusher and delay") goes on the master,
+// each one the message names, mild, its panel after by code (the producer, 2026-12-08). Null when the message places it.
+export const masterEffects = (judged: Triage, message: string, snapshot: Snapshot): FastMix | null => {
+    if (Placed.test(message) || /\d/.test(message) || Motion.test(message) || judged.when === "later") {return null}
+    const named = new Set(snapshot.tracks.flatMap(track => track.name.toLowerCase().split(/[^a-z0-9]+/)).filter(word => word.length >= 3 && !EffectWords.some(([, words]) => words.test(word))))
+    if (message.toLowerCase().split(/[^a-z0-9]+/).some(word => named.has(word))) {return null}
+    const kinds = EffectWords.filter(([, words]) => words.test(message)).map(([kind]) => kind)
+    const asked = kinds.length > 0 ? kinds : judged.effect !== "other" && judged.effectP >= Sure ? [judged.effect] : []
+    const adding = /\b(add|put|give|throw|stick|try|some|a|an)\b/i.test(message) || (judged.action === "add" && judged.actionP >= Sure)
+    if (asked.length === 0 || !adding || /\b(no|remove|take|off|less|more|without|after|before|between|instead|replace)\b/i.test(message)) {return null}
+    const steps = asked.flatMap((kind): Step[] => {
+        const plan = EffectPlans[kind]
+        if (plan === undefined || (kind === "limiter" && snapshot.master.effects.some(effect => effect.key === plan.device))) {return []}
+        return [{plan: {op: "add_effect", track: "master", device: plan.device, factory: plan.device, settings: plan.at(0)}, when: {at: "asap"}, says: `Adding a ${kind} on the master.`}]
+    })
+    if (steps.length === 0) {return null}
+    const says = `Adding ${asked.map(kind => `a ${kind}`).join(" and ")} on the master.`
+    return {step: steps[0], ...(steps.length > 1 ? {also: steps.slice(1)} : {}), says}
+}
+
 export const fastEffect = (judged: Triage, message: string, snapshot: Snapshot): FastMix | null => {
-    // A delay or reverb added with no part named ("add a delay") goes on the one part playing the lead (2026-12-08, session
-    // 16c7d3bc: Jev's guess was the Delay return itself, at 0.61, so the Team Lead took it, 18 s, with a send and no panel).
-    const leads = snapshot.tracks.filter(track => track.kind === "notes" && !track.mix.mute && track.mix.volume > -59.5 && roleOf(track) === "lead")
-    const guessed = snapshot.tracks.find(track => track.ref === judged.part)
-    const unnamed = (judged.effect === "delay" || judged.effect === "reverb") && judged.action === "add" && !/\b(on|to|for)\b/i.test(message)
-        && (judged.partP < SurePart || guessed?.kind === "bus") && leads.length === 1
-    if (unnamed) {judged = {...judged, part: leads[0].ref, partP: 1}}
+    const onMaster = masterEffects(judged, message, snapshot)
+    if (onMaster !== null) {return onMaster}
     if (judged.path !== "effect" || judged.pathP < SurePath || judged.partP < SurePart || Math.min(judged.effectP, judged.actionP) < Sure) {return null}
     if (/\d/.test(message) || judged.when === "later" || judged.effect === "other") {return null}
     // Movement asked of an effect is a modulation, the Team Lead's (2026-12-03: "add modulation to the crush on the

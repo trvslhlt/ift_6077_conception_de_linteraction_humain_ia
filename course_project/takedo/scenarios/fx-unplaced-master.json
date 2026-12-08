@@ -1,0 +1,11 @@
+{"//": "An effect asked for with nothing named to put it on goes on the master, by code (the producer, 2026-12-08: 'if I say to add an effect, and it's not qualified or referring to anything, add it to the master channel'; in session ceddee08 'add bit crusher and delay' went to the Team Lead and a worker, 16 s to the first edit, on five parts, with no panels). demo_bach to jazz, then 'add bit crusher and delay': a Crusher and a Delay on the master at once, each with its panel.",
+ "project": "demo_bach.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "make it jazz"},
+  {"wait_ms": 30000},
+  {"text": "add bit crusher and delay"},
+  {"wait_ms": 15000},
+  {"screenshot": "panels", "whole": true}
+ ]
+}

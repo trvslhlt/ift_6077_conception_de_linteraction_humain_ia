@@ -49,6 +49,15 @@ describe("the effect fast path", () => {
         assert.equal(fastEffect(effect("whole_mix", "reverb", "add", {partP: 0.84}), "add a reverb after the limiter", snapshot), null)
         assert.equal(fastEffect(effect("t1", "other", "add"), "add a phaser to the drums", snapshot), null)
     })
+    it("puts an effect asked for with nothing named on the master, each one named (the producer, 2026-12-08)", () => {
+        const both = fastEffect(effect("t1", "crusher", "add", {path: "team", pathP: 0.73, effectP: 0.64}), "add bit crusher and delay", snapshot)
+        assert.deepEqual([both?.step, ...both?.also ?? []].map(step => step?.plan.op === "add_effect" ? [step.plan.track, step.plan.device] : null),
+            [["master", "Crusher"], ["master", "Delay"]])
+        assert.equal(both?.says, "Adding a crusher and a delay on the master.")
+        assert.equal(fastEffect(effect("whole_mix", "delay", "add"), "add a delay", snapshot)?.step.plan.op === "add_effect", true)
+        assert.equal(fastEffect(effect("t1", "delay", "add", {partP: 0.5}), "add a delay on it", snapshot), null, "it: a part, the Team Lead's")
+        assert.equal(fastEffect(effect("t1", "delay", "add", {partP: 0.5}), "add some delay to the keys", snapshot), null)
+    })
 })
 
 describe("the mix fast path", () => {
