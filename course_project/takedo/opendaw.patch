@@ -99,7 +99,18 @@ index fb76103..fea1429 100644
  import {testFeatures} from "@/features.ts"
  import {MissingFeature} from "@/ui/MissingFeature.tsx"
  import {UpdateMessage} from "@/ui/UpdateMessage.tsx"
-@@ -112,16 +113,20 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
+@@ -78,7 +79,9 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
+     console.debug("agent", Browser.userAgent)
+     const sampleRate = Browser.isFirefox() ? undefined : 48000
+     console.debug("requesting custom sampleRate", sampleRate ?? "'No (Firefox)'")
+-    const context = new AudioContext({sampleRate, latencyHint: 0})
++    // TakeDo: a 150 ms output buffer, not the smallest the device allows (latencyHint 0, ~30 ms on a Mac's speakers):
++    // every big change briefly stalls the page, and a short buffer runs dry (2026-12-08, sessions ffb7eb64 and ec66fd7b).
++    const context = new AudioContext({sampleRate, latencyHint: 0.15})
+     console.debug(`AudioContext state: ${context.state}, sampleRate: ${context.sampleRate}`)
+     console.debug(`Error.stackTraceLimit: ${Error.stackTraceLimit ?? "N/A"}`)
+     // purge identifiers written by the old client-side counting (§25 TDDDG)
+@@ -112,16 +115,20 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
      }
      const audioDevices = await AudioOutputDevice.create(context)
      FactoryCatalog.install({
