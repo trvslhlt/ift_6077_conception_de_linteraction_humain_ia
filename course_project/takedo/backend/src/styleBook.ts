@@ -56,6 +56,16 @@ export class StyleBook {
             if (rule.style === null || (rule.role === null && rule.layer === undefined)) {return "Not learned: a rejected sound needs its style and its role or layer."}
             if (this.#knowledge?.samples?.sound(rule.not_sound) === null) {return `Not learned: no sound ${rule.not_sound} (ids as the sounds tool gives them).`}
         }
+        // A preferred sound named in the rule, no part change given: the template's part on it (2026-12-08, session 16c7d3bc:
+        // "this 808/909 is a much better drum kit for dnb" was learned as a rule's words only, "For dnb drums use the
+        // GeneralUser GS/808/909 kit...", and the next DnB, written by code from the template, would have kept the MPC60).
+        // A sound by its whole id (as the sounds tool names it), the one the rule names that's longest, never a rejected one.
+        if (part === null && rule.not_sound === undefined && rule.style !== null && (rule.role !== null || rule.layer !== undefined)) {
+            const text = rule.text.toLowerCase()
+            const named = (this.#knowledge?.samples?.sounds ?? []).filter(sound => text.includes(sound.id.toLowerCase()))
+                .sort((a, b) => b.id.length - a.id.length)[0]
+            if (named !== undefined) {part = {sound: named.id}}
+        }
         if (part !== null) {
             if (rule.style === null || (rule.role === null && rule.layer === undefined)) {return "Not learned: a part change needs its style and its role or layer."}
             if (part.sound !== undefined && this.#knowledge?.samples?.sound(part.sound) === null) {return `Not learned: no sound ${part.sound} (ids as the sounds tool gives them).`}

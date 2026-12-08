@@ -562,7 +562,7 @@ export class Captain {
                     rhythm: z.enum(["hold", "as played"]).optional(), velocity: z.number().optional(),
                     level_db: z.number().optional().describe("The part's level as the fix left it (read from the project when the part is there)"),
                     low_cut: z.number().optional().describe("Hz, as the fix left it; 20 for none"), high_cut: z.number().optional().describe("Hz; 20000 for none")}).optional()
-                    .describe("Only when the producer approved a fix (\"much better\"): the style template's part as the fix made it")},
+                    .describe("Only when the producer approved a fix (\"much better\", \"this kit is better for dnb\"): the style template's part as the fix made it, its sound id when they preferred a sound")},
                 handler((current, input) => {
                     if (!current.context.producerSaid(String(input.said))) {return "Not learned: those aren't the producer's words from this session. Quote them exactly."}
                     const part = input.part as { sound?: string, low?: number, high?: number, rhythm?: "hold" | "as played", velocity?: number,

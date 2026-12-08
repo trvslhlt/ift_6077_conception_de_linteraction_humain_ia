@@ -139,6 +139,13 @@
       "text": "The default pad for every song is the \"default pad\" sound: the Six Sines WCLAP instrument with the producer's slow attack and long release, its high end rolled off. Use it for pad parts in future songs, playing slow held chords.",
       "said": "yes, for future songs",
       "date": "2026-12-07"
+    },
+    {
+      "style": "dnb",
+      "role": "drums",
+      "text": "For dnb drums use the GeneralUser GS/808/909 kit, not the AkaiMPC60 or Electronic kits.",
+      "said": "this 808/909 is a much better drum kit for dnb",
+      "date": "2026-12-08"
     }
   ]
 }

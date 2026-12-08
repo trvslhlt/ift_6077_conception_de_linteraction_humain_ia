@@ -8,43 +8,7 @@
   "key": "F minor",
   "parts": {
     "drums": {
-      "kit": {
-        "name": "DnB MPC60",
-        "pads": [
-          {
-            "role": "kick",
-            "sample": "AkaiMPC60/bd/0 Bassdrum"
-          },
-          {
-            "role": "snare",
-            "sample": "AkaiMPC60/sd/Snare 2"
-          },
-          {
-            "role": "rim",
-            "sample": "AkaiMPC60/rim/Rim Gated"
-          },
-          {
-            "role": "closed_hat",
-            "sample": "AkaiMPC60/hh/Closed Hat"
-          },
-          {
-            "role": "open_hat",
-            "sample": "AkaiMPC60/oh/Open Hat"
-          },
-          {
-            "role": "ride",
-            "sample": "AkaiMPC60/rd/Ride"
-          },
-          {
-            "role": "crash",
-            "sample": "AkaiMPC60/cr/Crash"
-          },
-          {
-            "role": "shaker",
-            "sample": "RolandR8/sh/Cabasa1"
-          }
-        ]
-      },
+      "sound": "GeneralUser GS/808/909 Kit",
       "groove": "pattern/dnb-liquid-roller",
       "level_db": -8
     },
