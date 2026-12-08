@@ -143,6 +143,8 @@ export const DrumRoles: Record<string, { names: RegExp, fallback?: string, gm: n
     clap: {names: /clap|\bcp\b/i, fallback: "snare", gm: 39},
     closed_hat: {names: /(closed|\bcl\b|\bch\b).*hat|hat.*(closed|\bcl\b)|^ch\b|hi-?hat(?!.*open)|\bhh\b(?!.*open)/i, gm: 42},
     open_hat: {names: /open.*hat|hat.*open|\boh\b/i, fallback: "closed_hat", gm: 46},
+    // The hi-hat's foot (2026-12-08, the producer's jazz groove: a pedal chick on 1 under the closed hat keeping time).
+    pedal_hat: {names: /pedal|foot.*hat|hat.*foot|\bph\b/i, fallback: "closed_hat", gm: 44},
     ride: {names: /ride/i, fallback: "closed_hat", gm: 51},
     crash: {names: /crash|cymbal/i, fallback: "open_hat", gm: 49},
     tom_low: {names: /(low|floor|lo).*tom|tom.*(low|lo|floor)|\blt\b/i, fallback: "tom_mid", gm: 45},
@@ -153,12 +155,12 @@ export const DrumRoles: Record<string, { names: RegExp, fallback?: string, gm: n
 }
 
 // The drum role a pad's name plays, tried with the open hat first (its name matches the closed hat's "hi-hat" too).
-const PadRoleOrder = ["open_hat", ...Object.keys(DrumRoles).filter(role => role !== "open_hat")]
+const PadRoleOrder = ["open_hat", "pedal_hat", ...Object.keys(DrumRoles).filter(role => role !== "open_hat" && role !== "pedal_hat")]
 export const padRoleOf = (name: string): string | null => PadRoleOrder.find(role => DrumRoles[role].names.test(name)) ?? null
 
 // A kit's pad names (page: the pad's sample name), which DrumRoles above read back: "Closed Hat (RolandTR808 CH)".
 const RoleLabels: Record<string, string> = {kick: "Kick", snare: "Snare", rim: "Rim", clap: "Clap", closed_hat: "Closed Hat",
-    open_hat: "Open Hat", ride: "Ride", crash: "Crash", tom_low: "Low Tom", tom_mid: "Mid Tom", tom_high: "High Tom",
+    open_hat: "Open Hat", pedal_hat: "Pedal Hat", ride: "Ride", crash: "Crash", tom_low: "Low Tom", tom_mid: "Mid Tom", tom_high: "High Tom",
     shaker: "Shaker", perc: "Perc"}
 
 // Each role used in a pattern, mapped to a pad of the track's kit, or to General MIDI notes when it has no pads.

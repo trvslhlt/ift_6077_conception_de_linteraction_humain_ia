@@ -38,6 +38,10 @@ const ClaimMs = 30000
 const PageAnswerMs = 20000
 const HistoryLines = 12
 const ParkBeats = 8               // a part a model mutes in Perform fades out over two bars of 4/4, then parks
+// A message asking the team to keep something as it is ("make a note of the drum pattern I modified", session
+// 75676e3b, which the quick path took for "more swing"): never a change, always the Team Lead's.
+const KeepAsked = /\b(make a note|note (of|that|this)|save (this|that|it|the|my)|remember (this|that|the|my)|keep (this|that|the|my) (pattern|groove|beat|drums?))\b/i
+
 // How sure Jev must be of the member a message lands with, and of the control it merits (triage.ts).
 const SureMember = 0.8, SureControl = 0.6
 // Tweaks that are a matter of degree, each a dial's word (fastTweak, #tweakDial); the rest (an octave, half time, a fill) aren't.
@@ -861,7 +865,7 @@ export class Coordinator {
     // reply from the Team Lead's name; the exchange is noticed to the Team Lead, so its next turn sees it.
     // Anything else, or Jev unavailable, goes to the Team Lead as before.
     async #fastPath(message: string, snapshot: Snapshot, history: Line[]): Promise<boolean> {
-        if (!this.#gateway.available("fast_path") || answersQuestion(history)) {return false}
+        if (!this.#gateway.available("fast_path") || answersQuestion(history) || KeepAsked.test(message)) {return false}
         const full = await this.snapshot("full")
         const judged = await triage(this.#gateway, this.modelLog(), triageState(full ?? snapshot), message, history).catch(error => {
             this.#log.write("error", {where: "triage", error: String(error)})
@@ -996,6 +1000,7 @@ export class Coordinator {
     templates(): Map<string, Template> {return this.#styling.templates()}
     rules(styles: ReadonlyArray<string>): Rule[] {return this.#styling.rules(styles)}
     learn(rule: Rule, part: Partial<PartSpec> | null): Promise<string> {return this.#styling.learn(rule, part)}
+    keepGroove(part: string, said: string): Promise<string> {return this.#styling.keepGroove(part, said)}
     // A part on another sound, the producer naming none ("switch the main melody to a new instrument"), by code (2026-12-07,
     // the producer: way too slow for a 5 minute demo; session 5dc69962, the sound designer's piece took 14 s of model
     // turns, 29 s from the message to the kalimba): a choice of its sound on the sound designer's card (its own first,

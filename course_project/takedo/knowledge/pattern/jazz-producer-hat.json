@@ -1,0 +1,197 @@
+{
+  "key": "pattern/jazz-producer-hat",
+  "kind": "pattern",
+  "summary": "Jazz swing, 2 bars, the producer's own: the closed hi-hat keeps time (quarters with the swung skip into 2 and 4, accented on 2 and 4) in place of the ride, a pedal chick on 1, feathered kicks on every beat, a low-tom pickup and ghost snares",
+  "tags": [
+    "jazz",
+    "swing",
+    "hi-hat",
+    "drums",
+    "producer"
+  ],
+  "devices": [],
+  "links": [
+    "pattern/jazz-swing-ride"
+  ],
+  "checked": {
+    "how": "heard",
+    "by": "the producer (session 75676e3b, edited by hand from pattern/jazz-swing-ride)",
+    "date": "2026-12-08",
+    "opendaw": "652e6ca"
+  },
+  "sources": [],
+  "body": [
+    "The producer edited the jazz template's ride pattern by hand in session 75676e3b: the ride moved to the closed hi-hat, which now keeps time. The skip notes sit on the last triplet of beats 2 and 4 (2/3 of a beat). The kick is feathered, felt more than heard."
+  ],
+  "pattern": {
+    "type": "drums",
+    "beats": 8,
+    "hits": [
+      [
+        0.0,
+        "closed_hat",
+        0.7
+      ],
+      [
+        0.0,
+        "kick",
+        0.15
+      ],
+      [
+        0.0,
+        "pedal_hat",
+        0.58
+      ],
+      [
+        0.6667,
+        "tom_low",
+        0.58
+      ],
+      [
+        1.0,
+        "closed_hat",
+        0.5
+      ],
+      [
+        1.0,
+        "closed_hat",
+        0.8
+      ],
+      [
+        1.0,
+        "kick",
+        0.15
+      ],
+      [
+        1.4167,
+        "snare",
+        0.35
+      ],
+      [
+        1.6667,
+        "closed_hat",
+        0.5
+      ],
+      [
+        2.0,
+        "closed_hat",
+        0.7
+      ],
+      [
+        2.0,
+        "kick",
+        0.15
+      ],
+      [
+        2.6667,
+        "snare",
+        0.65
+      ],
+      [
+        3.0,
+        "closed_hat",
+        0.5
+      ],
+      [
+        3.0,
+        "closed_hat",
+        0.8
+      ],
+      [
+        3.0,
+        "kick",
+        0.15
+      ],
+      [
+        3.6667,
+        "closed_hat",
+        0.5
+      ],
+      [
+        4.0,
+        "closed_hat",
+        0.7
+      ],
+      [
+        4.0,
+        "kick",
+        0.15
+      ],
+      [
+        4.0,
+        "pedal_hat",
+        0.58
+      ],
+      [
+        5.0,
+        "closed_hat",
+        0.5
+      ],
+      [
+        5.0,
+        "closed_hat",
+        0.8
+      ],
+      [
+        5.0,
+        "kick",
+        0.15
+      ],
+      [
+        5.6667,
+        "closed_hat",
+        0.5
+      ],
+      [
+        5.6667,
+        "snare",
+        0.71
+      ],
+      [
+        6.0,
+        "closed_hat",
+        0.7
+      ],
+      [
+        6.0,
+        "kick",
+        0.15
+      ],
+      [
+        6.0,
+        "snare",
+        0.35
+      ],
+      [
+        6.25,
+        "snare",
+        0.35
+      ],
+      [
+        7.0,
+        "closed_hat",
+        0.5
+      ],
+      [
+        7.0,
+        "closed_hat",
+        0.8
+      ],
+      [
+        7.0,
+        "kick",
+        0.15
+      ],
+      [
+        7.6667,
+        "closed_hat",
+        0.5
+      ],
+      [
+        7.6667,
+        "snare",
+        0.76
+      ]
+    ]
+  }
+}

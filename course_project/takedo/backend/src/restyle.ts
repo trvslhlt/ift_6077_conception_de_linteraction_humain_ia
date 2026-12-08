@@ -5,7 +5,7 @@ import {analyse, type DetectedKey} from "./analysis.ts"
 import type {Catalog} from "./catalog.ts"
 import {chordHits, parseKey, parseProgression} from "./compose.ts"
 import {type Hit, hitOf} from "./generate.ts"
-import {expandPattern, type Knowledge} from "./knowledge.ts"
+import {DrumRoles, expandPattern, type Knowledge, padRoleOf} from "./knowledge.ts"
 import {effectsText, type Role, roleOf, type Space, type StyleEffect, type StyleEffects} from "./mixProfiles.ts"
 import {playing} from "./blend.ts"
 import {soundOf} from "./soundFit.ts"
@@ -109,6 +109,48 @@ export const learnPart = (dir: string, style: string, role: TemplateRole, change
     if (part.sound === undefined && part.kit === undefined && part.keep !== true && part.synth === undefined) {return `a new ${role} part needs its sound`}
     writeJson(path, template)
     return null
+}
+
+// A kit's groove as it plays now, by drum role (2026-12-08, session 75676e3b: the producer edited the jazz kit by hand, the
+// ride's pattern moved to the closed hat, and asked to keep it): its playing region's hits, a pad's role by its sample's
+// name (Playfield) or by General MIDI (a soundfont kit). The notes no role reads are named, not kept.
+export const grooveOf = (track: Track, snapshot: Snapshot): { hits: Array<[number, string, number]>, beats: number, unread: number[] } | null => {
+    const notes = partNotes(track, snapshot)
+    if (notes === null) {return null}
+    const content = track.device?.content
+    const pads = content !== undefined && "pads" in content ? content.pads : null
+    const roleOfNote = (pitch: number): string | null => pads !== null
+        ? padRoleOf(pads.find(pad => pad.note === pitch)?.name ?? "")
+        : Object.entries(DrumRoles).find(([, role]) => role.gm === pitch)?.[0] ?? null
+    const unread = new Set<number>()
+    const hits = notes.hits.flatMap(([beat, pitch, , velocity]): Array<[number, string, number]> => {
+        const role = roleOfNote(pitch)
+        if (role === null) {unread.add(pitch); return []}
+        return [[Number(beat.toFixed(4)), role, Number(velocity.toFixed(2))]]
+    }).sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1]))
+    return {hits, beats: notes.beats, unread: [...unread]}
+}
+
+// The producer's groove for a style, kept: a pattern of its own (knowledge/pattern/<style>-producer[-n].json, theirs by
+// its checked field) and the template's drums on it, their sound or kit kept. Returns the pattern's key, or a problem.
+export const learnGroove = (knowledgeDir: string, style: string, groove: { hits: Array<[number, string, number]>, beats: number },
+                            said: string, session: string, date: string): string => {
+    const path = join(knowledgeDir, "style", `${style}.json`)
+    if (!existsSync(path)) {return `no template for ${style}`}
+    const template = JSON.parse(readFileSync(path, "utf8")) as Template
+    if (template.parts.drums === undefined) {return `the ${style} template has no drums`}
+    let name = `${style}-producer`
+    for (let n = 2; existsSync(join(knowledgeDir, "pattern", `${name}.json`)); n++) {name = `${style}-producer-${n}`}
+    const key = `pattern/${name}`
+    writeJson(join(knowledgeDir, "pattern", `${name}.json`), {key, kind: "pattern",
+        summary: `${style} drums, ${groove.beats / 4} bars, the producer's own: kept from their hand edit ("${said}")`,
+        tags: [style, "drums", "producer"], devices: [], links: template.parts.drums.groove === undefined ? [] : [template.parts.drums.groove],
+        checked: {how: "heard", by: `the producer (session ${session})`, date}, sources: [],
+        body: [`The producer's own groove for ${style}, kept as they edited it by hand.`],
+        pattern: {type: "drums", beats: groove.beats, hits: groove.hits}})
+    template.parts.drums = {...template.parts.drums, groove: key}
+    writeJson(path, template)
+    return key
 }
 
 export const loadTemplates = (dir: string): Map<string, Template> => {

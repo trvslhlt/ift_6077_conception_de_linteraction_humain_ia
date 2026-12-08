@@ -9,7 +9,7 @@
   "parts": {
     "drums": {
       "sound": "GeneralUser GS/Jazz Kit",
-      "groove": "pattern/jazz-swing-ride",
+      "groove": "pattern/jazz-producer-hat",
       "level_db": -11
     },
     "bass": {

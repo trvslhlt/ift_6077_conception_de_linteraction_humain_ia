@@ -1,7 +1,7 @@
 import {join} from "node:path"
 import type {Genre, Snapshot, SoundRole} from "../../shared/protocol.ts"
 import type {Knowledge} from "./knowledge.ts"
-import {addRule, learnLayer, learnPart, loadRules, loadTemplates, partName, type PartSpec, type Rule, rulesFor, type Template,
+import {addRule, grooveOf, learnGroove, learnLayer, learnPart, loadRules, loadTemplates, partName, type PartSpec, type Rule, rulesFor, type Template,
     type TemplateRole, withoutRejected} from "./restyle.ts"
 import type {SessionLog} from "./sessionLog.ts"
 
@@ -45,6 +45,29 @@ export class StyleBook {
 
     // A correction learned (the Team Lead's learn): the rule kept at once, and a template's part changed when a fix the
     // producer approved changed it. The event goes in the session log.
+    // The producer's hand-edited drums kept as their style's groove (restyle.ts learnGroove): the style the kit is the
+    // template's drums for (named after it), else the latest style. Never from a scripted scenario.
+    async keepGroove(part: string, said: string, latest: string, scenario: boolean, snapshot: () => Promise<Snapshot | null>): Promise<string> {
+        const now = await snapshot()
+        const track = now?.tracks.find(candidate => candidate.ref === part) ?? now?.tracks.find(candidate => candidate.name === part)
+        if (now === null || now === undefined || track === undefined) {return `Not kept: no track ${part}.`}
+        if (track.device?.drums !== true && track.device?.key !== "Playfield") {return `Not kept: ${track.name} isn't a drum kit.`}
+        const templates = this.templates()
+        const style = [...templates].find(([name, template]) => template.parts.drums !== undefined
+            && track.name.startsWith(partName(template.parts.drums, name) ?? "\u0000"))?.[0] ?? (latest !== "" ? latest : null)
+        if (style === null) {return "Not kept: no style to keep it for; ask which."}
+        const groove = grooveOf(track, now)
+        if (groove === null || groove.hits.length === 0) {return `Not kept: ${track.name} has no notes playing.`}
+        if (scenario) {
+            this.#log.write("board", {event: "not_learned", why: "scenario", groove: {style, track: track.ref}})
+            return `Not kept: this is a scripted scenario (it would have kept ${track.name}'s ${groove.hits.length} hits as ${style}'s groove).`
+        }
+        const key = learnGroove(this.#dir, style, groove, said, new Date().toISOString(), new Date().toISOString().slice(0, 10))
+        if (!key.startsWith("pattern/")) {return `Not kept: ${key}.`}
+        this.#log.write("board", {event: "learned", groove: {style, track: track.ref, key, hits: groove.hits.length, unread: groove.unread}})
+        return `Kept: ${track.name}'s groove as it plays now (${groove.hits.length} hits${groove.unread.length > 0 ? `; notes ${groove.unread.join(", ")} had no drum role and were left out` : ""}) is ${style}'s drums from now on (${key}). Tell the producer in one sentence.`
+    }
+
     async learn(rule: Rule, part: Partial<PartSpec> | null, scenario: boolean, snapshot: () => Promise<Snapshot | null>): Promise<string> {
         // A scenario's messages are scripted, not the producer's (2026-11-27: strip-moves' "the bass is muddy" taught a
         // rule to high-pass every bass at 120-150 Hz): its project (`make scenario`: scenario-<name>) learns nothing.

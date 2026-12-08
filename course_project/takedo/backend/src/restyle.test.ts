@@ -1,5 +1,5 @@
 import {strict as assert} from "node:assert"
-import {copyFileSync, mkdtempSync, readFileSync} from "node:fs"
+import {copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync} from "node:fs"
 import {tmpdir} from "node:os"
 import {join} from "node:path"
 import {describe, it} from "node:test"
@@ -8,7 +8,7 @@ import {DelayTimes, effectSteps, isReverb, ownEcho, ownReverb, roleOf, type Spac
 import {genresIn} from "./soundStyles.ts"
 import {type CatalogParameter, loadCatalog} from "./catalog.ts"
 import {loadKnowledge} from "./knowledge.ts"
-import {addRule, arpeggio, entryBars, harmonize, held, onRhythm, intoRange, roleFor, stacked, leadLine, learnPart, levelOf, loadRules, loadTemplates, restyleMoves, rulesFor, templateChains, templateRoles, TemplateRoles, withoutRejected, type Move} from "./restyle.ts"
+import {addRule, arpeggio, grooveOf, learnGroove, entryBars, harmonize, held, onRhythm, intoRange, roleFor, stacked, leadLine, learnPart, levelOf, loadRules, loadTemplates, restyleMoves, rulesFor, templateChains, templateRoles, TemplateRoles, withoutRejected, type Move} from "./restyle.ts"
 import {loadSamples} from "./samples.ts"
 
 // Style templates (restyle.ts) on the lofi scenario's starting project (01_good_base: a TR-808 loop and a Cubed acid line,
@@ -529,5 +529,27 @@ describe("a sound the producer rejected", () => {
         assert.deepEqual(withoutRejected({...template, style: "jazz"}, [rule], () => "x").parts, template.parts)
         assert.deepEqual(withoutRejected(template, [{...rule, not_sound: undefined}], () => "x").parts, template.parts)
         assert.equal(withoutRejected(template, [rule], () => null).parts.lead?.keep, true)
+    })
+    it("keep a kit's groove as the producer edited it, by drum role, as the style's drums from now on", () => {
+        const notes: Note[] = [["1.1.1", 36, 1, 114.3], ["1.1.3", 42, 1, 63.5], ["1.2.1", 42, 1, 101.6], ["1.2.1", 38, 1, 38.1], ["1.3.1", 99, 1, 64]]
+        const kit = {ref: "t9", name: "Jazz Kit", kind: "notes" as const, instrument: "x", device: {key: "Soundfont", name: "Kit", enabled: true, drums: true},
+            midiEffects: [], effects: [], mix: {volume: -6, pan: 0, mute: false, solo: false}, bars: {from: 1, to: 4}, lanes: [],
+            regions: [{ref: "r9", name: "Kit", from: "1.1.1", to: "2.1.1", muted: false, loop: 1, kind: "notes" as const, notes}]}
+        const now: Snapshot = {at: {t: 0, pos: "1.1.1", seq: 0, revision: 0}, detail: "full", playing: true,
+            playback: {playing: true, pos: "1.1.1", bar: 1, loop: {on: false, from: "1.1.1", to: "5.1.1"}, position: 0, played: 0},
+            timeline: {bpm: 120, signature: [4, 4], length: "5.1.1"}, tracks: [kit], master: {volume: 0, effects: []}}
+        const groove = grooveOf(kit, now)!
+        assert.deepEqual(groove.hits, [[0, "kick", 0.9], [0.5, "closed_hat", 0.5], [1, "closed_hat", 0.8], [1, "snare", 0.3]])
+        assert.deepEqual(groove.unread, [99], "a note no role reads is named, not kept")
+        const dir = mkdtempSync(join(tmpdir(), "groove-"))
+        mkdirSync(join(dir, "style")); mkdirSync(join(dir, "pattern"))
+        writeFileSync(join(dir, "style", "jazz.json"), JSON.stringify({style: "jazz", parts: {drums: {sound: "Kit", groove: "pattern/old", level_db: -8}}}))
+        assert.equal(learnGroove(dir, "jazz", groove, "make a note", "s1", "2026-12-08"), "pattern/jazz-producer")
+        assert.equal(learnGroove(dir, "jazz", groove, "again", "s1", "2026-12-08"), "pattern/jazz-producer-2", "an earlier one is never overwritten")
+        const template = JSON.parse(readFileSync(join(dir, "style", "jazz.json"), "utf8"))
+        assert.deepEqual(template.parts.drums, {sound: "Kit", groove: "pattern/jazz-producer-2", level_db: -8}, "the kit and level kept")
+        const pattern = JSON.parse(readFileSync(join(dir, "pattern", "jazz-producer.json"), "utf8"))
+        assert.deepEqual(pattern.pattern, {type: "drums", beats: 4, hits: groove.hits})
+        assert.deepEqual(pattern.links, ["pattern/old"])
     })
 })

@@ -1,0 +1,8 @@
+{"//": "The producer's hand-edited jazz drums kept (2026-12-08, session 75676e3b: they moved the ride's pattern to the closed hat and asked 'make a note of the jazz drum pattern i have modified'; the quick path read it as more swing and shifted the off-beats, nothing kept). demo_bach to jazz: the kit plays pattern/jazz-producer-hat (closed hat on the skip, pedal hat on 1 and 3); then the same words go to the Team Lead's keep_groove, refused in a scripted scenario so no pattern is written, and no notes move.",
+ "project": "demo_bach.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "make it jazz"},
+  {"wait_ms": 35000},
+  {"text": "make a note of the jazz drum pattern i have modified"},
+  {"wait_ms": 25000}]}

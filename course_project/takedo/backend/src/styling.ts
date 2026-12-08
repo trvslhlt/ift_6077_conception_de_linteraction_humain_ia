@@ -65,6 +65,9 @@ export class Styling {
     // The style templates and the producer's rules (styleBook.ts).
     templates(): Map<string, Template> {return this.#styles.templates()}
     rules(styles: ReadonlyArray<string>): Rule[] {return this.#styles.rules(styles)}
+    keepGroove(part: string, said: string): Promise<string> {
+        return this.#styles.keepGroove(part, said, this.lastStyle, this.#host.project()?.startsWith("scenario-") === true, () => this.#c.snapshot("full"))
+    }
     learn(rule: Rule, part: Partial<PartSpec> | null): Promise<string> {
         return this.#styles.learn(rule, part, this.#host.project()?.startsWith("scenario-") === true, () => this.#c.snapshot("full"))
     }
