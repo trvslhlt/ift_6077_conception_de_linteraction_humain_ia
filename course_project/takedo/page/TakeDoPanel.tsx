@@ -581,10 +581,12 @@ input.takedo-dial:active::-webkit-slider-thumb { cursor: grabbing; background: r
     }
     // A knob: drag up or down (or the arrow keys); 270 degrees from its low end to its high. A range input under it,
     // hidden, carries the value (for keyboards, screen readers and the scenarios), so a knob moves as a slider does.
-    const Size = 44, Sweep = 270
+    const Sweep = 270
     const knob = (control: Control): HTMLElement => {
         // In a panel, small and side by side (2026-12-07, the producer: controls shouldn't scroll; 3 dials fit one row).
-        const grouped = control.group !== undefined, size = grouped ? 34 : Size
+        // Every knob compact, a lone one too (2026-12-07, the producer: the composer's Breath dial, its ends under a 44 px knob,
+        // was cut off above the card's arrows).
+        const grouped = control.group !== undefined, size = 34
         const input: HTMLInputElement = (
             <input type="range" min="0" max="100" step="1" value={String(Math.round(control.value * 100))}
                    data-testid="takedo-control-input" aria-label={`${control.label}, from ${control.low} to ${control.high}`}
@@ -673,15 +675,14 @@ input.takedo-dial:active::-webkit-slider-thumb { cursor: grabbing; background: r
                     <span data-role="label">{control.label}</span>{movesIcon(control)}</div>
             </div> as HTMLElement
         }
-        // The ends under the knob, not across the card.
-        const element = shell(control, holder, true)
+        // The ends either side of the knob, on its line: no row of their own under it.
+        const element = shell(control, holder, false)
         element.style.minWidth = "4.5em"
-        if (control.group === undefined) {
-            const body: HTMLElement = <div style={{display: "flex", flexDirection: "column", width: "9em"}}/>
-            const ends = element.lastElementChild as HTMLElement
-            body.append(holder, ends)
-            element.append(body)
-        }
+        const end = (text: string, align: string): HTMLElement => <span style={{flex: "1 1 0", minWidth: "0", fontSize: "10px", opacity: "0.6",
+            textAlign: align, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap"}} title={text}>{text}</span>
+        const body: HTMLElement = <div style={{display: "flex", alignItems: "center", columnGap: "0.4em", maxWidth: "16em", margin: "0.1em 0"}}/>
+        body.append(end(control.low, "right"), holder, end(control.high, "left"))
+        element.append(body)
         return element
     }
     // A card's controls that came while one of its dials was held, drawn when it's let go.

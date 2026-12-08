@@ -1,0 +1,9 @@
+{"//": "A lone dial fits its card (2026-12-07, session fa9b8dd5: the composer's Breath dial, a 44 px knob with its ends under it, was cut off above the card's arrows). Judged by the screenshot: each lone dial whole, its ends beside it.",
+ "project": "demo_bach.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "make it a lofi beat"},
+  {"wait_ms": 30000},
+  {"text": "add breathy pads"},
+  {"wait_ms": 30000},
+  {"screenshot": "team"}]}
