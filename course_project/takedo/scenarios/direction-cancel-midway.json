@@ -1,0 +1,14 @@
+{"//": "✗ while a style is still arriving (2026-12-08, for the class demo: cancelling a direction). demo_bach to jazz, then 'now dnb' and ✗ on its card about 10 s in, while the tempo climbs and DnB parts are still coming: what's still coming is cancelled, what landed glides back to the jazz song, with no silence on the way.",
+ "project": "demo_bach.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "make it jazz"},
+  {"wait_ms": 35000},
+  {"text": "now dnb"},
+  {"wait_ms": 10000},
+  {"screenshot": "dnb-arriving"},
+  {"card": "", "keep": false},
+  {"wait_ms": 20000},
+  {"screenshot": "cancelled", "whole": true}
+ ]
+}
