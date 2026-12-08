@@ -142,12 +142,14 @@ export class ControlDeck {
             this.removeControl(this.#host.captain.agent, starter.group ?? starter.ref)
             return this.offerControl(owner, offered)
         }
-        // Still no room: an earlier request's control gives way to the latest's, the oldest first (2026-12-08, session
+        // Still no room: an earlier request's control (or one no request made) gives way to the latest, the oldest first,
+        // never a refusal (2026-12-08, session
         // ceddee08: the jazz and dnb controls filled the team's six, so the crusher's and delay's panels were refused
         // and controls came only once the producer had cleared old ones with ✓).
         const root = offered.direction === undefined ? undefined : this.#c.board.root(offered.direction)
-        const older = !full || root === undefined ? undefined
-            : controls.find(control => control.direction !== undefined && control.direction !== root && (!cardFull || control.owner === owner))
+        const room = (control: Control) => (!cardFull || control.owner === owner) && (group === undefined || control.group !== group)
+        const older = !full ? undefined
+            : controls.find(control => (root === undefined || control.direction !== root) && room(control)) ?? controls.find(room)
         if (older !== undefined) {
             this.#host.log.write("board", {event: "control_gave_way", ref: older.group ?? older.ref, to: offered.group ?? offered.ref})
             this.removeControl(this.#host.captain.agent, older.group ?? older.ref)
