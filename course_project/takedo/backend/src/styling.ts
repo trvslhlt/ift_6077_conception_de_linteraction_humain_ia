@@ -427,6 +427,7 @@ export class Styling {
         return (await Promise.all([...chains.values()].map(async chain => {
             const done: string[] = []
             for (const {step, by} of chain) {
+                if (this.#c.board.rejected(direction.id)) {break}
                 done.push(await performStep(this.#c, by, {...step, decided: {by: "code"}, activity: {direction: direction.id}}, `the ${style} space and effects`))
             }
             return done
@@ -438,8 +439,8 @@ export class Styling {
     // this part's done already.
     async #mixPart(direction: Direction, style: string, ref: string): Promise<string> {
         const template = this.templates().get(style)
-        const snapshot = template === undefined ? null : await this.#c.snapshot("full")
-        if (template === undefined || snapshot === null) {return ""}
+        const snapshot = template === undefined || this.#c.board.rejected(direction.id) ? null : await this.#c.snapshot("full")
+        if (template === undefined || snapshot === null || this.#c.board.rejected(direction.id)) {return ""}
         const chains = this.#mixItems(style, template, snapshot)
         const ours = new Map([...chains].filter(([key, chain]) => key === ref || key.startsWith(`${ref}.`)
             || chain.some(({step}) => step.plan.op === "send" && step.plan.track === ref)))
@@ -465,11 +466,25 @@ export class Styling {
         }
         const style = this.pendingMix.get(direction.id)
         this.pendingMix.delete(direction.id)
+        // Taken back (✗) while its parts landed: its space and effects would go on what came back (session 7c52f42f:
+        // DnB's pans and sends landed on the jazz parts 23 s after the ✗).
+        if (this.#c.board.rejected(direction.id)) {
+            this.#host.log.write("board", {event: "style_mix_skipped", style, direction: direction.id})
+            return
+        }
         const template = style === undefined ? undefined : this.templates().get(style)
         const snapshot = template === undefined ? null : await this.#c.snapshot("full")
         if (style === undefined || template === undefined || snapshot === null) {return}
         const results = await this.#runChains(direction, style, this.#mixItems(style, template, snapshot))
         this.#host.log.write("board", {event: "style_mix", style, direction: direction.id, results})
+        // ✗ while it was going on (session 3f88ecbf, the scenario direction-cancel-jazz: the ✗ a second after the jazz
+        // mix began, its pans and sends landed on the DnB parts after the take-back): once they're in, taken back too.
+        if (this.#c.board.rejected(direction.id)) {
+            const [beats] = snapshot.timeline.signature
+            await new Promise(resolve => setTimeout(resolve, Math.round(60_000 / snapshot.timeline.bpm * beats) + 500))
+            this.#c.takeBackAgain(direction.id)
+            return
+        }
         const missed = results.filter(result => notDone(result))
         if (missed.length > 0) {this.#c.jobLate(null, `the ${style} space and effects: ${missed.join("; ")}`, direction)}
         // The team's version of the style, as it stands now its space and effects are in: what the producer's edits are

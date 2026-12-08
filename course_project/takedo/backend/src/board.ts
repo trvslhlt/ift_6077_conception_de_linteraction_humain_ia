@@ -129,6 +129,12 @@ export class Board {
         return direction.color !== undefined ? direction.id : undefined
     }
 
+    // The producer took this direction's request back (✗ on its card, or its parent's).
+    rejected(id: string): boolean {
+        const root = this.root(id) ?? id
+        return this.#directions.get(root)?.state === "rejected"
+    }
+
     card(id: string): DirectionCard | undefined {
         const direction = this.#directions.get(id)
         return direction === undefined ? undefined : cardOf(direction)
@@ -175,8 +181,7 @@ export class Board {
 
     // A step for later, or the reason it's refused (its piece was cancelled, or the producer took its request back).
     stage(direction: string, agent: Actor, bar: number, says: string, action: Action, job?: string): { ok: true, step: Step } | { ok: false, reason: string } {
-        const root = this.root(direction)
-        if (root !== undefined && this.#directions.get(root)?.state === "rejected") {
+        if (this.rejected(direction)) {
             return {ok: false, reason: "the producer took this request back (✗ on its card). Stop here: call reply saying so"}
         }
         if (job !== undefined && this.jobOf(job)?.state === "cancelled") {

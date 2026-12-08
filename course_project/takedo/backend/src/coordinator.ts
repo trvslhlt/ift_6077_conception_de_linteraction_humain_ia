@@ -646,6 +646,15 @@ export class Coordinator {
         })
     }
 
+    // Changes of a taken-back direction that were already on their way when the ✗ came (a style's space and effects,
+    // styling.ts) land after its recall: taken back again, as the first time.
+    takeBackAgain(id: string): void {
+        const card = this.board.card(this.board.root(id) ?? id)
+        if (card === undefined || card.state !== "rejected") {return}
+        this.#log.write("board", {event: "reject_again", id: card.id})
+        void this.#rejectDirection(card.id, card.title).catch(error => this.#log.write("error", {where: "reject_again", error: String(error)}))
+    }
+
     async #rejectDirection(id: string, title: string): Promise<void> {
         const agent = this.#captain.agent
         const take = this.#takes.ofDirection(id)

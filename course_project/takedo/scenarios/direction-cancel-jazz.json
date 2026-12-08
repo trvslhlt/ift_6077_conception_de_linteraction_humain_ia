@@ -1,0 +1,14 @@
+{"//": "The class demo's order (2026-12-08): DnB first, then 'now jazz' and ✗ on its card about 10 s in. What landed glides back to the DnB song, and the jazz space and effects (pans, sends) don't land afterwards (session 7c52f42f: a ✗'d style's mix landed 23 s after the ✗).",
+ "project": "demo_bach.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "make it dnb"},
+  {"wait_ms": 35000},
+  {"text": "now jazz", "no_settle": true},
+  {"wait_ms": 8000},
+  {"screenshot": "jazz-arriving"},
+  {"card": "", "keep": false},
+  {"wait_ms": 40000},
+  {"screenshot": "cancelled", "whole": true}
+ ]
+}
