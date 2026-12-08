@@ -56,6 +56,18 @@ describe("recalling a take", () => {
         assert.equal(recall.scripts.some(script => script.code.includes("rnew")), false, "the new region isn't muted: writing back clears it")
         assert.deepEqual(recall.missing, [])
     })
+    it("puts a part's loop back with its notes: a half-time melody's 70-bar loop back to the take's 35 (2026-12-08, session 4e29ebc1)", () => {
+        const take = snapshot([track("t1", "main melody", {regions: [{ref: "r1", name: "main melody", from: "1.1.1", to: "36.1.1", muted: false, loop: null,
+            kind: "notes", notes: [["1.1.1", 60, 4, 100], ["2.1.1", 62, 4, 100]]}]})])
+        const now = snapshot([track("t1", "main melody", {regions: [{ref: "r1", name: "main melody", from: "12.1.2", to: "132.1.1", muted: false, loop: 70,
+            kind: "notes", notes: [["1.1.1", 60, 8, 100], ["3.1.1", 62, 8, 100]]}]})])
+        const recall = recallOf(take, now)
+        const last = recall.scripts.find(script => script.bar === 4)!
+        assert.ok(last.code.indexOf("notes(\"r1\"") < last.code.indexOf("loopDuration"), "the notes first, then the loop")
+        assert.match(last.code, /const length = Math\.round\(35 \*/, "35 bars, the take's")
+        const same = recallOf(take, snapshot([track("t1", "main melody", {regions: [{...take.tracks[0].regions[0], notes: now.tracks[0].regions[0].notes}]})]))
+        assert.ok(same.scripts.every(script => !script.code.includes("loopDuration")), "a loop as the take had it is left alone")
+    })
     it("takes back a send's level: one the take hadn't to silence, one it had to its level, another's left alone", () => {
         const take = snapshot([track("t1", "Harp", {sends: [{bus: "Reverb", gain: -20, pan: 0}]})])
         const now = snapshot([track("t1", "Harp", {sends: [{bus: "Reverb", gain: -8, pan: 0}, {bus: "Delay", gain: -4, pan: 0}]})])

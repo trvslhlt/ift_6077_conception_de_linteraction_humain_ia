@@ -1,0 +1,13 @@
+{"//": "Session 4e29ebc1 (2026-12-08): 'half-time melody' made the melody a 70-bar loop; after DnB, 'return to the original' wrote its 35 bars back into that loop and the song went silent. The take's loop comes back with its notes: the melody (the only part the song opened with) is heard after the return.",
+ "project": "demo_bach.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "half-time main melody"},
+  {"wait_ms": 8000},
+  {"text": "make it dnb"},
+  {"wait_ms": 30000},
+  {"text": "return to the original"},
+  {"wait_ms": 40000},
+  {"screenshot": "returned", "whole": true}
+ ]
+}

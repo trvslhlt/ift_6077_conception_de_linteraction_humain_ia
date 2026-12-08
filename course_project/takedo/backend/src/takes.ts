@@ -300,6 +300,15 @@ export const recallOf = (take: Snapshot, now: Snapshot, scope: Scope = everythin
             morphNotes(region.notes.map(note => hitOf(note, beatsPerBar)), was.notes.map(note => hitOf(note, beatsPerBar)), RecallBars)
                 .forEach((stage, index) => line(index + 1, `notes(${JSON.stringify(region.ref)}, ${JSON.stringify(stage)})`,
                     index === RecallBars - 1 ? `${track.name}'s notes as they were` : ""))
+            // Its loop as the take had it, with the notes' last stage: the notes come back in the loop they were written for
+            // (2026-12-08, session 4e29ebc1: half time made the melody a 70-bar loop; "return to the original" wrote its
+            // 35 bars back into that loop at bar 116, which played the empty second half: "back to original went to silence").
+            const loopOf = (candidate: { from: string, to: string, loop?: number | null }) => candidate.loop ?? (barOf(candidate.to) - barOf(candidate.from))
+            const loop = loopOf(was)
+            if (loop > 0 && Math.abs(loop - loopOf(region)) > 1e-3) {
+                line(RecallBars, `{const box = ref(${JSON.stringify(region.ref)}).box; const length = Math.round(${loop} * (ppqn("2.1.1") - ppqn("1.1.1")))
+box.loopOffset.setValue(box.loopOffset.getValue() % length); box.loopDuration.setValue(length)}`, "")
+            }
         })
         kept.regions.filter(region => !track.regions.some(candidate => candidate.ref === region.ref) && !back.includes(region) && owned)
             .forEach(region => missing.push(`${track.name}'s ${region.name || "region"} (deleted since)`))
