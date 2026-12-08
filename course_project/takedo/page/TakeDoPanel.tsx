@@ -668,7 +668,7 @@ input.takedo-dial:active::-webkit-slider-thumb { cursor: grabbing; background: r
             return <div data-testid="takedo-control" data-ref={control.ref} data-widget={control.widget} data-kind={control.kind}
                         data-idle={control.idle ?? ""} title={`${control.idle !== undefined ? `${control.idle}: not heard now. ` : ""}${control.meaning} (${ends})`}
                         style={{opacity: control.idle !== undefined ? "0.45" : "1", display: "flex", flexDirection: "column", alignItems: "center",
-                            width: "60px", rowGap: "0.1em"}}>
+                            width: "52px", rowGap: "0.1em"}}>
                 {holder}
                 <div data-role="head" style={{fontSize: "10px", lineHeight: "1.15", textAlign: "center", width: "100%", overflow: "hidden",
                     display: "-webkit-box", webkitLineClamp: "2", webkitBoxOrient: "vertical", overflowWrap: "anywhere"}}>
@@ -781,6 +781,19 @@ input.takedo-dial:active::-webkit-slider-thumb { cursor: grabbing; background: r
             }
             panel.append(element)
         }
+        // A panel with dials: its switches in a knob's place, the toggle over its name, all on the knobs' row
+        // (2026-12-07, the producer: an EQ panel's On switch took a row of its own, and the panel didn't fit its card).
+        for (const panel of panels.values()) {
+            if (panel.querySelector("[data-widget=dial]") === null) {continue}
+            panel.querySelectorAll<HTMLElement>("[data-testid=takedo-control][data-widget=switch]").forEach(element => {
+                element.style.flexDirection = "column-reverse"
+                element.style.width = "52px"
+                element.style.rowGap = "0.25em"
+                element.style.marginTop = "0.35em"
+                const head = element.querySelector<HTMLElement>("[data-role=head]")
+                if (head !== null) {head.style.fontSize = "10px"; head.style.maxWidth = "100%"}
+            })
+        }
         const roll = rolls.get(agent)!
         const keys = drawn.map(element => element.dataset.rollKey!)
         // New ones to the front, newest first, and shown; the one on show gone, the one now in its place.
@@ -821,8 +834,9 @@ input.takedo-dial:active::-webkit-slider-thumb { cursor: grabbing; background: r
                 </div>
                 {/* Its area in a few words, one line: what comes before the colon (2026-12-07, the producer: one line each) */}
                 {area === undefined ? null : <div title={area} style={{fontSize: "11px", opacity: "0.6", ...ellipsis}}>{area.split(":")[0]}</div>}
+                {/* What it's doing, only while it's doing something: "idle" is in its corner (a line more for its controls) */}
                 <div data-testid="takedo-card-doing" title={card.doing || "idle"} style={{fontSize: "11px", marginTop: "0.3em",
-                    opacity: card.doing === "" ? "0.55" : "1", ...ellipsis}}>{card.doing || "idle"}</div>
+                    display: card.doing === "" ? "none" : "block", ...ellipsis}}>{card.doing || "idle"}</div>
                 {controlsBox(agent)}
             </div>
         )
@@ -968,9 +982,11 @@ input.takedo-dial:active::-webkit-slider-thumb { cursor: grabbing; background: r
     const link = (testId: string, text: string): HTMLButtonElement => <button data-testid={testId} style={{fontSize: "10px",
         padding: "0", border: "none", background: "transparent", color: "#7fb0c8", cursor: "pointer", textDecoration: "underline"}}>{text}</button>
     const soundsTab = link("takedo-tab-sounds", "Sounds"), teamTab = link("takedo-tab-team", "← Back to the team")
+    // The team's column widest, the activity's and chat's narrower (2026-12-07, the producer: a panel of three knobs and a
+    // switch didn't fit a card; activity and chat can give some width).
     const teamView: HTMLElement = (
         <div data-testid="takedo-panel"
-             style={{flex: "1 0 0", display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+             style={{flex: "1 0 0", display: "grid", gridTemplateColumns: "minmax(0, 0.8fr) minmax(0, 1.4fr) minmax(0, 0.8fr)",
                  columnGap: "1em", padding: "0.8em 1em 1em", minHeight: "0", fontSize: "13px"}}>
             <div data-testid="takedo-column-activity" style={{...column, overflow: "auto", padding: "0.8em 0"}}>
                 <div style={{display: "flex", alignItems: "baseline", justifyContent: "space-between"}}>{heading("Activity")}{soundsTab}</div>

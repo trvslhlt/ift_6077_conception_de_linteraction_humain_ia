@@ -1,0 +1,5 @@
+{"//": "A panel fits its card in a laptop's window (2026-12-07, the producer's screenshot: the sound designer's EQ panel, three knobs and an On switch on a row of its own, cut off at the top). demo_parked opened at 1440x780. Judged by the screenshot: the EQ panel whole, header to switch.",
+ "project": "demo_parked.odb", "mode": "perform", "viewport": [1440, 780], "messages": [
+  {"loop": false},
+  {"wait_ms": 12000},
+  {"screenshot": "opened"}]}

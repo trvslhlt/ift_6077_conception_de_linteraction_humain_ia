@@ -30,7 +30,8 @@ const ReplyMs = scenario.reply_ms ?? 240000
 const ControlReplyMs = 15000
 
 const browser = await chromium.launch({args: ["--autoplay-policy=no-user-gesture-required"]})
-const page = await (await browser.newContext({viewport: {width: 1440, height: 900}})).newPage()
+// A scenario may set a smaller window (viewport: [width, height]), as a laptop shows the studio.
+const page = await (await browser.newContext({viewport: scenario.viewport === undefined ? {width: 1440, height: 900} : {width: scenario.viewport[0], height: scenario.viewport[1]}})).newPage()
 page.setDefaultTimeout(60000)
 const problems = []
 page.on("pageerror", error => problems.push(`pageerror: ${error.message}`))
