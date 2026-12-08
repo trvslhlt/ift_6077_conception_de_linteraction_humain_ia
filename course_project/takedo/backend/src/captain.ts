@@ -104,7 +104,8 @@ export const pieceDirection = <D>(turn: Turn["kind"], named: boolean, own: D, jo
 // revising: a job this turn cancelled while it was planning; the pieces assigned after it join its plan.
 // before: the project, fully, as the producer's turn began (a take of it is kept if the turn offers a new dial).
 type Current = { context: TeamLeadContext, turn: Turn, direction: Direction, anchor: Anchor | null, calls: number, said?: string, revising?: string,
-    before?: Promise<Snapshot | null>, pressed?: boolean }
+    before?: Promise<Snapshot | null>, pressed?: boolean,
+    restyled?: string }   // the style this turn took the song to (the restyle tool), for its dial's before-take
 
 // A project with nothing playing: no track's regions cover a bar (a bus never does).
 export const emptySong = (snapshot: Snapshot | null): boolean =>
@@ -514,8 +515,12 @@ export class Captain {
                     if (kind !== "intent" || (widget !== "dial" && widget !== "switch") || current.before === undefined) {return said}
                     // Only where it's given (2026-11-26: a "Lead busy" dial, sparse to busy, for a new melody, kept the project
                     // without it at "busy", guessed from its value: turned toward busy, the lead faded out).
-                    if (input.before === undefined || !Number.isFinite(Number(input.before))) {return said}
-                    const before = Math.min(1, Math.max(0, Number(input.before)))
+                    // A style's dial after a restyle keeps the song before it at 0 whether the model gives it or not
+                    // (2026-12-07, session fa9b8dd5: the Jazz dial came without it, so its moves went to the model, which
+                    // faded the jazz parts out and brought nothing back: "the song is nearly silent").
+                    const styleDial = owner === this.agent && widget === "dial" && current.restyled !== undefined
+                    if ((input.before === undefined || !Number.isFinite(Number(input.before))) && !styleDial) {return said}
+                    const before = input.before === undefined || !Number.isFinite(Number(input.before)) ? 0 : Math.min(1, Math.max(0, Number(input.before)))
                     const id = await current.context.keepTake(ref, before, BeforeTake, current.before)
                     return id === null ? said : `${said} Kept the project before this direction as take ${id}.`
                 })),
@@ -530,8 +535,11 @@ export class Captain {
                 style: z.string().describe("A style with a template: its name, before the colon in the turn's style_templates; the closest one to what the producer named (\"latin\" is reggaeton, \"hip hop\" boombap)"),
                 over_bars: z.number().int().min(0).max(32).describe("Bars the old parts fade out over as the new ones fade in, the drums too; 0 for at once, 4 for most changes, 8 (the most) for a slow or gradual one"),
                 leave_out: z.array(z.string()).optional().describe("Layers to leave out, by name or kind (\"pad\", \"arp\"), only when the producer asked for it sparse or without them; by default every layer comes in")},
-                handler((current, input) => current.context.restyle(current.direction, current.anchor, String(input.style), Math.min(MaxOverBars, Number(input.over_bars) || 0),
-                    Array.isArray(input.leave_out) ? input.leave_out.map(String) : []))),
+                handler((current, input) => {
+                    current.restyled = String(input.style)
+                    return current.context.restyle(current.direction, current.anchor, String(input.style), Math.min(MaxOverBars, Number(input.over_bars) || 0),
+                        Array.isArray(input.leave_out) ? input.leave_out.map(String) : [])
+                })),
             tool("new_sound", "Put a part on another sound when the producer names none (\"switch the main melody to a new instrument\", \"try another sound for the bass\", \"a different keys sound\"), by code at the next beat, its notes kept: the library's best for its role, with the others as a choice on the sound designer's card (a pick switches at once). Called again for the same part, the next one. For a soundfont part; answers Not done for others (then assign it). When the producer names the sound or its character (\"a brighter one\", \"a flute\"), assign it instead.", {
                 track: z.string().describe("The part's track ref (t7)")},
                 handler((current, input) => current.context.newSound(current.direction, String(input.track)))),

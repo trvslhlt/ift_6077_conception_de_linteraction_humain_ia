@@ -1,0 +1,9 @@
+{"//": "A style dial blends back to the song before it (2026-12-07, session fa9b8dd5: the Jazz dial came without its before-take, so its moves went to the Team Lead's model, which faded the jazz parts out and brought nothing back, 'the song is nearly silent'; the producer wants the style slider to show blended styles in the demo). demo_bach to jazz, then the dial to the middle and to 0. Judged by the moves played by code between the two takes, the harp back at 0.",
+ "project": "demo_bach.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "make it jazz"},
+  {"wait_ms": 35000},
+  {"control": "c:jazz_amount", "value": 0.5}, {"wait_ms": 15000},
+  {"screenshot": "middle"},
+  {"control": "c:jazz_amount", "value": 0}, {"wait_ms": 15000}]}
