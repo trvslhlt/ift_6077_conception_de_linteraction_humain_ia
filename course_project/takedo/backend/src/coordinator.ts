@@ -631,6 +631,9 @@ export class Coordinator {
     // ✗: what's still coming of it cancelled, and what landed taken back by recalling its take (the project as the request
     // found it), only what it and its controls' moves changed: a later request's work stays (a level another request
     // moved too comes back as the take's plus their change), and notes another request rewrote too are left as they are.
+    // ✗ on a style's own dial is ✗ on its card: the style taken back by code, what's still coming of it cancelled.
+    takeBack(id: string): void {this.#directionDone(id, false)}
+
     #directionDone(id: string, keep: boolean): void {
         const card = this.board.card(id)
         this.#log.write("board", {event: "direction_done", id, keep, known: card !== undefined})

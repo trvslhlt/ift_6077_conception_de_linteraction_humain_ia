@@ -207,6 +207,16 @@ export class ControlDeck {
         this.#host.log.write("board", {event: "control_done", ref, keep, panel: panel.map(gone => gone.ref)})
         // ✓ only clears it: nothing said in the chat (2026-12-06, the producer: no message when a control or a request is accepted).
         if (keep) {return drop()}
+        // A style's dial (captain.ts #styleDial) stands for the whole style: its ✗ is the ✗ on the style's card (2026-12-08,
+        // session ccec68a4: ✗ on the Jazz dial went to the Team Lead, a turn later the song went back to DnB, and the jazz
+        // mix, never cancelled, went on landing on the DnB parts for 5 s).
+        const root = control.direction === undefined ? undefined : this.#c.board.root(control.direction) ?? control.direction
+        if (root !== undefined && control.kind === "intent" && /^c:[a-z0-9_]+_amount$/.test(control.ref)
+            && control.meaning.startsWith("How far the song is toward") && this.#c.board.card(root)?.state === "open") {
+            drop()
+            this.#c.takeBack(root)
+            return
+        }
         const bypass = panel.flatMap(candidate => candidate.bind ?? []).find(({ref}) => /\.fx\d+\.enabled$/.test(ref))
         const direction = this.#c.board.direction(`✗ ${name}`, true, control.direction)
         const step = (plan: Plan, says: string) => performStep(this.#c, control.owner, {plan, when: {at: "asap"}, says, decided: {by: "code"},

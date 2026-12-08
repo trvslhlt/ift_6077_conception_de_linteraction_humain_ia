@@ -1,0 +1,40 @@
+{
+  "//": "The class demo with the dial instead of the card (2026-12-08, session ccec68a4): DnB, then \"now jazz\", and ✗ on the Jazz dial about 8 s in. It does what ✗ on the card does, by code: the jazz direction rejected, its mix skipped or taken back again, no Team Lead turn.",
+  "project": "demo_bach.odb",
+  "mode": "perform",
+  "messages": [
+    {
+      "loop": false
+    },
+    {
+      "wait_ms": 3000
+    },
+    {
+      "text": "make it dnb"
+    },
+    {
+      "wait_ms": 35000
+    },
+    {
+      "text": "now jazz",
+      "no_settle": true
+    },
+    {
+      "wait_ms": 8000
+    },
+    {
+      "screenshot": "jazz-arriving"
+    },
+    {
+      "done": "c:jazz_amount",
+      "keep": false
+    },
+    {
+      "wait_ms": 40000
+    },
+    {
+      "screenshot": "cancelled",
+      "whole": true
+    }
+  ]
+}
