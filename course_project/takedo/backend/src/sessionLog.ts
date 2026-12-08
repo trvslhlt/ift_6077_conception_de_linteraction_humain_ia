@@ -6,7 +6,7 @@ import {join} from "node:path"
 
 export type LogType = "session" | "project" | "chat" | "route" | "claim" | "request" | "status" | "change" | "model"
     | "card" | "view" | "mode" | "overview" | "by_hand" | "look" | "engine" | "unsaid"
-    | "agent_session" | "controls" | "control" | "board" | "take" | "activity" | "blend" | "blend_failed" | "triage" | "library" | "tweak_dial" | "heartbeat" | "strip" | "query" | "error" | "review_snapshot"
+    | "agent_session" | "controls" | "control" | "board" | "take" | "activity" | "blend" | "blend_failed" | "triage" | "library" | "tweak_dial" | "add_pad" | "heartbeat" | "strip" | "query" | "error" | "review_snapshot"
 
 // One descriptor held open, each line written at its own offset (2026-11-27: appending by reopening the file, through the
 // Docker bind mount, now and then wrote at a stale end of file and overwrote lines: a status lost mid-line, a scenario

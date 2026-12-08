@@ -451,6 +451,28 @@ const partNotes = (track: Track, snapshot: Snapshot): { hits: Hit[], beats: numb
     return {hits: region.notes.map(note => hitOf(note, bpb)).filter(([beat]) => beat < beats), beats}
 }
 
+// The song's harmony as it plays now, for a part written over it by code (a pad asked for, coordinator.ts addPad): a
+// playing part that stacks chords, else chords fitted to a playing single line in the song's key. Null when there's none.
+export const harmonyOf = (snapshot: Snapshot): { hits: Hit[], beats: number } | null => {
+    const bpb = snapshot.timeline.signature[0]
+    const playing = snapshot.tracks.filter(track => track.kind === "notes" && !track.mix.mute && track.mix.volume > -59.5
+        && roleOf(track) !== "drums" && track.device?.drums !== true)
+    for (const track of playing.filter(stacked)) {
+        const notes = partNotes(track, snapshot)
+        if (notes !== null) {return notes}
+    }
+    const key = analyse(snapshot).key
+    if (key === null) {return null}
+    for (const track of [...playing.filter(track => roleOf(track) === "lead"), ...playing.filter(track => roleOf(track) !== "lead" && roleOf(track) !== "bass")]) {
+        const notes = partNotes(track, snapshot)
+        const progression = notes === null ? null : harmonize(notes.hits, notes.beats, bpb, key)
+        if (progression === null) {continue}
+        const written = chordHits({progression, key: `${key.tonic} ${key.mode}`, voicing: "open", register: "mid", rhythm: "hold"}, bpb)
+        if (typeof written !== "string") {return written}
+    }
+    return null
+}
+
 // The level a sound ends at: the producer's own (a kept sound's tuning), else the template's.
 // A part's level in the style's mix: the template's when it gives one (2026-12-04: a kept sound's library level, its
 // audition level heard alone, -6 by default, had overridden the template for 57 parts, shoegaze's guitar wall at -6 for

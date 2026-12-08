@@ -1,0 +1,10 @@
+{"//": "A pad by code (2026-12-07, session 0fa3f6ef: after jazz, \"add pads\" was a model's piece, 59 s, on a copy of the song's Six Sines plugin pad, and couldn't be heard even at -4 dB). demo_bach to jazz, then \"add pads\", then \"add a breathy pad\". Judged by the time to the pad playing, its sound a soundfont pad, its level, and its notes.",
+ "project": "demo_bach.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "make it jazz"},
+  {"wait_ms": 30000},
+  {"text": "add pads"},
+  {"wait_ms": 15000},
+  {"text": "add a breathy pad"},
+  {"wait_ms": 15000}]}

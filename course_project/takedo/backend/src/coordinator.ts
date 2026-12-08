@@ -17,7 +17,7 @@ import {type Anchor, Board, type Direction, type Piece} from "./board.ts"
 import {Captain} from "./captain.ts"
 import {analyse, isBassLine, isDrums} from "./analysis.ts"
 import {type Knowledge, ownSound} from "./knowledge.ts"
-import {soundChoice} from "./soundFit.ts"
+import {newPartChoice, soundChoice} from "./soundFit.ts"
 import {Utility} from "./utility.ts"
 import {type Line, type Triage, triage, triageState} from "./triage.ts"
 import {Tweaks} from "./variants.ts"
@@ -28,7 +28,7 @@ import {SoundTab} from "./soundTab.ts"
 import {Styling} from "./styling.ts"
 import {Jobs} from "./jobs.ts"
 import {ControlDeck, Edge, Offered, Starter, trackOfControl} from "./controls.ts"
-import {type PartSpec, type Rule, type Template} from "./restyle.ts"
+import {harmonyOf, held, intoRange, type PartSpec, type Rule, type Template} from "./restyle.ts"
 
 // The backend half of the bus (TAKEDO_API.md, "Overview"), one per connected page: claims, plans, chat, routing.
 // Talks to the page's adapter for state (snapshot queries) and to apply plans.
@@ -1026,6 +1026,59 @@ export class Coordinator {
         if (offered.length === 0) {return "Not done: the mix engineer's card had no room."}
         this.say(agent, `A level dial for each part playing is in the Mix panel${offered.length > MaxGroup ? "s" : ""} on my card: ${offered.join(", ")}.`, direction.id)
         return `Done: level dials on the mix engineer's card for ${offered.join(", ")}; the mix engineer told the producer. Don't offer them again.`
+    }
+
+    // A pad asked for, written by code (2026-12-07, session 0fa3f6ef: "add pads" was a model's piece, 59 s, on a copy of
+    // the song's Six Sines plugin pad, and couldn't be heard even brought up to -4 dB): the song's harmony held, on the
+    // library's best pad for the style (the producer's kept first; like: words for its character, "breathy", "choir",
+    // matched against sound names and tags; not the style's pad layer: jazz's is its horn backgrounds), entering on the next bar
+    // and fading up over 2 bars; the other pads as a choice on the composer's card.
+    static readonly PadDb = -14
+    async addPad(direction: Direction, like: string): Promise<string> {
+        const knowledge = this.#knowledge
+        const snapshot = await this.snapshot("full")
+        if (snapshot === null || knowledge === null || knowledge.samples === null || knowledge.library === null) {return "Not done: no project or sound library; assign it."}
+        const harmony = harmonyOf(snapshot)
+        if (harmony === null) {return "Not done: no chords or melody playing to write a pad over; assign it."}
+        const style = this.#styling.lastStyle === "" ? null : this.#styling.lastStyle as Genre
+        const library = knowledge.library, samples = knowledge.samples
+        // Its character words, each with the words pads are named or tagged for it, matched against whole words of the
+        // sound's preset name and its tags in the library ("breathy": a choir's Aahs, not a Fretless Bass tagged warm).
+        const Like: Record<string, string[]> = {breathy: ["breathy", "breath", "air", "choir", "voice", "aahs", "oohs", "halo"], airy: ["air", "choir", "halo", "voice"],
+            choir: ["choir", "voice", "aahs", "oohs"], vocal: ["choir", "voice", "aahs", "oohs"], voice: ["choir", "voice", "aahs", "oohs"],
+            warm: ["warm"], dark: ["dark", "warm"], bright: ["bright", "shimmer", "crystal"], strings: ["strings", "string"], synth: ["synth", "poly"]}
+        const said = like.toLowerCase().split(/[^a-z]+/).filter(word => word.length > 2 && word !== "pad" && word !== "pads")
+        // And one named a pad (Warm Pad, Sweep Pad) before an organ or a string, the producer's words first.
+        const words = [...said.flatMap(word => Like[word] ?? [word]), "pad"]
+        // How well it fits them: a word the producer said counts twice, one it stands for once.
+        const named = (sound: { id: string, preset: string }): number => {
+            const own = [...sound.preset.toLowerCase().split(/[^a-z]+/), ...(library.entry(sound.id)?.tags ?? []).flatMap(tag => tag.toLowerCase().split(/[^a-z]+/))]
+            return words.filter(word => own.includes(word)).length + said.filter(word => own.includes(word)).length
+        }
+        // Not a sound that's a bass too, by its roles or its name (the Fretless and Double Bass are kept as pads; one read as a bass).
+        const ranked = samples.sounds.filter(sound => sound.source === "soundfont" && !(library.entry(sound.id)?.roles ?? []).includes("bass") && !/\bbass\b/i.test(sound.preset))
+            .map(sound => ({sound, rank: library.rank(sound, "pad", style)}))
+            .filter((entry): entry is { sound: typeof entry.sound, rank: number } => entry.rank !== null && entry.rank <= 3)
+            .sort((a, b) => named(b.sound) - named(a.sound) || a.rank - b.rank)
+        const sound = ranked[0]?.sound ?? null
+        this.#log.write("add_pad", {like, style, top: ranked.slice(0, 4).map(entry => ({id: entry.sound.id, rank: entry.rank, fit: named(entry.sound)}))})
+        if (sound === null) {return "Not done: no pad sound in the library; assign it."}
+        const base = "Pad", taken = snapshot.tracks.filter(track => track.name === base || track.name.startsWith(`${base} `)).length
+        const name = taken === 0 ? base : `${base} ${taken + 1}`
+        const bpb = snapshot.timeline.signature[0]
+        const hits = held(intoRange(harmony.hits, [55, 79]), harmony.beats).map(([beat, pitch, beats]): [number, number, number, number] => [beat, pitch, beats, 0.45])
+        const plan = knowledge.soundfont({sound: sound.id, name, start_db: -60, placed: true, notes: {notes: hits, loop_bars: Math.max(1, Math.ceil(harmony.beats / bpb))}}, snapshot)
+        if (typeof plan === "string") {return `Not done: ${plan}`}
+        const agent = memberActor("composer"), level = Coordinator.PadDb
+        const step = (plan: Plan, says: string, when: When) => performStep(this, agent, {plan, when, says, decided: {by: "code"}, activity: {direction: direction.id}}, `a pad: ${says}`)
+        const made = await step({op: "script", code: plan.code, description: plan.says}, plan.says, {at: "next", unit: "bar"})
+        if (notDone(made)) {return `Not done: ${made}`}
+        const track = (await this.snapshot())?.tracks.filter(candidate => candidate.name === name).at(-1)
+        if (track === undefined) {return "Not done: the pad's track didn't appear."}
+        void step({op: "ramp", ref: `${track.ref}.mix.volume`, to: level, beats: 2 * bpb}, `${name} fading in`, {at: "next", unit: "beat"})
+        const choice = newPartChoice(name, sound, library, `c:${track.ref}_sound`, style)
+        if (choice !== null) {this.offerControl(agent, {...choice, direction: direction.id})}
+        return `Done by code: ${name} on ${sound.preset}, the song's chords held, fading in to ${level} dB over 2 bars from the next bar${choice === null ? "" : `; the composer's card has its sound choice (${choice.options!.join(", ")})`}. Reply with that in one sentence; don't assign it.`
     }
 
     async newSound(direction: Direction, part: string): Promise<string> {
