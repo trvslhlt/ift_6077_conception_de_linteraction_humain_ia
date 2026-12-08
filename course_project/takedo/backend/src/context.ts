@@ -13,4 +13,4 @@ export type WorkerContext = EditContext & Pick<Coordinator, "card" | "board" | "
 // The Team Lead (captain.ts): a worker's, plus handing out pieces, the controls, takes, style templates and the chat.
 export type TeamLeadContext = WorkerContext & Pick<Coordinator, "say" | "event" | "landsWith" | "producerSaid" | "assign" | "cancel"
     | "controls" | "offerControl" | "removeControl" | "setTransition" | "ledger" | "takeLines" | "keepTake" | "recallTake"
-    | "restyle" | "newSound" | "learn" | "styleMix" | "soundsAgainst">
+    | "restyle" | "newSound" | "mixControls" | "learn" | "styleMix" | "soundsAgainst">

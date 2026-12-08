@@ -1000,6 +1000,34 @@ export class Coordinator {
     // the producer: way too slow for a 5 minute demo; session 5dc69962, the sound designer's piece took 14 s of model
     // turns, 29 s from the message to the kalimba): a choice of its sound on the sound designer's card (its own first,
     // then the library's best for its role), moved to the next one, switched at once as a pick is (#switchSound).
+    // The producer mixing by hand: a level dial for each playing part in the mix engineer's Mix panels, by code
+    // (2026-12-07, session 7497f5e1: "let me mix the active tracks", then "via controls"; the Team Lead only said go ahead
+    // and pointed at the lofi dial and the bass's EQ). The loudest parts first, MaxGroup a panel, two panels at most;
+    // each dial from far under its level to +6 dB, where it is now, as a hand's own edit.
+    async mixControls(direction: Direction): Promise<string> {
+        const snapshot = await this.snapshot()
+        if (snapshot === null) {return "Not done: no snapshot of the project."}
+        const agent = memberActor("mix_engineer")
+        const playing = snapshot.tracks.filter(track => track.kind === "notes" && !track.mix.mute && track.mix.volume > -59.5)
+            .sort((a, b) => b.mix.volume - a.mix.volume).slice(0, 2 * MaxGroup)
+        if (playing.length === 0) {return "Not done: no part is playing."}
+        this.controls().filter(control => control.owner === agent && control.group?.startsWith(Coordinator.MixPanel))
+            .forEach(control => this.removeControl(agent, control.ref))
+        const dB = (value: number) => `${value > 0 ? "+" : ""}${Math.round(value)} dB`
+        const offered: string[] = []
+        playing.forEach((track, index) => {
+            const at = track.mix.volume, span = {from: Math.max(-60, Math.min(-48, at - 12)), to: 6}
+            const group = index < MaxGroup ? Coordinator.MixPanel : `${Coordinator.MixPanel} 2`
+            const said = this.offerControl(agent, {ref: `c:mix_${track.ref}_volume`, kind: "direct", widget: "dial", group, direction: direction.id,
+                label: track.name.slice(0, 30), low: dB(span.from), high: dB(span.to), meaning: `The ${track.name}'s level, set by hand`,
+                value: (at - span.from) / (span.to - span.from), bind: [{ref: `${track.ref}.mix.volume`, ...span}]})
+            if (said.startsWith(Offered)) {offered.push(track.name)} else {this.#log.write("tweak_dial", {ref: `c:mix_${track.ref}_volume`, said})}
+        })
+        if (offered.length === 0) {return "Not done: the mix engineer's card had no room."}
+        this.say(agent, `A level dial for each part playing is in the Mix panel${offered.length > MaxGroup ? "s" : ""} on my card: ${offered.join(", ")}.`, direction.id)
+        return `Done: level dials on the mix engineer's card for ${offered.join(", ")}; the mix engineer told the producer. Don't offer them again.`
+    }
+
     async newSound(direction: Direction, part: string): Promise<string> {
         const snapshot = await this.snapshot("full")
         const track = snapshot?.tracks.find(candidate => candidate.ref === part) ?? snapshot?.tracks.find(candidate => candidate.name === part)

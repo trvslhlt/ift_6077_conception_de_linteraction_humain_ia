@@ -821,6 +821,8 @@ input.takedo-dial:active::-webkit-slider-thumb { cursor: grabbing; background: r
         const lead = agent === "agent:team_lead"
         const color = memberColor(agent)
         const ellipsis = {whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis"}
+        // Doing nothing, whether said as "" or "idle" (the Team Lead's).
+        if (card.doing.trim().toLowerCase() === "idle") {card = {...card, doing: ""}}
         const element: HTMLElement = (
             <div data-testid={`takedo-card-${id}`} data-agent={agent} data-actual={card.agent} data-idle={String(card.doing === "")}
                  style={{padding: "0.5em", border: "1px solid #444", borderLeft: `3px solid ${color}`, borderRadius: "6px",
@@ -832,11 +834,12 @@ input.takedo-dial:active::-webkit-slider-thumb { cursor: grabbing; background: r
                         borderRadius: "8px", background: color, color: "#101214", whiteSpace: "nowrap"}}/>
                     {card.doing === "" ? <span data-role="idle" style={{marginLeft: "auto", fontSize: "10px", opacity: "0.55"}}>idle</span> : null}
                 </div>
-                {/* Its area in a few words, one line: what comes before the colon (2026-12-07, the producer: one line each) */}
-                {area === undefined ? null : <div title={area} style={{fontSize: "11px", opacity: "0.6", ...ellipsis}}>{area.split(":")[0]}</div>}
-                {/* What it's doing, only while it's doing something: "idle" is in its corner (a line more for its controls) */}
-                <div data-testid="takedo-card-doing" title={card.doing || "idle"} style={{fontSize: "11px", marginTop: "0.3em",
-                    display: card.doing === "" ? "none" : "block", ...ellipsis}}>{card.doing || "idle"}</div>
+                {/* One line under its name, the same height busy or idle (2026-12-07, the producer's screenshots: a panel cut
+                    off while its member worked): its area in a few words (before the colon), or what it's doing in its place,
+                    the area then in the tooltip. */}
+                {area === undefined || card.doing !== "" ? null : <div title={area} style={{fontSize: "11px", opacity: "0.6", ...ellipsis}}>{area.split(":")[0]}</div>}
+                <div data-testid="takedo-card-doing" title={card.doing === "" ? "idle" : `${card.doing}${area === undefined ? "" : ` (${area})`}`}
+                     style={{fontSize: "11px", display: card.doing === "" ? "none" : "block", ...ellipsis}}>{card.doing || "idle"}</div>
                 {controlsBox(agent)}
             </div>
         )

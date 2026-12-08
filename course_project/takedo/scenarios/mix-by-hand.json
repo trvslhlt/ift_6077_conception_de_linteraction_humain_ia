@@ -1,0 +1,13 @@
+{"//": "The producer mixing by hand (2026-12-07, session 7497f5e1: \"let me mix the active tracks\", then \"via controls\"; the Team Lead only said go ahead). After lofi, a level dial for each playing part in the mix engineer's Mix panels, by code; one moved. Run at a laptop's window: each card's panel whole while its member works.",
+ "project": "demo_bach.odb", "mode": "perform", "viewport": [1440, 780], "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "make it a lofi beat"},
+  {"wait_ms": 8000},
+  {"screenshot": "working"},
+  {"wait_ms": 25000},
+  {"text": "let me mix the active tracks"},
+  {"wait_ms": 10000},
+  {"screenshot": "mix"},
+  {"control": "c:mix_t1_volume", "value": 0.3},
+  {"wait_ms": 5000}]}
