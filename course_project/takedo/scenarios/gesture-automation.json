@@ -1,0 +1,13 @@
+{"//": "The producer's hand as a demonstration, turned into automation (2026-12-08, session ca60f932: the master crunch ridden by hand, then 'add eratic, rhythmic crunch similar to mine'; a worker drew 16th-note jitter near 0.24, for bars already played by the time it was sent, refused, nothing heard). demo_bach, a Crusher on the master, its crunch dragged by hand, then the same words: automation like the gesture by code, landing from the next bar, within the gesture's range.",
+ "project": "demo_bach.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "add a bitcrusher"},
+  {"wait_ms": 8000},
+  {"drag": "c:master_fx2_crush", "param": "master.fx2.crush", "pixels": 40},
+  {"wait_ms": 2000},
+  {"text": "add eratic, rhythmic crunch similar to mine"},
+  {"wait_ms": 20000},
+  {"watch": "master.fx2.crush"}
+ ]
+}

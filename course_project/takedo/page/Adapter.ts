@@ -1406,7 +1406,8 @@ export class Adapter implements Terminable {
         if (!Number.isInteger(plan.from) || !Number.isInteger(plan.to) || plan.from < 1 || plan.to <= plan.from) {
             return invalid(`bars ${plan.from} to ${plan.to}: from is a bar from 1, to a later one (not included)`)
         }
-        const start = (plan.from - 1) * bar, span = (plan.to - plan.from) * bar
+        const span = (plan.to - plan.from) * bar
+        let start = (plan.from - 1) * bar
         if (!Array.isArray(plan.points) || plan.points.length === 0 || plan.points.length > MaxPoints) {
             return invalid(`${plan.points?.length ?? 0} points: 1 to ${MaxPoints}`)
         }
@@ -1432,14 +1433,16 @@ export class Adapter implements Terminable {
         // Perform with the loop off: the bars played, the one playing included, are the producer's take.
         const {engine, editing} = this.#project
         const next = (Math.floor(engine.position.getValue() / bar) + 1) * bar
-        if (this.#onTimeline() && start < next) {
-            return this.#status(request, {state: "failed", reason: "not_allowed", detail: `the loop is off and bars before ` +
-                `${this.#pos(next)} are already played or playing (the producer's take): start the span at bar ${next / bar + 1} or later`})
-        }
+        // A span that has gone by while it was planned starts at the next bar instead, its shape whole (2026-12-08, session
+        // ca60f932: the producer's crunch, demonstrated, came back as bars 24 to 27 when the playhead was at 29, refused,
+        // and nothing was heard). The bars played stay as they were.
+        const moved = this.#onTimeline() && start < next
+        if (moved) {start = next}
+        const bars = moved ? `bars ${start / bar + 1}–${(start + span) / bar} (moved on from ${plan.from}–${plan.to - 1}, played by then)` : `bars ${plan.from}–${plan.to - 1}`
         const before = numeric(this.valueAt(parameter, start))
         if (points[0].at > 0) {points.unshift({at: 0, value: before, glide: false})}
         const unit = (value: number): number => numeric(parameter.valueMapping.x((switched ? value !== 0 : value) as never))
-        const label = `${AutomationLabel}, bars ${plan.from}–${plan.to - 1}, ${plan.points.length} points`
+        const label = `${AutomationLabel}, ${bars}, ${plan.points.length} points`
         const written = this.#tagged(request, () => editing.modify(() => {
             const write = this.#laneRegion(parameter, start, span, span, label)
             // Two points at one position (a step) take indexes 0 and 1; openDAW keeps at most two there.

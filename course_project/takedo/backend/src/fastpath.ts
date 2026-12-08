@@ -166,7 +166,7 @@ const Motion = /\b(modulat\w*|sweep\w*|lfo|wobbl\w*|movement|moving|automat\w*|r
 const EffectWords: Array<[string, RegExp]> = [["crusher", /crush|\bbit\b|bitcrush/i], ["delay", /delay|echo/i], ["reverb", /reverb|\bverb\b/i],
     ["distortion", /distort|overdrive|\bdrive\b|saturat/i], ["compressor", /compress/i], ["tremolo", /tremolo/i]]
 // Words that put an effect somewhere: a part, a role, or a pointer back to one ("on it", "for the drums", "that").
-const Placed = /\b(on|to|for|in|onto|into|it|them|this|that|those|these|its|their|drums?|kick|snare|hats?|hihats?|bass|keys|piano|chords?|pads?|lead|melody|vocals?|voices?|guitar|strings|synth|horns?|beat)\b/i
+const Placed = /\b(on|to|for|in|onto|into|like|similar|mine|it|them|this|that|those|these|its|their|drums?|kick|snare|hats?|hihats?|bass|keys|piano|chords?|pads?|lead|melody|vocals?|voices?|guitar|strings|synth|horns?|beat)\b/i
 
 // An effect asked for with nothing named to put it on ("add a delay", "add bit crusher and delay") goes on the master,
 // each one the message names, mild, its panel after by code (the producer, 2026-12-08). Null when the message places it.

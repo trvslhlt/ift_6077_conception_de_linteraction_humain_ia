@@ -28,6 +28,7 @@ import {SoundTab} from "./soundTab.ts"
 import {Styling} from "./styling.ts"
 import {Jobs} from "./jobs.ts"
 import {genresIn} from "./soundStyles.ts"
+import {gestureOf, likeGesture} from "./gesture.ts"
 import {ControlDeck, Edge, Offered, Starter, trackOfControl} from "./controls.ts"
 import {harmonyOf, held, intoRange, type PartSpec, type Rule, type Template} from "./restyle.ts"
 
@@ -1281,6 +1282,29 @@ export class Coordinator {
         return {...control, low: span.low, high: span.high, value, bind: [{ref: bind[0].ref, from: span.from, to: span.to}]}
     }
 
+    // Automation like the producer's latest gesture on a parameter, by code (gesture.ts; 2026-12-08, session ca60f932:
+    // "erratic, rhythmic crunch similar to mine" went to a worker, 17 s, and came back unlike it and too late to play).
+    // Loop on: over the loop's bars, every pass. Loop off: from the next bar for `bars` bars.
+    async automateLike(direction: Direction, ref: string, bars: number, rhythmic: boolean): Promise<string> {
+        const snapshot = await this.snapshot("playback")
+        if (snapshot === null) {return "Not done: no project open."}
+        const bpb = snapshot.timeline.signature[0]
+        const gesture = gestureOf(this.#handChanges, ref, bpb)
+        if (gesture === null) {return `Not done: no gesture of the producer's on ${ref} to go by; assign it.`}
+        const loop = snapshot.playback.loop
+        const [from, to] = loop.on ? [Number(loop.from.split(".")[0]), Number(loop.to.split(".")[0])]
+            : [snapshot.playback.bar + 1, snapshot.playback.bar + 1 + Math.max(1, Math.min(32, Math.round(bars)))]
+        if (to <= from) {return "Not done: no bars to write it over; assign it."}
+        const points = likeGesture(gesture, (to - from) * bpb, rhythmic, direction.id)
+        const agent: Actor = /\.fx\d+\./.test(ref) ? "agent:sound_designer" : "agent:mix_engineer"
+        const value = (number: number) => String(Math.round(number * 100) / 100)
+        const says = `${ref} like the producer's gesture, bars ${from}–${to - 1}`
+        const done = await performStep(this, agent, {plan: {op: "automate", ref, from, to, points}, when: {at: "asap"}, says,
+            decided: {by: "code"}, activity: {direction: direction.id}}, `the producer's gesture on ${ref}, as automation`)
+        this.#log.write("board", {event: "automate_like", ref, from, to, points: points.length, low: gesture.low, high: gesture.high, interval: gesture.interval, rhythmic})
+        return `${done} (${points.length} moves between ${value(gesture.low)} and ${value(gesture.high)}, about every ${value(gesture.interval)} beats as the producer's were${rhythmic ? ", stepped on the sixteenths" : ", gliding"}${loop.on ? ", every pass of the loop" : ""}). Reply in one sentence.`
+    }
+
     // A device's panel on a member's card, and they say so (or, already there, the card has it).
     async #offerPanel(knobOwner: Actor, ref: string, direction?: string): Promise<void> {
         const snapshot = await this.snapshot()
@@ -1342,15 +1366,19 @@ export class Coordinator {
     // The producer's changes from index on, folded per parameter (first from, last to), in words; and the index to
     // ask from next time. A parameter moved and put back is left out.
     handChanges(from: number): { lines: string[], next: number } {
-        const folded = new Map<string, { label: string, from: number, to: number, pos: string, t: number }>()
+        const folded = new Map<string, { label: string, from: number, to: number, pos: string, t: number, low: number, high: number, moves: number, first: number }>()
         // Asked from past the end: the list was cleared (another project), so from its start.
         this.#handChanges.slice(from > this.#handChanges.length ? 0 : from).forEach(change => {
             const was = folded.get(change.ref)
-            folded.set(change.ref, {label: change.label, from: was?.from ?? change.from, to: change.to, pos: change.pos, t: change.t})
+            folded.set(change.ref, {label: change.label, from: was?.from ?? change.from, to: change.to, pos: change.pos, t: change.t,
+                low: Math.min(was?.low ?? change.from, change.from, change.to), high: Math.max(was?.high ?? change.from, change.from, change.to),
+                moves: (was?.moves ?? 0) + 1, first: was?.first ?? change.t})
         })
         const value = (number: number): string => String(Math.round(number * 100) / 100)
-        const lines = [...folded].filter(([, change]) => Math.abs(change.to - change.from) > 1e-6).map(([ref, change]) =>
-            `${change.label} (${ref}): ${value(change.from)} → ${value(change.to)}, at ${change.pos}, ${Math.round((Date.now() - change.t) / 1000)} s ago`)
+        // A gesture's shape too, not only where it ended (2026-12-08, session ca60f932: the crunch ridden 0.20 up to
+        // 0.40 and back read "0.20 → 0.24", and its imitation stayed near 0.24).
+        const lines = [...folded].filter(([, change]) => change.high - change.low > 1e-6).map(([ref, change]) =>
+            `${change.label} (${ref}): ${value(change.from)} → ${value(change.to)}${change.moves > 2 ? ` (a gesture: ${change.moves} moves over ${Math.max(1, Math.round((change.t - change.first) / 1000))} s, between ${value(change.low)} and ${value(change.high)}; automate_like writes one like it)` : ""}, at ${change.pos}, ${Math.round((Date.now() - change.t) / 1000)} s ago`)
         return {lines, next: this.#handChanges.length}
     }
 }
