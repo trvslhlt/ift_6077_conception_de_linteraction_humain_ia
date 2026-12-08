@@ -22,7 +22,7 @@ import {Utility} from "./utility.ts"
 import {type Line, type Triage, triage, triageState} from "./triage.ts"
 import {Tweaks} from "./variants.ts"
 import {answersQuestion, fastEffect, fastMix, fastTone, SurePath, fastTweak} from "./fastpath.ts"
-import {effectPanel, MaxGroup, plainName} from "./panels.ts"
+import {effectPanel, MaxGroup, naturalSpan, plainName} from "./panels.ts"
 import {memberActor, type MemberName, MemberNames, Members, memberOf, TeamList} from "./team.ts"
 import {SoundTab} from "./soundTab.ts"
 import {Styling} from "./styling.ts"
@@ -1217,6 +1217,22 @@ export class Coordinator {
         // On the card of the member the request landed with (a reverb the mix engineer's, a crusher the sound designer's):
         // a panel of the settings it's ridden by and a bypass switch (panels.ts), one slot on the card.
         await this.#offerPanel(memberActor(this.#effectMember(asked ?? "", this.#landsWith?.judged.effect ?? "other")), added.ref, activity?.direction)
+    }
+
+    // A direct dial a model offers on one effect parameter, over that parameter's natural range (panels.ts naturalSpan),
+    // not the span it guessed (2026-12-08, session 16c7d3bc: the Team Lead's delay dials), its value where the parameter
+    // is now. Anything else as given.
+    async naturalDial<C extends Omit<Control, "owner">>(control: C): Promise<C> {
+        const bind = control.bind ?? []
+        const found = bind.length === 1 && control.kind === "direct" && control.widget === "dial" ? /^((?:t\d+|master)\.fx\d+)\.(.+)$/.exec(bind[0].ref) : null
+        if (found === null) {return control}
+        const snapshot = await this.snapshot()
+        const device = [...snapshot?.tracks.flatMap(track => track.effects) ?? [], ...snapshot?.master.effects ?? []].find(effect => effect.ref === found[1])
+        const span = device === undefined ? null : naturalSpan(device.key, found[2], this.#catalog)
+        if (span === null) {return control}
+        const now = device!.params?.find(param => param.ref === bind[0].ref)?.value
+        const value = now === undefined ? control.value : Math.max(0, Math.min(1, (now - span.from) / (span.to - span.from)))
+        return {...control, low: span.low, high: span.high, value, bind: [{ref: bind[0].ref, from: span.from, to: span.to}]}
     }
 
     // A device's panel on a member's card, and they say so (or, already there, the card has it).

@@ -210,6 +210,10 @@ export const recallOf = (take: Snapshot, now: Snapshot, scope: Scope = everythin
     const instrument = (track: Track, on: boolean) => `ref(${JSON.stringify(track.ref)}).inputAdapter.ifSome(input => input.box.enabled.setValue(${on}))`
     // Returns whether the part leaves (parked at the span's end).
     const mix = (track: Track, kept: Track | undefined): boolean => {
+        // A return (the shared Reverb, Delay) made since stays: parked, it silenced every later send into it (2026-12-08,
+        // session 16c7d3bc: "return slowly to the original" muted the Delay return and switched its delay off, and "add a
+        // delay" then sent the melody into it, unheard through three requests). The parts that sent into it leave anyway.
+        if (kept === undefined && track.kind === "bus") {return false}
         const free = (control: string) => !laned(track.lanes, `${track.ref}.mix.${control}`)
         const muted = kept === undefined ? true : kept.mix.mute
         const leaves = kept === undefined ? scope.owns(`track ${track.ref}`) : mutes(track.ref)

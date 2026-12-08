@@ -163,6 +163,13 @@ const EffectPlans: Record<string, EffectPlan> = {
 const Motion = /\b(modulat\w*|sweep\w*|lfo|wobbl\w*|movement|moving|automat\w*|ride|riding|pulsing|pulse)\b/i
 
 export const fastEffect = (judged: Triage, message: string, snapshot: Snapshot): FastMix | null => {
+    // A delay or reverb added with no part named ("add a delay") goes on the one part playing the lead (2026-12-08, session
+    // 16c7d3bc: Jev's guess was the Delay return itself, at 0.61, so the Team Lead took it, 18 s, with a send and no panel).
+    const leads = snapshot.tracks.filter(track => track.kind === "notes" && !track.mix.mute && track.mix.volume > -59.5 && roleOf(track) === "lead")
+    const guessed = snapshot.tracks.find(track => track.ref === judged.part)
+    const unnamed = (judged.effect === "delay" || judged.effect === "reverb") && judged.action === "add" && !/\b(on|to|for)\b/i.test(message)
+        && (judged.partP < SurePart || guessed?.kind === "bus") && leads.length === 1
+    if (unnamed) {judged = {...judged, part: leads[0].ref, partP: 1}}
     if (judged.path !== "effect" || judged.pathP < SurePath || judged.partP < SurePart || Math.min(judged.effectP, judged.actionP) < Sure) {return null}
     if (/\d/.test(message) || judged.when === "later" || judged.effect === "other") {return null}
     // Movement asked of an effect is a modulation, the Team Lead's (2026-12-03: "add modulation to the crush on the

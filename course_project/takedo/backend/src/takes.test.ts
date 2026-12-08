@@ -38,6 +38,15 @@ describe("recalling a take", () => {
         assert.deepEqual(recall.values.map(({ref, to, beats, bar}) => [ref, to, beats, bar]),
             [["t1.mix.volume", -6, 16, 1], ["t2.mix.volume", -60, 8, 3], ["t2.mix.mute", 1, 0, 6]])   // a part leaving held 2 bars, faded over the last 2
     })
+    it("leaves a return made since alone: the parts leave, the shared Delay stays on for later sends (2026-12-08, session 16c7d3bc)", () => {
+        const take = snapshot([track("t1", "Bass")])
+        const delay = track("t3", "Delay", {kind: "bus", instrument: "AudioBus", device: {key: "AudioBus", name: "Delay", enabled: true}, regions: [],
+            mix: {volume: 0, pan: 0, mute: false, solo: false}, effects: [{key: "Delay", name: "Delay", enabled: true, ref: "t3.fx1"}]})
+        const recall = recallOf(take, snapshot([track("t1", "Bass"), track("t2", "Keys"), delay]))
+        assert.ok(recall.values.some(value => value.ref === "t2.mix.mute"), "the part made since leaves")
+        assert.equal(recall.values.some(value => value.ref.startsWith("t3.")), false, "the return isn't faded or muted")
+        assert.equal(recall.scripts.some(script => script.code.includes("t3")), false, "nor its delay switched off")
+    })
     it("writes back a region a rewrite deleted, over its bars, and doesn't mute the one that replaced it (cleared by that)", () => {
         const take = snapshot([track("t1", "Bass")])
         const now = snapshot([track("t1", "Bass", {regions: [{ref: "rnew", name: "Bass", from: "1.1.1", to: "5.1.1", muted: false, loop: 2,

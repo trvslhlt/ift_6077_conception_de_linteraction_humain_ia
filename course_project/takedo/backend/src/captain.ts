@@ -503,12 +503,13 @@ export class Captain {
                             input.bind = [...binds, ...own.map(param => ({ref: param.ref, from: -60, to: param.value}))].slice(0, 16)
                         }
                     }
-                    let said = current.context.offerControl(owner, {ref, kind, widget, label: String(input.label), low: String(input.low ?? ""), direction: current.direction.id,
+                    // A direct dial on one effect parameter: over the parameter's natural range (Coordinator.naturalDial).
+                    let said = current.context.offerControl(owner, await current.context.naturalDial({ref, kind, widget, label: String(input.label), low: String(input.low ?? ""), direction: current.direction.id,
                         ...(typeof input.group === "string" && input.group.trim() !== "" ? {group: input.group} : {}),
                         high: String(input.high ?? ""), meaning: String(input.meaning), value: Number(input.value),
                         ...(input.options !== undefined ? {options: (input.options as string[]).map(String)} : {}),
                         ...(input.bind !== undefined ? {bind: (input.bind as Array<{ ref: string, from: number, to: number }>)
-                            .map(({ref, from, to}) => ({ref: String(ref), from: Number(from), to: Number(to)}))} : {})})
+                            .map(({ref, from, to}) => ({ref: String(ref), from: Number(from), to: Number(to)}))} : {})}))
                     const placed = current.context.controls().find(control => control.ref === ref)
                     if (owner !== this.agent) {said = said.replace(/^On your card/, `On the ${Members[card as MemberName].name.toLowerCase()}'s card (not yours: say so)`)}
                     if (!fresh || placed === undefined) {return said}

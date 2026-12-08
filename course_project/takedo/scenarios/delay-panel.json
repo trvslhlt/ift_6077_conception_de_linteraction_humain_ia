@@ -1,0 +1,11 @@
+{"//": "A delay asked for, with its panel (2026-12-08, session 16c7d3bc: \"add a delay\" went to the Team Lead, a send into a Delay return a recall had parked, unheard, and no panel; the producer: an effect's three most important settings as controls, a delay's dry/wet, feedback and time, each over its natural range). After jazz and a return to the original (which made, then would have parked, the Delay return), \"add a delay\". Judged by the delay on the melody by code, its panel (Wet, Feedback 0-100 %, Time 1/128-1/1, On), and the Delay return still on.",
+ "project": "demo_bach.odb", "mode": "perform", "viewport": [1440, 780], "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "make it jazz"},
+  {"wait_ms": 30000},
+  {"text": "return to the original"},
+  {"wait_ms": 20000},
+  {"text": "add a delay"},
+  {"wait_ms": 10000},
+  {"screenshot": "delay"}]}
