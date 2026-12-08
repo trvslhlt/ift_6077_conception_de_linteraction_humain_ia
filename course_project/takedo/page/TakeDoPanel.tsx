@@ -710,6 +710,19 @@ input.takedo-dial:active::-webkit-slider-thumb { cursor: grabbing; background: r
         button.style.minWidth = "4.5em"
         button.style.padding = "0.3em 0.7em"
         lit(button)
+        // In a panel, its name and its toggle on one line (2026-12-07, the producer: the arranger's parts to bring in
+        // took two lines each, the name over the button).
+        if (control.group !== undefined) {
+            button.style.minWidth = "3.5em"
+            button.style.padding = "0.15em 0.5em"
+            return <div data-testid="takedo-control" data-ref={control.ref} data-widget={control.widget} data-kind={control.kind}
+                        data-idle={control.idle ?? ""} title={control.idle !== undefined ? `${control.idle}: not heard now. ${control.meaning}` : control.meaning}
+                        style={{opacity: control.idle !== undefined ? "0.45" : "1", display: "flex", alignItems: "center", columnGap: "0.35em",
+                            minWidth: "0", maxWidth: "100%", fontSize: "11px"}}>
+                <span data-role="head" style={{minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap"}}>
+                    <span data-role="label">{control.label}</span>{movesIcon(control)}</span>{button}
+            </div> as HTMLElement
+        }
         const body: HTMLElement = <div style={{display: "flex", alignItems: "center", columnGap: "0.5em", margin: "0.2em 0"}}>{button}</div>
         return shell(control, body, false)
     }
@@ -805,7 +818,8 @@ input.takedo-dial:active::-webkit-slider-thumb { cursor: grabbing; background: r
                         borderRadius: "8px", background: color, color: "#101214", whiteSpace: "nowrap"}}/>
                     {card.doing === "" ? <span data-role="idle" style={{marginLeft: "auto", fontSize: "10px", opacity: "0.55"}}>idle</span> : null}
                 </div>
-                {area === undefined ? null : <div style={{fontSize: "11px", opacity: "0.6", ...ellipsis}}>{area}</div>}
+                {/* Its area in a few words, one line: what comes before the colon (2026-12-07, the producer: one line each) */}
+                {area === undefined ? null : <div title={area} style={{fontSize: "11px", opacity: "0.6", ...ellipsis}}>{area.split(":")[0]}</div>}
                 <div data-testid="takedo-card-doing" title={card.doing || "idle"} style={{fontSize: "11px", marginTop: "0.3em",
                     opacity: card.doing === "" ? "0.55" : "1", ...ellipsis}}>{card.doing || "idle"}</div>
                 {controlsBox(agent)}
