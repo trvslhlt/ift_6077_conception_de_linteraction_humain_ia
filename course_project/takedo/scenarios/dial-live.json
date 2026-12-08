@@ -1,0 +1,29 @@
+{
+ "//": "A direct dial is heard while it's dragged, not only once let go (2026-12-08, the producer: 'why do the quick controls (e.g. delay feedback) only take effect once letting go of the control?'). demo_bach, a Delay on the master by code, then its Wet (a lane, from its fade-in) and Feedback (none) each dragged up and held: what plays from the playhead on, held and let go. The loop-on variant (dial-live-loop) takes the other path: the setting itself, no lane.",
+ "project": "demo_bach.odb",
+ "mode": "perform",
+ "messages": [
+  {
+   "loop": false
+  },
+  {
+   "wait_ms": 3000
+  },
+  {
+   "text": "add a delay"
+  },
+  {
+   "wait_ms": 8000
+  },
+  {
+   "drag": "c:master_fx2_wet",
+   "param": "master.fx2.wet",
+   "pixels": 60
+  },
+  {
+   "drag": "c:master_fx2_feedback",
+   "param": "master.fx2.feedback",
+   "pixels": 60
+  }
+ ]
+}

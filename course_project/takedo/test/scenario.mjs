@@ -286,6 +286,33 @@ try {
             run.messages.push({text, control: true, replyMs: 0, settledMs: 8000, settled: true, replies: []})
             continue
         }
+        if (step.drag !== undefined) {
+            // A dial dragged and held, then let go: {"drag": "<control ref>", "param": "<its parameter ref>", "pixels": 60}.
+            // What plays is read from the playhead on (Adapter.sweep) while it's still held, and after it's let go.
+            const selector = `[data-testid=takedo-control][data-ref="${step.drag}"] [data-testid=takedo-control-knob]`
+            await page.evaluate(selector => document.querySelector(selector)?.closest("[data-testid=takedo-control]")
+                ?.dispatchEvent(new CustomEvent("takedo-roll-to", {bubbles: true})), selector)
+            const box = await page.locator(selector).first().boundingBox({timeout: 5000}).catch(() => null)
+            const read = () => page.evaluate(ref => window.takedo.adapter.sweep(ref, 8), step.param)
+            let held = null, before = null, after = null
+            if (box !== null) {
+                const x = box.x + box.width / 2, y = box.y + box.height / 2
+                before = await read()
+                await page.mouse.move(x, y)
+                await page.mouse.down()
+                for (let k = 1; k <= 10; k++) {await page.mouse.move(x, y - k * (step.pixels ?? 60) / 10); await page.waitForTimeout(80)}
+                await page.waitForTimeout(1200)
+                held = await read()
+                await page.mouse.up()
+                await page.waitForTimeout(1200)
+                after = await read()
+            }
+            const show = values => values === null ? "none" : values.map(value => Math.round(value * 1000) / 1000).join(" ")
+            text = box === null ? `(no dial ${step.drag} to drag)` : `(dragged ${step.drag}: ${step.param} before ${show(before)}; held ${show(held)}; let go ${show(after)})`
+            console.log(`> ${text}`)
+            run.messages.push({text, replyMs: 0, settledMs: 0, settled: true, replies: []})
+            continue
+        }
         if (step.hold !== undefined) {
             // The mouse pressed on a dial and never let go: {"hold": "<ref, or \"\" for the first dial>"}.
             await page.evaluate(selector => document.querySelector(selector)?.closest("[data-testid=takedo-control]")
