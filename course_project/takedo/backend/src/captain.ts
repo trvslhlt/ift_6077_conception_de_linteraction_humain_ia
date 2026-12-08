@@ -9,7 +9,7 @@ import {performStep, projectFor} from "./members.ts"
 import {type AgentState, Kinds, type Kind} from "./notebook.ts"
 import {asChatLine, isSilent, replyProblem} from "./utility.ts"
 import {modeBrief} from "./knowledge.ts"
-import {genresIn} from "./soundStyles.ts"
+import {genresIn, plainStyle} from "./soundStyles.ts"
 import {ruleLine} from "./restyle.ts"
 import {BeforeTake, DirectionTake} from "./takes.ts"
 import {Offered} from "./controls.ts"
@@ -257,6 +257,15 @@ export class Captain {
         // The project as the request found it: its card's ✗ brings that back.
         if (current.before !== undefined) {void context.keepTake(`${DirectionTake}${direction.id}`, 0, BeforeTake, current.before)}
         this.#current = current
+        // A plain style request by code, no turn of the model's (2026-12-08: "make it jazz" and "now dnb" waited 5 to 10 s
+        // on a model turn that only ever called restyle): the restyle, its dial and a reply now; the model hears of it next turn.
+        const plain = turn.kind === "producer_message" ? plainStyle(turn.text, context.templates()) : null
+        if (plain !== null && await this.#plainRestyle(current, plain, voice)) {
+            if (this.#sessionId !== null) {context.notebook?.setAgentState({session: this.#sessionId, pending: null})}
+            context.card({agent: this.agent, name: this.name, doing: "idle"})
+            this.#current = null
+            return
+        }
         const board = this.#boardNote()
         if (board !== "") {this.#unheard.push(board)}
         const {lines: hand, next} = context.handChanges(this.#handSeen)
@@ -348,6 +357,32 @@ export class Captain {
         }
     }
 
+
+    // "make it jazz" by code (#work): restyle over 4 bars, the style's dial, a reply in a sentence or two from the template.
+    // False when the restyle wasn't done: the model's turn then reads the message as before.
+    async #plainRestyle(current: Current, style: string, voice: Actor): Promise<boolean> {
+        const {context, direction} = current
+        const from = context.lastStyle
+        current.restyled = style
+        const done = await context.restyle(direction, current.anchor, style, 4, [])
+        if (done.startsWith("Not done")) {current.restyled = undefined; return false}
+        const dial = await this.#styleDial(current, style, from)
+        const template = context.templates().get(style)
+        const short = (sound: string | undefined) => sound?.split("/").pop()?.replace(/^(GeneralUser GS|HS \S+)\s*/, "")
+        const sounds = [...new Set([...Object.entries(template?.parts ?? {}).map(([role, part]) => part?.keep === true ? null
+            : short(part?.sound) ?? (part?.kit !== undefined ? `a ${role === "drums" ? "drum" : role} kit` : null)),
+            ...(template?.layers ?? []).map(layer => short(layer.sound) ?? null)].filter((sound): sound is string => sound !== null && sound !== undefined))]
+        const tempo = /tempo[^.;]*?(\d{2,3}) ?BPM/i.exec(done)?.[1]
+        const label = StyleLabels[style] ?? `${style.charAt(0).toUpperCase()}${style.slice(1)}`
+        const low = from !== "" && from !== style ? from : "the song before"
+        const reply = `Going ${label} over the next 4 bars${sounds.length > 0 ? `: ${sounds.slice(0, 6).join(", ")}` : ""}${tempo !== undefined ? `, the tempo to ${tempo}` : ""}.`
+            + `${dial.includes("is on your card") ? ` The ${label} dial on my card blends back toward ${low}.` : ""}`
+        context.board.title(direction.id, `${label} version`)
+        context.say(voice, reply, direction.id)
+        this.#unheard.push(`Done by code, no turn of yours: "${current.turn.text}" restyled to ${style} over 4 bars (${done.slice(0, 500)})${dial} Said: "${reply}"`)
+        context.event("plain_restyle", {style, direction: direction.id})
+        return true
+    }
 
     // A style's dial, by code, on the Team Lead's card once a restyle is under way (2026-12-08, session ceddee08: the
     // second "now dnb" came with no DnB dial, the model didn't offer one): 0 the song before this direction (its take),

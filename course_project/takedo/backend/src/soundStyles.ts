@@ -125,9 +125,23 @@ export const genresOf = (tags: string[]): Genre[] => [...new Set(tags.flatMap(ta
 }))]
 
 // The styles a piece of text names ("evolve this into a lofi girl beat", "boom-bap drums").
-export const genresIn = (text: string): Genre[] => {
+export const genresIn = (text: string): Genre[] => genresOf(styleWords(text))
+
+// A text's words, a style's several words made one ("drum and bass" dnb, "lo-fi" lofi), for genresIn and plainStyle.
+export const styleWords = (text: string): string[] => {
     const plain = text.toLowerCase().replace(/lo[- ]?fi/g, "lofi").replace(/boom[- ]?bap/g, "boombap").replace(/drum (and|&|n) bass|d&b/g, "dnb")
         .replace(/synth[- ]?wave|synth[- ]?pop/g, "synthwave").replace(/hip[- ]?hop/g, "hiphop")
         .replace(/\br ?(&|and|n|'n') ?b\b/g, "rnb").replace(/reggaet[oó]n/g, "reggaeton").replace(/dub[- ]?step/g, "dubstep")
-    return genresOf(plain.split(/[^a-z0-9&]+/))
+    return plain.split(/[^a-z0-9&]+/).filter(word => word !== "")
+}
+
+// The style a message asks for and nothing else ("make it jazz", "now dnb", "go to drum and bass"): a style with a
+// template, the rest only words of asking. Anything more ("jazz, but no horns") is the Team Lead's to read.
+const Asking = new Set(["make", "it", "this", "that", "now", "go", "going", "to", "switch", "turn", "into", "change", "a", "an",
+    "some", "version", "style", "song", "vibe", "feel", "please", "lets", "let", "let's", "s", "ok", "okay", "and", "try", "the", "like", "do"])
+export const plainStyle = (text: string, templates: ReadonlySet<string> | ReadonlyMap<string, unknown>): Genre | null => {
+    const words = styleWords(text)
+    const styles = genresOf(words)
+    if (styles.length !== 1 || !templates.has(styles[0])) {return null}
+    return words.every(word => Asking.has(word) || genresOf([word]).length > 0) ? styles[0] : null
 }
