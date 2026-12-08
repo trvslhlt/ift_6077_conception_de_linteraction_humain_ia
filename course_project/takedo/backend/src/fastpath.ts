@@ -157,14 +157,21 @@ const EffectPlans: Record<string, EffectPlan> = {
         main: {param: "crush", step: 0.2, min: 0, max: 0.9}},
     compressor: {device: "Compressor", at: level => [{param: "threshold", value: [-12, -18, -24, -30][level]}, {param: "ratio", value: [2, 3, 4, 8][level]}]},
     limiter: {device: "Maximizer", at: level => [{param: "threshold", value: [-2, -4, -6, -10][level]}]},
-    tremolo: {device: "Tidal", at: level => [{param: "depth", value: [0.3, 0.5, 0.75, 1][level]}]}
+    tremolo: {device: "Tidal", at: level => [{param: "depth", value: [0.3, 0.5, 0.75, 1][level]}]},
+    // A filter is an EQ with that one band (2026-12-08, session ef220558: "give me a low pass filter" went to the Team
+    // Lead, or to the lead's own EQ by the tone path, whose low cut then showed on the panel).
+    "low-pass": {device: "Revamp", at: level => [{param: "lowPass/enabled", value: 1}, {param: "lowPass/frequency", value: [6000, 3500, 2000, 1000][level]},
+        {param: "highPass/enabled", value: 0}]},
+    "high-pass": {device: "Revamp", at: level => [{param: "highPass/enabled", value: 1}, {param: "highPass/frequency", value: [120, 250, 500, 900][level]},
+        {param: "lowPass/enabled", value: 0}]}
 }
 
 const Motion = /\b(modulat\w*|sweep\w*|lfo|wobbl\w*|movement|moving|automat\w*|ride|riding|pulsing|pulse)\b/i
 
 // The effects a message names, by EffectPlans' kinds.
 const EffectWords: Array<[string, RegExp]> = [["crusher", /crush|\bbit\b|bitcrush/i], ["delay", /delay|echo/i], ["reverb", /reverb|\bverb\b/i],
-    ["distortion", /distort|overdrive|\bdrive\b|saturat/i], ["compressor", /compress/i], ["tremolo", /tremolo/i]]
+    ["distortion", /distort|overdrive|\bdrive\b|saturat/i], ["compressor", /compress/i], ["tremolo", /tremolo/i],
+    ["low-pass", /\blow[- ]?pass\b|\blpf\b|\bhigh[- ]?cut\b/i], ["high-pass", /\bhigh[- ]?pass\b|\bhpf\b|\blow[- ]?cut\b/i]]
 // Words that put an effect somewhere: a part, a role, or a pointer back to one ("on it", "for the drums", "that").
 const Placed = /\b(on|to|for|in|onto|into|like|similar|mine|it|them|this|that|those|these|its|their|drums?|kick|snare|hats?|hihats?|bass|keys|piano|chords?|pads?|lead|melody|vocals?|voices?|guitar|strings|synth|horns?|beat)\b/i
 

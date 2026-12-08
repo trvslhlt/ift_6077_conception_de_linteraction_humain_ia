@@ -57,6 +57,12 @@ describe("the effect fast path", () => {
         assert.equal(fastEffect(effect("whole_mix", "delay", "add"), "add a delay", snapshot)?.step.plan.op === "add_effect", true)
         assert.equal(fastEffect(effect("t1", "delay", "add", {partP: 0.5}), "add a delay on it", snapshot), null, "it: a part, the Team Lead's")
         assert.equal(fastEffect(effect("t1", "delay", "add", {partP: 0.5}), "add some delay to the keys", snapshot), null)
+        // A filter: an EQ with that one band (2026-12-08, session ef220558).
+        const filter = fastEffect(effect("t1", "other", "add", {path: "effect", effectP: 0.99}), "give me a low pass filter", snapshot)
+        assert.deepEqual(filter?.step.plan.op === "add_effect" ? [filter.step.plan.track, filter.step.plan.device, filter.step.plan.settings] : null,
+            ["master", "Revamp", [{param: "lowPass/enabled", value: 1}, {param: "lowPass/frequency", value: 6000}, {param: "highPass/enabled", value: 0}]])
+        assert.equal(filter?.says, "Adding a low-pass on the master.")
+        assert.equal(fastEffect(effect("t1", "other", "add"), "add a high pass filter", snapshot)?.says, "Adding a high-pass on the master.")
     })
 })
 

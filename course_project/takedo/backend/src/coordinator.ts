@@ -42,7 +42,7 @@ const HistoryLines = 12
 const ParkBeats = 8               // a part a model mutes in Perform fades out over two bars of 4/4, then parks
 // The effects a message names, by device (a key, or keys that are one effect, | between), for their panels (#effectKnob).
 const EffectNamed: Array<[string, RegExp]> = [["Crusher", /crush|\bbit/i], ["Delay", /delay|echo/i], ["Reverb|DattorroReverb", /reverb|\bverb\b|\broom\b|\bhall\b/i],
-    ["Waveshaper", /distort|overdrive|\bdrive\b|saturat|waveshap/i], ["Compressor", /compress/i], ["Tidal", /tremolo|tidal/i], ["Revamp", /\beq\b|equali[sz]/i]]
+    ["Waveshaper", /distort|overdrive|\bdrive\b|saturat|waveshap/i], ["Compressor", /compress/i], ["Tidal", /tremolo|tidal/i], ["Revamp", /\beq\b|equali[sz]|\b(low|high)[- ]?pass\b|\blpf\b|\bhpf\b/i]]
 const EffectKinds: Record<string, string> = {Crusher: "crusher", Waveshaper: "distortion", Tidal: "tremolo", Delay: "delay", Reverb: "reverb", DattorroReverb: "reverb"}
 const MaxEffectPanels = 3
 

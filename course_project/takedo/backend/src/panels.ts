@@ -26,7 +26,7 @@ const Knobs: Record<string, Knob[]> = {
     Tidal: [{param: "depth", label: "Depth", low: "steady", high: "pulsing", from: 0, to: 1}],
     Compressor: [{param: "threshold", label: "Squash", low: "light", high: "squashed", from: 0, to: -50},
         {param: "ratio", label: "Ratio", low: "gentle", high: "hard", from: 1, to: 20}],
-    Revamp: [{param: "lowPass/frequency", label: "Tone", low: "dark", high: "open", from: 500, to: 20000},
+    Revamp: [{param: "lowPass/frequency", label: "Low-pass", low: "dark", high: "open", from: 500, to: 20000},
         {param: "highPass/frequency", label: "Low cut", low: "full", high: "thin", from: 20, to: 1000},
         {param: "highShelf/gain", label: "Top", low: "dark", high: "bright", from: -24, to: 12},
         {param: "lowShelf/gain", label: "Body", low: "thin", high: "warm", from: -12, to: 12}]
@@ -60,7 +60,14 @@ export const effectPanel = (device: Device, where: string): Array<Omit<Control, 
     const params = device.params ?? []
     const value = (name: string): number | undefined => params.find(param => param.ref === `${ref}.${name}`)?.value
     const on = (name: string): boolean => !name.includes("/") || (value(`${name.split("/")[0]}/enabled`) ?? 0) >= 0.5
-    const known = (Knobs[device.key] ?? []).filter(knob => value(knob.param) !== undefined && on(knob.param))
+    // An EQ used as one filter shows that filter, not the other one idling at its edge: openDAW's EQ comes with its low cut
+    // on at 20 Hz (2026-12-08, session ef220558: "give me a low pass filter" got a Low cut dial beside it, turned up to
+    // 1 kHz, the opposite of what was asked).
+    const cutting = (band: string, edge: (hz: number) => boolean) => on(`${band}/frequency`) && !edge(value(`${band}/frequency`) ?? NaN)
+    const idle = (param: string): boolean => device.key === "Revamp" && (
+        (param === "highPass/frequency" && (value(param) ?? 0) <= 30 && cutting("lowPass", hz => hz >= 18000)) ||
+        (param === "lowPass/frequency" && (value(param) ?? 0) >= 18000 && cutting("highPass", hz => hz <= 30)))
+    const known = (Knobs[device.key] ?? []).filter(knob => value(knob.param) !== undefined && on(knob.param) && !idle(knob.param))
     // A device without a panel of its own: its wet or mix, if it has one.
     const amount = params.find(param => /\.(wet|mix)$/.test(param.ref))
     const knobs = known.length > 0 ? known : amount === undefined ? [] : [amount.ref.endsWith(".wet")

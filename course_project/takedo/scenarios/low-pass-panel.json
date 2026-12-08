@@ -1,0 +1,9 @@
+{"//": "Session ef220558 (2026-12-08): 'give me a low pass filter' put an EQ low-pass on the master, and its panel had a Low cut dial (openDAW's EQ comes with its low cut on at 20 Hz) that the producer turned up, the opposite of what they asked. The panel shows the low-pass and the bypass only.",
+ "project": "demo_bach.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "give me a low pass filter"},
+  {"wait_ms": 8000},
+  {"screenshot": "low-pass", "whole": true}
+ ]
+}

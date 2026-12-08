@@ -22,6 +22,14 @@ describe("effect panels", () => {
         const other: Device = {key: "Fold", name: "Fold", enabled: false, ref: "t2.fx1", params: [param("t2.fx1.wet", -20, -96, 0)]}
         assert.deepEqual(effectPanel(other, "Keys").map(control => [control.label, control.value]), [["Wet", 2 / 3], ["On", 0]])
     })
+    it("shows a low-pass EQ as its low-pass, not the low cut idling at 20 Hz beside it (2026-12-08, session ef220558)", () => {
+        const eq = (low: number, high: number): Device => ({key: "Revamp", name: "Revamp", enabled: true, ref: "master.fx3", params: [
+            param("master.fx3.lowPass/enabled", 1, 0, 1), param("master.fx3.lowPass/frequency", low, 20, 20000),
+            param("master.fx3.highPass/enabled", 1, 0, 1), param("master.fx3.highPass/frequency", high, 20, 20000)]})
+        assert.deepEqual(effectPanel(eq(6000, 20), "the master").map(control => control.label), ["Low-pass", "On"])
+        assert.deepEqual(effectPanel(eq(20000, 200), "the master").map(control => control.label), ["Low cut", "On"], "a low cut: its idle low-pass left out")
+        assert.deepEqual(effectPanel(eq(6000, 200), "the master").map(control => control.label), ["Low-pass", "Low cut", "On"], "both cutting: both")
+    })
     it("counts a group once", () => {
         const control = (ref: string, group?: string) => ({ref, group}) as Control
         assert.equal(slots([control("a", "P"), control("b", "P"), control("c")]), 2)
