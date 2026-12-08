@@ -1692,7 +1692,11 @@ export class Adapter implements Terminable {
             const clock = performance.now()
             if (held.heard === undefined || clock - held.heard >= 150) {
                 held.heard = clock
-                this.#writeLane(null, parameter, now, PPQN.SemiQuaver, numeric(written), numeric(written), false)
+                // Each step reaches past what the engine has already rendered: a sixteenth from the playhead was over before
+                // it got there, more so with the 150 ms output buffer (2026-12-08, session 47a792fe: a low-pass dial on a
+                // loop-off jam heard only once let go). At least a beat, or 0.6 s; the next move or the release writes over it.
+                const reach = Math.max(PPQN.Quarter, Math.ceil(PPQN.secondsToPulses(0.6, this.#project.engine.bpm.getValue()) / PPQN.SemiQuaver) * PPQN.SemiQuaver)
+                this.#writeLane(null, parameter, now, reach, numeric(written), numeric(written), false)
             }
             if (mark) {this.#handDone()}
             return true

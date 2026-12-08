@@ -1,0 +1,11 @@
+{"//": "Session 47a792fe (2026-12-08): with the loop off, the producer's first move on a low-pass dial became a lane; every move after was written into it a sixteenth at the playhead, already rendered, and heard only once let go. Dragged twice: the second, on the lane, plays its value while held. The runner reads the lane (Adapter.sweep), not what the engine renders: it shows the held value with the old sixteenth steps too, so it guards the lane, not the timing.",
+ "project": "demo_bach.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "add a low-pass filter"},
+  {"wait_ms": 6000},
+  {"drag": "c:master_fx2_lowpass_frequency", "param": "master.fx2.lowPass/frequency", "pixels": -60},
+  {"wait_ms": 2000},
+  {"drag": "c:master_fx2_lowpass_frequency", "param": "master.fx2.lowPass/frequency", "pixels": 60}
+ ]
+}
