@@ -1076,7 +1076,7 @@ export class Coordinator {
         if (snapshot === null || knowledge === null || knowledge.samples === null || knowledge.library === null) {return "Not done: no project or sound library; assign it."}
         const harmony = harmonyOf(snapshot)
         if (harmony === null) {return "Not done: no chords or melody playing to write a pad over; assign it."}
-        const style = this.#styling.lastStyle === "" ? null : this.#styling.lastStyle as Genre
+        const style = this.#styling.currentStyle === "" ? null : this.#styling.currentStyle as Genre
         const library = knowledge.library, samples = knowledge.samples
         // Its character words, each with the words pads are named or tagged for it, matched against whole words of the
         // sound's preset name and its tags in the library ("breathy": a choir's Aahs, not a Fretless Bass tagged warm).
@@ -1112,7 +1112,8 @@ export class Coordinator {
         const track = (await this.snapshot())?.tracks.filter(candidate => candidate.name === name).at(-1)
         if (track === undefined) {return "Not done: the pad's track didn't appear."}
         void step({op: "ramp", ref: `${track.ref}.mix.volume`, to: level, beats: 2 * bpb}, `${name} fading in`, {at: "next", unit: "beat"})
-        const choice = newPartChoice(name, sound, library, `c:${track.ref}_sound`, style)
+        // The other pads as ranked for it (session 4e29ebc1: the choice, ranked apart, offered a Fretless Bass as a pad).
+        const choice = newPartChoice(name, sound, library, `c:${track.ref}_sound`, style, ranked.slice(1, 4).map(entry => entry.sound))
         if (choice !== null) {this.offerControl(agent, {...choice, direction: direction.id})}
         return `Done by code: ${name} on ${sound.preset}, the song's chords held, fading in to ${level} dB over 2 bars from the next bar${choice === null ? "" : `; the composer's card has its sound choice (${choice.options!.join(", ")})`}. Reply with that in one sentence; don't assign it.`
     }

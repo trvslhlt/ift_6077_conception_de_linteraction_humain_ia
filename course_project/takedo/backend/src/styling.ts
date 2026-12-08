@@ -50,6 +50,12 @@ export class Styling {
     // timed for their bars, and gave the guitars their Delays, Waveshapers and sends a second time).
     readonly #landing = new Map<string, Promise<unknown>>()
     lastStyle = ""                               // the latest style whose space and effects landed (templateReview.ts)
+    #asked: { style: string, direction: string } | null = null   // the latest style asked for, landed or not
+    // The style the song is going to: the latest asked for, unless the producer took it back (✗), else the last landed
+    // (2026-12-08, session 4e29ebc1: "add pads" 18 s after "make it dnb" chose for no style, DnB's mix not in yet).
+    get currentStyle(): string {
+        return this.#asked !== null && !this.#c.board.rejected(this.#asked.direction) ? this.#asked.style : this.lastStyle
+    }
 
     constructor(coordinator: Coordinator, host: StylingHost) {
         this.#c = coordinator
@@ -386,6 +392,7 @@ export class Styling {
         if (template === undefined) {return `Not done: no style template for ${style}; there are ${[...templates.keys()].join(", ")}.`}
         const waiting = this.pendingMix.has(direction.id)
         this.pendingMix.set(direction.id, style)
+        this.#asked = {style, direction: direction.id}
         if (!waiting) {void this.#mixWhenLanded(direction)}
         return `The ${style} space (${template.space.summary}) and effects go on once this direction's parts have landed, each change gliding over 2 bars.`
     }

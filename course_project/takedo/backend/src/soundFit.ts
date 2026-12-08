@@ -73,9 +73,10 @@ export const soundChoice = (track: Track, samples: Samples | null, library: Libr
 
 // A choice of sounds for a part just made on a library sound (make_instrument; 2026-12-07, the producer: "add a jazz bass
 // line" should offer the bass's instrument choices): the sound it's on first, then others for its roles and the style.
-export const newPartChoice = (name: string, sound: Sound, library: Library, ref: string, style: Genre | null = null): Omit<Control, "owner"> | null => {
+export const newPartChoice = (name: string, sound: Sound, library: Library, ref: string, style: Genre | null = null,
+                              given?: ReadonlyArray<Sound>): Omit<Control, "owner"> | null => {
     const kept = library.entry(sound.id)?.roles ?? []
-    const others = library.alternatives(sound, kept.length > 0 ? kept : guessRoles(sound), 3, style, sound.source === "soundfont")
+    const others = given !== undefined && given.length > 0 ? [...given] : library.alternatives(sound, kept.length > 0 ? kept : guessRoles(sound), 3, style, sound.source === "soundfont")
     if (others.length === 0) {return null}
     const sounds = [sound, ...others]
     return {ref, kind: "intent", widget: "choice", label: `Sound: ${name}`.slice(0, 30), low: "", high: "", value: 0,

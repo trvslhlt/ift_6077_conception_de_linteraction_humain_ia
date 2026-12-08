@@ -1,0 +1,11 @@
+{"//": "Session 4e29ebc1 (2026-12-08): 'add pads' 22 s after 'make it dnb' chose its pad for no style (DnB's mix not in yet), and its sound choice, ranked apart, offered a Fretless Bass. The pad is chosen for DnB, the style asked for, and its choice offers the other pads as ranked.",
+ "project": "demo_bach.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "make it dnb", "no_settle": true},
+  {"wait_ms": 12000},
+  {"text": "add pads"},
+  {"wait_ms": 10000},
+  {"screenshot": "pads", "whole": true}
+ ]
+}
