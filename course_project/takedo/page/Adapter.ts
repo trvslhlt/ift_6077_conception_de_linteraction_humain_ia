@@ -1692,11 +1692,11 @@ export class Adapter implements Terminable {
         // crusher's mix set only the setting under its lane and was heard once let go; hold-crusher-mix-recording).
         const laned = lane.nonEmpty() && this.#onTimeline()
         if (laned) {
-            // Held over a lane, each move is written into it where agents write theirs, heard: from the first sixteenth
-            // LeadMs past the playhead (#nextWritable), at least a beat or 0.6 s long, at most every 100 ms; let go, the
-            // gesture goes in as one region (#handDone). A step from the playhead started behind the engine, which renders
-            // the 150 ms output buffer ahead, and a lane switched off still played in the engine (2026-12-08, sessions
-            // 47a792fe to 2ec0173e: a low-pass, the crusher's mix, a delay's wet, each a lane, heard only once let go).
+            // Held over a lane, each move is written into it from the playhead, at least a beat or 0.6 s long (past what the
+            // engine has rendered), at most every 100 ms; let go, the gesture goes in as one region (#handDone). What kept
+            // a lane's dial unheard until let go was recording (session 46766dae), and lanes made since the parameter's
+            // adapter going unfound (2c593cc); a head start of LeadMs was measured unneeded (hold-crusher-mix, recording or
+            // not, 2026-12-08), so the hand isn't 200 ms later than it has to be.
             const key = parameter.address.toString(), now = this.#project.engine.position.getValue()
             if (!this.#hand.has(key)) {
                 this.#hand.set(key, {parameter, at: now, from: numeric(this.valueAt(parameter, now)), to: numeric(written)})
@@ -1707,7 +1707,7 @@ export class Adapter implements Terminable {
             if (held.heard === undefined || clock - held.heard >= 100) {
                 held.heard = clock
                 const reach = Math.max(PPQN.Quarter, Math.ceil(PPQN.secondsToPulses(0.6, this.#project.engine.bpm.getValue()) / PPQN.SemiQuaver) * PPQN.SemiQuaver)
-                const at = this.#nextWritable(), wrote = this.#writeLane(null, parameter, at, reach, numeric(written), numeric(written), false)
+                const at = Math.round(now), wrote = this.#writeLane(null, parameter, at, reach, numeric(written), numeric(written), false)
                 this.#handNote({ref: param.ref, route: "lane", now: Math.round(now), at, wrote, to: numeric(written),
                     there: numeric(this.valueAt(parameter, at + PPQN.SemiQuaver)), playing: numeric(this.valueAt(parameter, this.#project.engine.position.getValue()))})
             }
