@@ -267,7 +267,10 @@ export type PageToBackend =
     | { type: "heartbeat", pos: string, playing: boolean, cpu: number, audio: string, underruns: number | null,
         underrunMs?: number | null, latencyMs?: number | null, blocks?: number, blocksOver?: number, blockMaxMs?: number, blockMeanMs?: number,
         updates?: number, boxes?: number, devicesOn?: number, dropouts?: Array<{ t: number, ms: number }>, snapshots?: Record<string, { n: number, ms: number }>, frames: number, longestFrameMs: number,
-        visible: boolean, peak: number, clipped: number, nan: number, heapMb: number | null, longTasks: number, longestTaskMs: number }
+        visible: boolean, peak: number, clipped: number, nan: number, heapMb: number | null, longTasks: number, longestTaskMs: number,
+        // The producer's dial moves since, each as the page carried it out (route, where, what the lane plays there, the
+        // output's level), and the audio context's latencies: what a dial heard only once let go did (2026-12-08).
+        hands?: Array<Record<string, unknown>>, baseLatencyMs?: number, outputLatencyMs?: number }
 
 export type BackendToPage =
     | { type: "welcome", session: string, protocol: number, startedAt: string }

@@ -133,6 +133,7 @@ export class Adapter implements Terminable {
     readonly #nextEffect = new Map<string, number>()           // track ref → its next effect number
     readonly #regionRefs = new Map<string, string>()           // region address → region ref, never reused
     readonly #held = new Set<string>()                          // parameter addresses the producer holds
+    #hands: Array<Record<string, unknown>> = []              // dial moves carried out, for the heartbeat (diagnosis)
     readonly #hand = new Map<string, { parameter: AutomatableParameterFieldAdapter, at: ppqn, from: number, to: number, heard?: number }>() // a gesture under way, written into its lane (recorded, or over a lane in a jam)
     readonly #lastTouched = new Map<string, number>()           // ref → seq of its last change by someone else
     readonly #pending = new Map<string, Pending>()              // ref → gesture being folded
@@ -286,7 +287,9 @@ export class Adapter implements Terminable {
                     blockMeanMs: blocks.count === 0 ? 0 : Number((blocks.sum / blocks.count).toFixed(3)),
                     updates: this.#revision - revisionAt, boxes: project.boxGraph.boxes().length, devicesOn: devicesOn(),
                     ...(dropouts.length > 0 ? {dropouts: dropouts.splice(0)} : {}),
-                    snapshots: Object.fromEntries(Object.entries(this.#built).map(([detail, {n, ms}]) => [detail, {n, ms: Math.round(ms)}])), ...beat()})
+                    snapshots: Object.fromEntries(Object.entries(this.#built).map(([detail, {n, ms}]) => [detail, {n, ms: Math.round(ms)}])), ...beat(),
+                    ...(this.#hands.length > 0 ? {hands: this.#hands.splice(0)} : {}),
+                    baseLatencyMs: Math.round((audio.baseLatency ?? 0) * 1000), outputLatencyMs: Math.round(((audio as AudioContext & { outputLatency?: number }).outputLatency ?? 0) * 1000)})
                 this.#built = {}
                 Object.assign(blocks, {count: 0, over: 0, max: 0, sum: 0})
                 revisionAt = this.#revision
@@ -1702,7 +1705,9 @@ export class Adapter implements Terminable {
             if (held.heard === undefined || clock - held.heard >= 100) {
                 held.heard = clock
                 const reach = Math.max(PPQN.Quarter, Math.ceil(PPQN.secondsToPulses(0.6, this.#project.engine.bpm.getValue()) / PPQN.SemiQuaver) * PPQN.SemiQuaver)
-                this.#writeLane(null, parameter, this.#nextWritable(), reach, numeric(written), numeric(written), false)
+                const at = this.#nextWritable(), wrote = this.#writeLane(null, parameter, at, reach, numeric(written), numeric(written), false)
+                this.#handNote({ref: param.ref, route: "lane", now: Math.round(now), at, wrote, to: numeric(written),
+                    there: numeric(this.valueAt(parameter, at + PPQN.SemiQuaver)), playing: numeric(this.valueAt(parameter, this.#project.engine.position.getValue()))})
             }
             if (mark) {this.#handDone()}
             return true
@@ -1719,7 +1724,15 @@ export class Adapter implements Terminable {
             return true
         }
         this.#project.editing.modify(() => parameter.setValue(written), mark)
+        this.#handNote({ref: param.ref, route: "set", to: numeric(written), lane: parameter.track.nonEmpty() || parameter.optTracks().flatMap(owner => owner.controls(parameter.field)).nonEmpty(),
+            onTimeline: this.#onTimeline(), playing: numeric(this.valueAt(parameter, this.#project.engine.position.getValue()))})
         return true
+    }
+
+    #handNote(note: Record<string, unknown>): void {
+        if (this.#hands.length >= 60) {return}
+        const level = (globalThis as { takedoLevel?: () => number | null }).takedoLevel?.() ?? null
+        this.#hands.push({t: Date.now(), pos: this.#pos(this.#project.engine.position.getValue()), ...note, level: level === null ? null : Number(level.toFixed(3))})
     }
 
     gestureMark(): void {
