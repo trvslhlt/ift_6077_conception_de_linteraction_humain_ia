@@ -711,17 +711,18 @@ input.takedo-dial:active::-webkit-slider-thumb { cursor: grabbing; background: r
         button.style.minWidth = "4.5em"
         button.style.padding = "0.3em 0.7em"
         lit(button)
-        // In a panel, its name and its toggle on one line (2026-12-07, the producer: the arranger's parts to bring in
-        // took two lines each, the name over the button).
+        // In a panel, its toggle then its name on one line, one switch to a line (2026-12-07, the producer: the arranger's
+        // parts to bring in took two lines each, the name over the button; 2026-12-09: "put the in/out buttons before the
+        // text", "one button text pair on each line"). A panel with dials sets them in a knob's place (showControls).
         if (control.group !== undefined) {
             button.style.minWidth = "3.5em"
             button.style.padding = "0.15em 0.5em"
             return <div data-testid="takedo-control" data-ref={control.ref} data-widget={control.widget} data-kind={control.kind}
                         data-idle={control.idle ?? ""} title={control.idle !== undefined ? `${control.idle}: not heard now. ${control.meaning}` : control.meaning}
                         style={{opacity: control.idle !== undefined ? "0.45" : "1", display: "flex", alignItems: "center", columnGap: "0.35em",
-                            minWidth: "0", maxWidth: "100%", fontSize: "11px"}}>
-                <span data-role="head" style={{minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap"}}>
-                    <span data-role="label">{control.label}</span>{movesIcon(control)}</span>{button}
+                            minWidth: "0", maxWidth: "100%", flexBasis: "100%", fontSize: "11px"}}>
+                {button}<span data-role="head" style={{minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap"}}>
+                    <span data-role="label">{control.label}</span>{movesIcon(control)}</span>
             </div> as HTMLElement
         }
         const body: HTMLElement = <div style={{display: "flex", alignItems: "center", columnGap: "0.5em", margin: "0.2em 0"}}>{button}</div>
@@ -786,7 +787,8 @@ input.takedo-dial:active::-webkit-slider-thumb { cursor: grabbing; background: r
         for (const panel of panels.values()) {
             if (panel.querySelector("[data-widget=dial]") === null) {continue}
             panel.querySelectorAll<HTMLElement>("[data-testid=takedo-control][data-widget=switch]").forEach(element => {
-                element.style.flexDirection = "column-reverse"
+                element.style.flexDirection = "column"
+                element.style.flexBasis = "auto"
                 element.style.width = "52px"
                 element.style.rowGap = "0.25em"
                 element.style.marginTop = "0.35em"

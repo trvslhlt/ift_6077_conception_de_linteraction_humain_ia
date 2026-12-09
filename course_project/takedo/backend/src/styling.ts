@@ -118,7 +118,7 @@ export class Styling {
         this.#landing.set(direction.id, moved.catch(() => undefined))
         void moved
             .then(results => this.#host.log.write("board", {event: "restyle", style, direction: direction.id, results}))
-            .then(() => this.#styleControls(direction, snapshot, made.moves))
+            .then(() => this.#styleControls(direction, snapshot, made.moves, style))
             .catch(error => this.#host.log.write("error", {where: "style_controls", error: String(error)}))
         if (made.moves.length === 0 && tempo === null) {
             return `Everything is the ${style} template already: ${made.left.join("; ")}. Nothing assigned.\nThe template:\n${templateText(template, rules)}`
@@ -276,7 +276,7 @@ export class Styling {
     // rides that side of it: the arranger a switch dropping the new drums out and back in, the mix engineer a panel for
     // the master's new effect, the sound designer one for a new part's character effect. Each as many as the card's
     // limits allow; the Team Lead's dial for the style stays its own.
-    async #styleControls(direction: Direction, before: Snapshot, moves: ReadonlyArray<Move>): Promise<void> {
+    async #styleControls(direction: Direction, before: Snapshot, moves: ReadonlyArray<Move>, style: string): Promise<void> {
         if (!(await this.#settled(direction.id, 0, 120_000))) {return}
         const after = await this.#c.snapshot("full")
         if (after === null) {return}
@@ -287,11 +287,20 @@ export class Styling {
             const results = controls.map(control => this.#c.offerControl(memberActor(member), {...control, direction: direction.id}))
             if (results[0]?.startsWith(Offered)) {said.push([member, line])} else {this.#host.log.write("tweak_dial", {member, said: results[0]})}
         }
+        // Up to three of its new parts, the drums first, then as the style brought them in (2026-12-09, the producer: "for
+        // each style change, try to show up to 3 instruments - it will make it easier for me to refer to them and play while
+        // the agents are working"), one panel, its switches one to a line.
         const drums = fresh.find(track => moves.some(move => move.role === "drums" && move.name === track.name)) ?? fresh.find(isDrums)
-        if (drums !== undefined) {
-            offer("arranger", [{ref: `c:${drums.ref}_in`, kind: "direct", widget: "switch", label: drums.name.slice(0, 30), low: "out", high: "in",
-                meaning: `The ${drums.name} dropped out or back in`, value: 1, bind: [{ref: `${drums.ref}.mix.mute`, from: 1, to: 0}]}],
-                `A switch on my card drops the ${drums.name} out and brings it back.`)
+        const byMove = moves.map(move => fresh.find(track => track.name === move.name)).filter((track): track is Track => track !== undefined)
+        const parts = [...new Set([...(drums === undefined ? [] : [drums]), ...byMove, ...fresh])].slice(0, 3)
+        if (parts.length > 0) {
+            const label = ({dnb: "DnB", lofi: "Lofi", boombap: "Boom bap", edm: "EDM", rnb: "R&B"} as Record<string, string>)[style]
+                ?? `${style.charAt(0).toUpperCase()}${style.slice(1)}`
+            const names = parts.map(track => track.name)
+            offer("arranger", parts.map(track => ({ref: `c:${track.ref}_in`, kind: "direct" as const, widget: "switch" as const, label: track.name.slice(0, 30),
+                low: "out", high: "in", group: `${label} parts`, meaning: `The ${track.name} dropped out or back in`, value: 1,
+                bind: [{ref: `${track.ref}.mix.mute`, from: 1, to: 0}]})),
+                `Switches on my card drop the ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`} out and bring ${names.length === 1 ? "it" : "them"} back.`)
         }
         const paneled = (devices: ReadonlyArray<Device>, where: string) => devices.filter(device => device.enabled)
             .map(device => effectPanel(device, where)).find(panel => panel.some(control => control.widget === "dial")) ?? []

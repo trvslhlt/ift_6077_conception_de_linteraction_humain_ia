@@ -1,0 +1,9 @@
+{"//": "A style change offers up to three of its new parts as switches (2026-12-09, the producer: 'for each style change, try to show up to 3 instruments'), in one panel on the arranger's card, each its in/out button then its name, one to a line.",
+ "project": "demo_bach.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "make it dnb"},
+  {"wait_ms": 30000},
+  {"screenshot": "dnb-parts", "whole": true}
+ ]
+}
