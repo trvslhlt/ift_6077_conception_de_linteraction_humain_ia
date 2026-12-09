@@ -133,7 +133,7 @@ export class Adapter implements Terminable {
     readonly #nextEffect = new Map<string, number>()           // track ref → its next effect number
     readonly #regionRefs = new Map<string, string>()           // region address → region ref, never reused
     readonly #held = new Set<string>()                          // parameter addresses the producer holds
-    readonly #hand = new Map<string, { parameter: AutomatableParameterFieldAdapter, at: ppqn, from: number, to: number, heard?: number }>() // a gesture under way, written into its lane (recorded, or over a lane in a jam)
+    readonly #hand = new Map<string, { parameter: AutomatableParameterFieldAdapter, at: ppqn, from: number, to: number, laneOff?: boolean }>() // a gesture under way, written into its lane (recorded, or over a lane in a jam)
     readonly #lastTouched = new Map<string, number>()           // ref → seq of its last change by someone else
     readonly #pending = new Map<string, Pending>()              // ref → gesture being folded
     #params: ReadonlyArray<Param> | null = null                 // cached until the project's structure changes
@@ -1683,25 +1683,18 @@ export class Adapter implements Terminable {
         // moves, a step where the playhead is (at most every 150 ms), then one region over the gesture when it ends.
         const laned = !this.#project.engine.isRecording.getValue() && parameter.track.nonEmpty() && this.#onTimeline()
         if (laned) {
+            // Held, its lane is switched off and the hand sets the value itself, heard at once; let go, the gesture is
+            // written into the lane and the lane switched back on (#handDone). Steps written into the lane while held went
+            // unheard once the engine rendered 150 ms ahead, from the playhead or past it (2026-12-08, sessions 47a792fe,
+            // 711b2c52, b289a6a5: a low-pass, the crusher's mix, a delay's feedback, each a lane, heard only once let go;
+            // the crunch, bits and time, with none, tracked). A lane switched off plays the setting (TrackBoxAdapter.valueAt).
             const key = parameter.address.toString(), now = this.#project.engine.position.getValue()
             if (!this.#hand.has(key)) {
-                this.#hand.set(key, {parameter, at: now, from: numeric(this.valueAt(parameter, now)), to: numeric(written)})
+                this.#hand.set(key, {parameter, at: now, from: numeric(this.valueAt(parameter, now)), to: numeric(written), laneOff: true})
+                parameter.track.ifSome(track => this.#project.editing.modify(() => track.enabled.setValue(false), false))
             }
-            const held = this.#hand.get(key)!
-            held.to = numeric(written)
-            const clock = performance.now()
-            if (held.heard === undefined || clock - held.heard >= 150) {
-                held.heard = clock
-                // Each step reaches past what the engine has already rendered: a sixteenth from the playhead was over before
-                // it got there, more so with the 150 ms output buffer (2026-12-08, session 47a792fe: a low-pass dial on a
-                // loop-off jam heard only once let go). At least a beat, or 0.6 s; the next move or the release writes over it.
-                const reach = Math.max(PPQN.Quarter, Math.ceil(PPQN.secondsToPulses(0.6, this.#project.engine.bpm.getValue()) / PPQN.SemiQuaver) * PPQN.SemiQuaver)
-                // From just past what the engine has rendered, not the playhead: a step starting behind it isn't heard until
-                // something lands ahead (session 711b2c52: the crusher's crunch, a lane since its fade-in, heard only once let
-                // go). The engine renders the output buffer ahead (baseLatency, ~150 ms since its latencyHint), plus a block.
-                const ahead = PPQN.secondsToPulses((this.#project.env.audioContext.baseLatency ?? 0) + 0.03, this.#project.engine.bpm.getValue())
-                this.#writeLane(null, parameter, Math.ceil(now + ahead), reach, numeric(written), numeric(written), false)
-            }
+            this.#hand.get(key)!.to = numeric(written)
+            this.#project.editing.modify(() => parameter.field.setValue(written as never), false)
             if (mark) {this.#handDone()}
             return true
         }
@@ -1732,12 +1725,16 @@ export class Adapter implements Terminable {
         if (this.#hand.size === 0) {return}
         const touched = [...this.#hand.values()]
         this.#hand.clear()
-        if (!this.#onTimeline()) {return}
+        // A lane switched off while held comes back on, whatever happens to the gesture.
+        const laneOn = () => touched.filter(({laneOff}) => laneOff === true).forEach(({parameter}) =>
+            parameter.track.ifSome(track => this.#project.editing.modify(() => track.enabled.setValue(true), false)))
+        if (!this.#onTimeline()) {return laneOn()}
         const now = this.#project.engine.position.getValue()
         touched.forEach(({parameter, at, from, to}) => {
             const start = Math.max(0, Math.min(at, now - PPQN.SemiQuaver))
             this.#writeLane(null, parameter, start, Math.max(PPQN.SemiQuaver, now - start), from, to, !isSwitch(parameter) && !isStepped(parameter))
         })
+        laneOn()
     }
 
     // Whether a ref is a parameter that can be set (a direct control's binding).
