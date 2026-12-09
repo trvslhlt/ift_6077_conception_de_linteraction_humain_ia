@@ -87,3 +87,41 @@ would be much more involved. these changes would make application to new scenari
   so the engine improves on the producer's terms even for styles it has never seen.
 - **For the discussion.** This is also where the open question above gets its answer: richer, linked knowledge is
   what would make the captured taste carry over to new songs and styles.
+
+## Could a faster inference provider (Groq) have made the agents faster? (2026-12-09)
+
+**The question, in the producer's words:** "could groq have made this faster?"
+
+**Where the time goes now (evidence: `takedo/config/models.json` and its notes):**
+- Every agent runs on Haiku 5.5. The workers (utility) run at low effort.
+- One lofi run measured a worker's median at about 31 s, and the slowest at about 46 s.
+- About 85% of a worker's output was thinking.
+- A worker isn't one model call. It's a Claude Agent SDK session that goes through many turns: it reads source and
+  the notebook, runs code in the page, waits for the result, then runs more code.
+
+**What Groq would give (an estimate, not measured):**
+- **Faster token generation.** Groq serves open models (Llama, Qwen, GPT-OSS, Kimi) at several hundred to over a
+  thousand tokens per second, a few times Haiku's speed.
+- **How much faster a worker gets.** Since generation, mostly thinking, is a large share of a worker's time, a 30 s
+  worker might drop to roughly 10–20 s.
+- **What doesn't get faster.** The round trips to the page.
+- **The single-call jobs** (overview, captain) would also respond sooner.
+
+**What it would cost:**
+- **Leaving the Agent SDK, which only runs Claude.**
+  - The worker loop (tool calls, sessions, crash handling) would need rebuilding by hand.
+  - The model gateway (`backend/src/gateway.ts`) already treats the model as a setting, so the single-call jobs would
+    move easily.
+  - The workers, the slow part, are the hard part to move.
+- **Quality risk.**
+  - Workers write live code against openDAW's API, which isn't well documented.
+  - Open models tend to be weaker at long multi-step tool use and at code against an unfamiliar API.
+  - Failed edits and retries would cancel out the gain.
+  - The model bench (`poc/llm_bench`) compared Claude models only, so this is untested for this task.
+- **Predictability and cost.** Haiku was chosen as "predictable and cheap over fast or clever"
+  (the producer's call, 2026-11-22).
+
+**For the discussion:**
+- A faster provider is a lever on the generation part of the time. The larger lever is structural:
+  - send more requests through the fast path (TypeSafe/Jev) and the fixed operations, which skip the agent loop;
+  - give workers fewer turns per edit, with better-targeted tools and less exploration.
