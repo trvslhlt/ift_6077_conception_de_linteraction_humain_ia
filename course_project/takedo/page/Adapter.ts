@@ -1696,7 +1696,11 @@ export class Adapter implements Terminable {
                 // it got there, more so with the 150 ms output buffer (2026-12-08, session 47a792fe: a low-pass dial on a
                 // loop-off jam heard only once let go). At least a beat, or 0.6 s; the next move or the release writes over it.
                 const reach = Math.max(PPQN.Quarter, Math.ceil(PPQN.secondsToPulses(0.6, this.#project.engine.bpm.getValue()) / PPQN.SemiQuaver) * PPQN.SemiQuaver)
-                this.#writeLane(null, parameter, now, reach, numeric(written), numeric(written), false)
+                // From just past what the engine has rendered, not the playhead: a step starting behind it isn't heard until
+                // something lands ahead (session 711b2c52: the crusher's crunch, a lane since its fade-in, heard only once let
+                // go). The engine renders the output buffer ahead (baseLatency, ~150 ms since its latencyHint), plus a block.
+                const ahead = PPQN.secondsToPulses((this.#project.env.audioContext.baseLatency ?? 0) + 0.03, this.#project.engine.bpm.getValue())
+                this.#writeLane(null, parameter, Math.ceil(now + ahead), reach, numeric(written), numeric(written), false)
             }
             if (mark) {this.#handDone()}
             return true
