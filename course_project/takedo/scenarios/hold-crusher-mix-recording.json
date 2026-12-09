@@ -1,0 +1,45 @@
+{
+  "//": "The crusher mix held while recording (2026-12-08, session 46766dae: the producer recording, loop off; the mix, a lane from the crusher fade-in, heard only once let go: a dial moved while recording set the setting under the lane and wrote the lane on release). Bits 1 (silent), crunch full, then the mix dragged to dry and held: the output level moves before it is let go.",
+  "project": "demo_bach.odb",
+  "mode": "perform",
+  "messages": [
+    {
+      "loop": false
+    },
+    {
+      "wait_ms": 3000
+    },
+    {
+      "record": "start"
+    },
+    {
+      "wait_ms": 2000
+    },
+    {
+      "text": "add a bit crusher"
+    },
+    {
+      "wait_ms": 6000
+    },
+    {
+      "drag": "c:master_fx2_bits",
+      "param": "master.fx2.bits",
+      "pixels": 400
+    },
+    {
+      "drag": "c:master_fx2_crush",
+      "param": "master.fx2.crush",
+      "pixels": 400
+    },
+    {
+      "drag": "c:master_fx2_mix",
+      "param": "master.fx2.mix",
+      "pixels": 400
+    },
+    {
+      "drag": "c:master_fx2_mix",
+      "param": "master.fx2.mix",
+      "pixels": -400
+    }
+  ]
+}

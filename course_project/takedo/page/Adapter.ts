@@ -1688,7 +1688,9 @@ export class Adapter implements Terminable {
         // (session 2ec0173e: the crusher's mix and the delay's wet, lanes from their fade-ins, read as laneless, so the hand
         // set only the setting under the lane, and was heard once let go, when the backend's set went into the lane).
         const lane = parameter.track.nonEmpty() ? parameter.track : parameter.optTracks().flatMap(owner => owner.controls(parameter.field))
-        const laned = !this.#project.engine.isRecording.getValue() && lane.nonEmpty() && this.#onTimeline()
+        // Recording too: the lane is written directly, not through openDAW's recorder (session 46766dae: recording, the
+        // crusher's mix set only the setting under its lane and was heard once let go; hold-crusher-mix-recording).
+        const laned = lane.nonEmpty() && this.#onTimeline()
         if (laned) {
             // Held over a lane, each move is written into it where agents write theirs, heard: from the first sixteenth
             // LeadMs past the playhead (#nextWritable), at least a beat or 0.6 s long, at most every 100 ms; let go, the
