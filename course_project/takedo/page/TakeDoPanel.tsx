@@ -368,7 +368,7 @@ export const TakeDoPanel = ({lifecycle, service, visible}: Construct): HTMLEleme
     // One control (or panel) on show at a time, the rest a roll the producer turns through in a loop; a new one comes to
     // the front, shown, and is marked unseen until the producer looks (the pointer on its card, a turn of the roll, a
     // touch). Every control stays in the page, the others hidden, so the scenarios find them (2026-12-07, the producer).
-    type Roll = { order: string[], showing: string | null, unseen: Set<string>, stage: HTMLElement, nav: HTMLElement }
+    type Roll = { order: string[], showing: string | null, shown: string | null, unseen: Set<string>, stage: HTMLElement, nav: HTMLElement }
     const rolls = new Map<string, Roll>()
     const controlsBox = (agent: string): HTMLElement => {
         const existing = controlBoxes.get(agent)
@@ -377,7 +377,7 @@ export const TakeDoPanel = ({lifecycle, service, visible}: Construct): HTMLEleme
         const nav: HTMLElement = <div data-testid="takedo-card-roll" style={{display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "0.3em"}}/>
         const box: HTMLElement = <div data-testid="takedo-card-controls" style={{fontSize: "11px", marginTop: "0.4em", paddingTop: "0.4em",
             borderTop: "1px solid #2c3238", flex: "1 1 0", minHeight: "0", display: "flex", flexDirection: "column"}}>{stage}{nav}</div>
-        rolls.set(agent, {order: [], showing: null, unseen: new Set(), stage, nav})
+        rolls.set(agent, {order: [], showing: null, shown: null, unseen: new Set(), stage, nav})
         stage.onpointerdown = () => seeRoll(agent)
         // A scenario's step on a control rolls its card there first, as the producer would.
         box.addEventListener("takedo-roll-to", event => {
@@ -423,7 +423,14 @@ export const TakeDoPanel = ({lifecycle, service, visible}: Construct): HTMLEleme
             const element = child as HTMLElement, key = element.dataset.rollKey
             if (element.dataset.display === undefined) {element.dataset.display = element.style.display === "none" ? "" : element.style.display}
             element.style.display = key === undefined || key === roll.showing ? element.dataset.display : "none"
+            // The control coming on show slides in, the same for a new one and a turn of the roll (2026-12-09, the producer).
+            if (key !== undefined && key === roll.showing && key !== roll.shown) {
+                element.classList.remove("takedo-roll-in")
+                void element.offsetWidth
+                element.classList.add("takedo-roll-in")
+            }
         })
+        roll.shown = roll.showing
         const count = roll.order.length, at = roll.order.indexOf(roll.showing ?? "")
         const dots: HTMLElement = <span style={{display: "inline-flex", alignItems: "center", columnGap: "4px"}}/>
         roll.order.forEach((key, index) => dots.append(<span data-roll-dot={key} data-unseen={String(roll.unseen.has(key))} style={{width: "6px", height: "6px",
@@ -552,7 +559,9 @@ input.takedo-dial::-webkit-slider-thumb { -webkit-appearance: none; ${thumb} mar
 input.takedo-dial::-moz-range-thumb { ${thumb} }
 input.takedo-dial:active::-webkit-slider-thumb { cursor: grabbing; background: rgb(150, 205, 225); }
 @keyframes takedo-unseen { 0%, 100% { box-shadow: 0 0 0 0 var(--takedo-glow); } 50% { box-shadow: 0 0 0 3px var(--takedo-glow); } }
-.takedo-unseen { animation: takedo-unseen 1.8s ease-in-out infinite; }`
+.takedo-unseen { animation: takedo-unseen 1.8s ease-in-out infinite; }
+@keyframes takedo-roll-in { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+.takedo-roll-in { animation: takedo-roll-in 260ms ease-out; }`
         document.head.append(style)
     }
     // A slider where the dial crossfades the song between two versions (the Team Lead's: the song before a style and the
