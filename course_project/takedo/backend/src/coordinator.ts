@@ -955,6 +955,10 @@ export class Coordinator {
     // The mix engineer's panel of level and pan dials.
     static readonly MixPanel = "Mix"
 
+    // The same dial for a level or pan the Team Lead set with its adjust tool (2026-12-09, session 60e53fe9: "lower the
+    // pad" went to -22 dB with no dial; the model didn't offer one).
+    mixDial(plan: Plan, snapshot: Snapshot, direction: string): boolean {return this.#mixDial(memberActor("mix_engineer"), [plan], snapshot, direction)}
+
     #mixDial(agent: Actor, plans: ReadonlyArray<Plan>, snapshot: Snapshot, direction: string, drums?: string): boolean {
         // Each a ramp of one part's level or pan, or of its kit's named drums' pads (drums: "hats"), bound together.
         const moves = plans.flatMap(plan => {

@@ -1,0 +1,22 @@
+{
+ "//": "A level the Team Lead sets with its adjust tool leaves a level dial (2026-12-09, session 60e53fe9: after DnB and an added pad, two pads, 'lower the pad' went past the fast path to the Team Lead, -22 dB with no dial on the mix engineer's card). Here a vaguer level request, so it reaches the Team Lead (Jev unsure of the part). Wants: c:mix_<pad>_volume offered in the Mix panel.",
+ "project": "demo_bach.odb",
+ "mode": "perform",
+ "messages": [
+  {
+   "wait_ms": 3000
+  },
+  {
+   "text": "make it dnb"
+  },
+  {
+   "wait_ms": 25000
+  },
+  {
+   "text": "turn the keys down a bit, they are too loud"
+  },
+  {
+   "wait_ms": 20000
+  }
+ ]
+}

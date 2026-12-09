@@ -429,7 +429,10 @@ export class Captain {
         const done = performStep(context, mixer, {plan, when: {at: "asap"}, says, activity: {direction: current.direction.id}}, current.turn.text, status => {
             if (status.state === "running") {started(`${says}: under way.`)}
         })
-        return Promise.race([early, done])
+        // A part's level or pan gets its dial in the mix engineer's Mix panel, by code, so the producer can set it exactly.
+        const dialed = plan.op === "ramp" && track !== "master" && context.mixDial(plan, snapshot, current.direction.id)
+        const note = dialed ? " A dial for it is in the Mix panel on the mix engineer's card already, by code: mention it in your reply; don't offer another." : ""
+        return Promise.race([early, done]).then(said => `${said}${note}`)
     }
 
     async #stored(context: TeamLeadContext): Promise<AgentState | null> {
