@@ -1,0 +1,9 @@
+{"//": "A dial held over an automation lane is heard while held (2026-12-08, sessions 47a792fe to 2ec0173e: the crusher's mix and others, each a lane, heard only once let go). Loop off, 'make the main melody quieter' ramps its level into a lane and leaves a level dial; the dial dragged to the bottom and held: the output, the melody alone, near silent before it's let go.",
+ "project": "demo_bach.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "make the main melody quieter"},
+  {"wait_ms": 6000},
+  {"drag": "c:mix_t1_volume", "param": "t1.mix.volume", "pixels": -400}
+ ]
+}

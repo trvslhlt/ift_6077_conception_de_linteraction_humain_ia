@@ -1,0 +1,12 @@
+{"//": "The crusher's mix held (2026-12-08, sessions b289a6a5 to the last: heard only once let go; its lane from the crusher's fade-in). Loop off, a crusher on the master, its bits to 1 and crunch to full so crushed and dry differ in level, then its mix dragged from all to dry and held: the output's level moves before it's let go.",
+ "project": "demo_bach.odb", "mode": "perform", "messages": [
+  {"loop": false},
+  {"wait_ms": 3000},
+  {"text": "add a bit crusher"},
+  {"wait_ms": 6000},
+  {"drag": "c:master_fx2_bits", "param": "master.fx2.bits", "pixels": 400},
+  {"drag": "c:master_fx2_crush", "param": "master.fx2.crush", "pixels": 400},
+  {"drag": "c:master_fx2_mix", "param": "master.fx2.mix", "pixels": 400},
+  {"drag": "c:master_fx2_mix", "param": "master.fx2.mix", "pixels": -400}
+ ]
+}

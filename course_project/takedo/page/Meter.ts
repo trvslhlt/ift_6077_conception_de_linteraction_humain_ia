@@ -24,6 +24,15 @@ const original = AudioNode.prototype.connect
     return result
 }
 
+// The output's level now (RMS of the latest window), for a test to read what the engine plays while a dial is held
+// (2026-12-08: a lane's value can't be heard by reading the lane).
+;(globalThis as { takedoLevel?: () => number | null }).takedoLevel = (): number | null => {
+    if (analyser === null) {return null}
+    const window = new Float32Array(analyser.fftSize)
+    analyser.getFloatTimeDomainData(window)
+    return Math.sqrt(window.reduce((sum, sample) => sum + sample * sample, 0) / window.length)
+}
+
 let peak = 0, clipped = 0, nan = 0, frames = 0, longestFrameMs = 0, lastFrame = performance.now(), longTasks = 0, longestTaskMs = 0
 const samples = new Float32Array(2048)
 // The output, sampled ten times a second (a window each time, not every sample: enough to see it clip or go NaN).

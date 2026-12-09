@@ -294,21 +294,32 @@ try {
                 ?.dispatchEvent(new CustomEvent("takedo-roll-to", {bubbles: true})), selector)
             const box = await page.locator(selector).first().boundingBox({timeout: 5000}).catch(() => null)
             const read = () => page.evaluate(ref => window.takedo.adapter.sweep(ref, 8), step.param)
+            // What the engine plays: the output's level, sampled 6 times over 600 ms (Meter.ts takedoLevel).
+            const level = async () => {
+                const levels = []
+                for (let k = 0; k < 6; k++) {levels.push(await page.evaluate(() => window.takedoLevel?.() ?? null)); await page.waitForTimeout(100)}
+                return levels.every(value => value === null) ? null : Math.max(...levels.filter(value => value !== null))
+            }
+            let heard = {before: null, held: null, after: null}
             let held = null, before = null, after = null
             if (box !== null) {
                 const x = box.x + box.width / 2, y = box.y + box.height / 2
                 before = await read()
+                heard.before = await level()
                 await page.mouse.move(x, y)
                 await page.mouse.down()
                 for (let k = 1; k <= 10; k++) {await page.mouse.move(x, y - k * (step.pixels ?? 60) / 10); await page.waitForTimeout(80)}
                 await page.waitForTimeout(1200)
                 held = await read()
+                heard.held = await level()
                 await page.mouse.up()
                 await page.waitForTimeout(1200)
                 after = await read()
+                heard.after = await level()
             }
             const show = values => values === null ? "none" : values.map(value => Math.round(value * 1000) / 1000).join(" ")
-            text = box === null ? `(no dial ${step.drag} to drag)` : `(dragged ${step.drag}: ${step.param} before ${show(before)}; held ${show(held)}; let go ${show(after)})`
+            const loud = value => value === null ? "?" : value.toFixed(3)
+            text = box === null ? `(no dial ${step.drag} to drag)` : `(dragged ${step.drag}: ${step.param} before ${show(before)}; held ${show(held)}; let go ${show(after)}; output level before ${loud(heard.before)}, held ${loud(heard.held)}, let go ${loud(heard.after)})`
             console.log(`> ${text}`)
             run.messages.push({text, replyMs: 0, settledMs: 0, settled: true, replies: []})
             continue
