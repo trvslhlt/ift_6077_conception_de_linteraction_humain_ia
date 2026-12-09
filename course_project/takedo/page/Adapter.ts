@@ -133,7 +133,7 @@ export class Adapter implements Terminable {
     readonly #nextEffect = new Map<string, number>()           // track ref → its next effect number
     readonly #regionRefs = new Map<string, string>()           // region address → region ref, never reused
     readonly #held = new Set<string>()                          // parameter addresses the producer holds
-    readonly #hand = new Map<string, { parameter: AutomatableParameterFieldAdapter, at: ppqn, from: number, to: number, laneOff?: boolean }>() // a gesture under way, written into its lane (recorded, or over a lane in a jam)
+    readonly #hand = new Map<string, { parameter: AutomatableParameterFieldAdapter, at: ppqn, from: number, to: number, lane?: TrackBoxAdapter }>() // a gesture under way, written into its lane (recorded, or over a lane in a jam)
     readonly #lastTouched = new Map<string, number>()           // ref → seq of its last change by someone else
     readonly #pending = new Map<string, Pending>()              // ref → gesture being folded
     #params: ReadonlyArray<Param> | null = null                 // cached until the project's structure changes
@@ -1681,7 +1681,11 @@ export class Adapter implements Terminable {
         // that set only the setting went unheard (2026-12-05, the producer's level sliders on a Perform song: the Team
         // Lead's fades were lanes, and a slider's first touch read as the lane's -60 dB). Written into the lane as it
         // moves, a step where the playhead is (at most every 150 ms), then one region over the gesture when it ends.
-        const laned = !this.#project.engine.isRecording.getValue() && parameter.track.nonEmpty() && this.#onTimeline()
+        // Its lane as #laneRegion finds it: parameter.track stays empty for a lane made after the parameter's adapter
+        // (session 2ec0173e: the crusher's mix and the delay's wet, lanes from their fade-ins, read as laneless, so the hand
+        // set only the setting under the lane, and was heard once let go, when the backend's set went into the lane).
+        const lane = parameter.track.nonEmpty() ? parameter.track : parameter.optTracks().flatMap(owner => owner.controls(parameter.field))
+        const laned = !this.#project.engine.isRecording.getValue() && lane.nonEmpty() && this.#onTimeline()
         if (laned) {
             // Held, its lane is switched off and the hand sets the value itself, heard at once; let go, the gesture is
             // written into the lane and the lane switched back on (#handDone). Steps written into the lane while held went
@@ -1690,8 +1694,8 @@ export class Adapter implements Terminable {
             // the crunch, bits and time, with none, tracked). A lane switched off plays the setting (TrackBoxAdapter.valueAt).
             const key = parameter.address.toString(), now = this.#project.engine.position.getValue()
             if (!this.#hand.has(key)) {
-                this.#hand.set(key, {parameter, at: now, from: numeric(this.valueAt(parameter, now)), to: numeric(written), laneOff: true})
-                parameter.track.ifSome(track => this.#project.editing.modify(() => track.enabled.setValue(false), false))
+                this.#hand.set(key, {parameter, at: now, from: numeric(this.valueAt(parameter, now)), to: numeric(written), lane: lane.unwrap()})
+                this.#project.editing.modify(() => lane.unwrap().enabled.setValue(false), false)
             }
             this.#hand.get(key)!.to = numeric(written)
             this.#project.editing.modify(() => parameter.field.setValue(written as never), false)
@@ -1726,8 +1730,7 @@ export class Adapter implements Terminable {
         const touched = [...this.#hand.values()]
         this.#hand.clear()
         // A lane switched off while held comes back on, whatever happens to the gesture.
-        const laneOn = () => touched.filter(({laneOff}) => laneOff === true).forEach(({parameter}) =>
-            parameter.track.ifSome(track => this.#project.editing.modify(() => track.enabled.setValue(true), false)))
+        const laneOn = () => touched.forEach(({lane}) => {if (lane !== undefined) {this.#project.editing.modify(() => lane.enabled.setValue(true), false)}})
         if (!this.#onTimeline()) {return laneOn()}
         const now = this.#project.engine.position.getValue()
         touched.forEach(({parameter, at, from, to}) => {
