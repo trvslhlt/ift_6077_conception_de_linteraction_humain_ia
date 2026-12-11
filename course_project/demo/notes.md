@@ -1,8 +1,11 @@
 # Notes
 
 ## Checklist
-- [] write a demo
-- [] make a video of the demo 
+- [x] write a demo
+- [x] make a video of the demo 
+- [] write presentation
+- [] restart docker
+- [] restart chrome
 
 ## Outline
 
@@ -20,12 +23,21 @@
 - DEMO
     - team analyzes project
         - show controls
+    - what is the point?
+        - full range of expression from casual to formal/technical 
+    - how to improve
+        - more control variety
+        - additional ways to refer
+        - technical
+            - agent's able to monitor results
+        - additional input modalities
+        - analysis: learning concretely about how you work, your style
 - CONCLUSION
     - The approach applies to any rich tool a person works in: agents with the tool's full reach, changes owned by the request that made them, and controls built for each intent. Music is the hardest case because it never stops playing.
     - enablements
         - communal creation
             - distributed DJ at an event
-            - 
+            - live stream chat driving the content
         - remove accessibility barriers (e.g. by addint voice to text)
         - dynamic macro controls
     - domain transfer

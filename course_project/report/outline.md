@@ -49,7 +49,7 @@ what's your take on the system we have built? The core idea, strengths, weakenss
 **AI should play the instrument, not replace the recording.** A request becomes a live, reversible change to the
 producer's own open project, made while it plays. It is not a new, closed piece of audio.
 
-Three of my points are this one idea:
+Three of the points in "My take" are this one idea:
 - controlling the tools that make sound, rather than generating the sound;
 - keeping every part of the artifact editable;
 - hearing the audio continuously while working on it.
@@ -57,8 +57,8 @@ Three of my points are this one idea:
 The code → decision AI → agent routing is what makes it practical. Without it, "live" turns back into turn-taking.
 The routing is the main technical idea; the openness of the artifact is the main interaction idea.
 
-#### Missing from my list: controls built for each request
-It's in the demo notes ("the system builds the handle your intent needs"), not in the list above. It's the strongest
+#### Missing from "My take": controls built for each request
+It's in the demo notes ("the system builds the handle your intent needs"), not in "My take". It's the strongest
 link to the theory:
 - Language is the opposite of direct manipulation: indirect, with no continuous view of the object.
 - In TakeDo, language *makes* a direct-manipulation handle (the DnB slider, a level dial, the crusher panel), which
