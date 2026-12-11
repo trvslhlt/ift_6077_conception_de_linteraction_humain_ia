@@ -68,6 +68,31 @@ link to the theory:
 
 That's deep engagement with one theory, which the assignment asks for, rather than a mention of four.
 
+#### Who it's for: opening up who can produce (revised after the producer's pushback, 2026-12-10)
+My first take said to pick one user. Wrong for this project: widening who can produce audio with digital tools is
+the point, so it belongs in the thesis, not in Future Work. Keep the breadth, and make it a claim the report argues
+and the evaluation tests.
+- **Why the design serves many users at once, not a lowest common denominator:**
+  - **One input across the whole range of language,** from casual to technical: "make it sadder", "push the bass
+    into the chorus" and "high-pass the keys at 200 Hz" all go through the same notes. Each user works at their own
+    semantic distance: a novice states the intent, an expert states the parameters.
+  - **The generated controls meet each user at their level.** A novice gets a "Lofi" dial; an expert asks for "a
+    knob for the reverb" or a macro across several parameters.
+  - **Nothing hides the DAW.** openDAW stays underneath, every change is ordinary editable project data, so an
+    expert never hits a ceiling and a novice can grow into the tool.
+  - **This is direct manipulation's own promise.** Shneiderman claimed it serves novices and experts alike. TakeDo
+    adds language in front to lower the floor (the gulf of execution for someone who doesn't know the DAW's terms)
+    and keeps direct manipulation underneath so the ceiling stays high.
+- **The groups from "My take", each with what they get:** musicians who aren't producers (sketch and shape ideas
+  without learning the software's vocabulary); producers who aren't musicians (generate the musical material they
+  can judge but can't write); musician-producers (skip menus and macro building; demonstrations help most here);
+  children and newcomers (whatever language they have); people with vision or motor impairments (speech instead of
+  mouse and screen).
+- **Be honest about the evidence:** the prototype has been used by one of these groups (a producer who isn't a
+  musician). The breadth is argued from the design and tested in Planned Evaluation, not shown yet.
+- **For Planned Evaluation:** recruit across the groups and compare. Do novices and experts both reach their
+  intent? Where does each land on the range of language? Does the floor drop without the ceiling dropping?
+
 #### Strengths
 - **Reversibility changes the mixed-initiative trade-off.** Horvitz weighs the cost of acting on a wrong guess.
   Because ✗ undoes a change cleanly even halfway through, TakeDo can act at lower confidence. That's why "now jazz,
@@ -106,7 +131,8 @@ That's deep engagement with one theory, which the assignment asks for, rather th
    Overlapping requests make it harder: with several changes landing at once, it's hard to tell which one made a
    sound, and cards only say what each request asked for.
 3. **All the evidence comes from one person, who is also the designer.** Fine for this report, but it should drive
-   Planned Evaluation. Whether the stored taste carries over beyond demo_bach is untested.
+   Planned Evaluation, which should test the claim about breadth across user groups. Whether the stored taste
+   carries over beyond demo_bach is untested.
 4. **The team metaphor has limits.** Not the core, but it does work: it says who to address and who owns each
    change. Its limit: real session players push back and suggest ideas; these agents only comply.
 
@@ -116,10 +142,10 @@ That's deep engagement with one theory, which the assignment asks for, rather th
   several *humans* hold controls?
 - **Releasing an artist's sensibility as a knowledge base.** A striking idea for the conclusion's broader impact,
   not a claim.
-- **"Who is this for: everyone."** Cut it. Pick one user, a producer who isn't a musician, which is what the evidence
-  supports; list the others as future work.
 
 #### A possible thesis
 > Generative AI is most useful in creative tools when it acts on an open, editable artifact during the work, not
 > when it produces a closed one. Routing each request through code, then a fast model, then an agent keeps the loop
 > continuous. Turning each request into a reversible change with its own controls keeps the user in direct control.
+> Together they open producing to people who can describe what they want but can't operate the tool, without
+> taking the tool away from those who can.
