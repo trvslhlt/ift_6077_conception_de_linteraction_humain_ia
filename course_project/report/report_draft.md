@@ -115,6 +115,22 @@ to show the ideas have roots outside HCI without turning Related Work into a sur
 - **DJing: moderate.** Transitions planned on phrase boundaries; a performance that's live but reversible in feel.
 - **Crowd control (Twitch Plays Pokémon, 2014): moderate.** A crowd steering one artifact; for the distributed
   control surface in Future Work.
+- **The artist's studio: one vision, many skilled hands: strong** (the producer's idea, 2026-12-11). The artist
+  holds the vision and directs experts who do the making. Better references than Koons alone:
+  - **Sol LeWitt's wall drawings: the best fit.** LeWitt wrote instructions; draftspeople carried them out, and each
+    execution differs. "The idea becomes a machine that makes the art" ("Paragraphs on Conceptual Art", *Artforum*,
+    1967). A note to TakeDo is an instruction whose realisation varies, like "do something similar", not a replay.
+  - **Becker, *Art Worlds* (1982): the theory.** A sociology of art as collective work: the named artist depends on
+    "support personnel" whose skills shape the result. Gives the producer metaphor a scholarly frame beyond the
+    studio.
+  - **Examples:** Rubens's and the Renaissance workshops (the master designs, assistants paint, the master
+    finishes); Warhol's Factory; Koons, Hirst (spot paintings made by assistants) and Olafur Eliasson's studio of
+    about a hundred people today.
+  - **In music:** Duke Ellington wrote for his particular players' sounds, which ties to "teams adapting as they
+    learn about each other"; record producers like Quincy Jones direct session players by intent.
+  - **What it adds for the report:** authorship and credit. When others execute, who is the author? This bears on
+    ownership and sense of agency (VRCopilot) and on the claim that the producer stays in control. Also a
+    contrast: studio assistants bring judgment and push back; TakeDo's agents mostly comply (weakness 4).
 
 ## related work in products
 - amorph
