@@ -149,3 +149,38 @@ seen in class, plus two further ideas.
 - **Related systems that combine language with direct manipulation.** DirectGPT (`masson2024directgpt`), Stylette
   (`kim2022stylette`) and AI-Instruments (`riche2025aiinstruments`). For music, DAWZY (`elkins2025dawzy`) and
   Mathews' Conductor Program (`mathews1991radio`).
+
+## Related work: Coding2Anything, code as an interface for generation (2026-12-11)
+
+**The paper:** Wang et al. 2026, "Coding2Anything: Code as an Interface for Generation", arXiv 2612.11844 (v1 6 Dec,
+v2 10 Dec 2026), bib key `wang2026coding2anything` in `final_report/references.bib`. A survey (cs.CL, cs.SE), not
+an HCI study: coding agents spreading past software into seven domains (audio and video among them) by using code
+to generate and control results instead of producing them directly.
+
+**How it was read:** the PDF is over 10 MB and couldn't be fetched. The HTML version
+(https://arxiv.org/html/2612.11844v2) was read only in part: §1.1–1.3, most of §4.2–4.5, §5.1–5.4.4. Not read:
+§2, §3, §1.4, the rest of §5.4 onward, §6 (including "6.2 From Generating Artifacts to Generating Production
+Processes"), §7. **Check every quote below against the paper before citing it.**
+
+**Where it supports TakeDo:**
+- **Controlling the tools that make sound, not generating the sound.** §5.4.3, "Editing an existing project": "A
+  digital audio workstation stores track identities, routing, effects, and automation." It treats DAWZY as code
+  acting on a DAW project (REAPER), the same move as TakeDo's workers scripting openDAW.
+- **Keeping the artifact editable.** §1.3, claim 2: "Editable programs can improve performance across revisions."
+  §4.4.4 faults code routes that "reconstruct the source instead of receiving the original editable artifact."
+- **Opening up who can produce.** §5 introduction: "Nearly every application in this chapter already has tools for
+  producing its outputs. What changes with a coding agent is who can compose those tools into a procedure."
+- **Hearing the result.** §5.4.2: "Changing the graph also changes how later effects interact, so the author must
+  hear the result of the new routing."
+
+**Where TakeDo goes beyond it:**
+- **Time.** In the parts read, nothing on real-time, concurrent or non-blocking interaction; "interactive worlds
+  that evolve during use" is only in the abstract's outlook. TakeDo's live, overlapping changes during playback are
+  the gap.
+- **The human's role.** People are reviewers and approvers (§5.2.2: "resolve an ambiguous record or authorize a
+  consequential action"), not co-creators steering while the work plays.
+- **No HCI theory** in the parts read: no direct manipulation, gulfs or mixed initiative.
+
+**A possible Related Work sentence:** Recent surveys frame code as an interface through which agents edit existing
+artifacts, including DAW projects~\cite{wang2026coding2anything}; TakeDo takes this into live performance, where the
+code runs while the work plays and the user directs it continuously.
