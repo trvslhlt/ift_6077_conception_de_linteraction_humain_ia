@@ -84,6 +84,11 @@ That's deep engagement with one theory, which the assignment asks for, rather th
   - Each request has its own card; ✗ on one reverts only that request while the others keep landing ("now jazz, then
     ✗" in the demo).
   - The producer keeps typing, riding dials and pressing switches throughout; the music never stops.
+  - **The UI is non-blocking.** The producer is almost never locked out while waiting for generation. A card whose
+    work is still coming shows it (dashed border, italic state) but locks nothing. The only times the chat input
+    is disabled (`takedo/page/TakeDoPanel.tsx`): until the session's way of working is picked at the start, and while
+    the connection to the backend is down. Contrast chat assistants and text-to-music tools, where the next
+    request waits for the current generation.
   - **Caveat:** the Team Lead's own planning turns are queued one at a time (`takedo/backend/src/captain.ts`, its
     turn queue). The work overlaps; the planning of each request doesn't.
   - **Theory:** Norman's action cycle assumes one action, its evaluation, then the next. TakeDo runs several cycles
