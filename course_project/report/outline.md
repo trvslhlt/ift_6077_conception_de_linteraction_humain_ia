@@ -43,7 +43,6 @@ Some thinks that are closer to the heart of what the contributions or themes are
 That's all that comes to mind ATM. I shold have written more down when it occurred to me.
 
 ### Claude's take
-what's your take on the system we have built? The core idea, strengths, weakensses
 
 #### The core idea
 **AI should play the instrument, not replace the recording.** A request becomes a live, reversible change to the
@@ -77,6 +76,20 @@ That's deep engagement with one theory, which the assignment asks for, rather th
   the rules learned from corrections. It fits a producer who isn't a musician.
 - **The latency numbers make the case concretely:** a jazz bass line in 15.8 s written by code against 75 s written
   by a model; a style change's first edit in 0.1 s.
+- **Not turn-based: many changes in flight at once.** Distinct from latency (not waiting on a slow request): nothing
+  waits on anything else.
+  - The Team Lead hands pieces to workers that run in parallel (`takedo/README.md`, "The captain and its workers").
+  - An edit for a later bar replies "scheduled" right away and lands on its own, so a staged plan doesn't wait out
+    each ramp.
+  - Each request has its own card; ✗ on one reverts only that request while the others keep landing ("now jazz, then
+    ✗" in the demo).
+  - The producer keeps typing, riding dials and pressing switches throughout; the music never stops.
+  - **Caveat:** the Team Lead's own planning turns are queued one at a time (`takedo/backend/src/captain.ts`, its
+    turn queue). The work overlaps; the planning of each request doesn't.
+  - **Theory:** Norman's action cycle assumes one action, its evaluation, then the next. TakeDo runs several cycles
+    over each other, which gives the gulf of evaluation a new problem: which change made the sound you just heard?
+    Cards that each own their changes are the system's answer, an incomplete one (weakness 2).
+  - **Metaphor:** a real producer talks over a band that's still playing; they don't wait for each player to finish.
 
 #### Weaknesses to state honestly
 1. **"Continuous" only holds for requests the system already covers.** The fast paths are fast because templates
@@ -85,6 +98,8 @@ That's deep engagement with one theory, which the assignment asks for, rather th
    obvious one.
 2. **The gulf of evaluation is underdeveloped.** Cards show what was asked, but the agents can't hear what they did.
    Dials that do nothing and members failing without saying so have been the top bugs: an evaluation-gulf problem.
+   Overlapping requests make it harder: with several changes landing at once, it's hard to tell which one made a
+   sound, and cards only say what each request asked for.
 3. **All the evidence comes from one person, who is also the designer.** Fine for this report, but it should drive
    Planned Evaluation. Whether the stored taste carries over beyond demo_bach is untested.
 4. **The team metaphor has limits.** Not the core, but it does work: it says who to address and who owns each
