@@ -1,0 +1,105 @@
+# Outline
+
+- Abstract
+- Introduction
+- Related Work
+- System / Solution
+- Limitations
+- Future Work
+
+# TODO
+
+# Notes
+
+## The heart of the project
+
+The last mile of the system we built (the team metaphor and the chat UI) are not the core of what i am proposing here.
+
+### My take
+
+Some thinks that are closer to the heart of what the contributions or themes are (at least what i think is compelling):
+- Using genAI to control the tools that synthesize sound is much more powerful, flexible, specifc, and empowering than using gen AI for synthesis alone
+- routing user actions through 1) code (very fast), 2) decision AI (quick), 3) LLM agent slow paths with that order of preferrence produces a much more responsive system.
+    - if done effectively it can change the type of the interaction from a broken turn-taking iteration to a continuous process
+- reserving the ability to modify every aspect or an artifact instead of only having a fully rendered opaque one (like existing audio gen AI)
+- creating a control surface that can be distributed
+    - the API developed here allows us to split the controls across multiple views, applications, machines, locations, and users. Each of those specific interfaces could have their own types of interactions and input modalities. for example:
+        - one person has a mood board that they add and remove images from to drive the vibe of a composition
+        - controls could be divided amongst a community listening to the project as a stream so that tons of people are producing the composition
+        - speech input would allow people with vision or motor impairments to verbally direct the project
+        - a play's text/direction could be provided ahead of time to create a fluid composition that can be queued to move from section to section. A video analysis model could watch the play when it is performed to synchronize the playback with the action. So actors would still be able to use their own discretion on pacing, etc.
+- who is this for?
+    - it feels like everyone
+        - musicians, non-producers: quickly sketch ideas, import ideas, modify compositions without having to learn the DSL of a software environment
+        - producers, non-musicians: this is me. i can edit but can't generate musical ideas. this is a highly iterative process to making it quick helps immensely
+        - children: using whatever language they can muster
+        - musician producers: save lots of time navigating menus and building controls/macros. the demonstration interaction could really help here
+- allowing creativity to be more asynchronous
+    - critiquing and shaping the knowledge base so that later generations reflect their tastes
+    - an artist could even release their own 'sensibility' (as a knowledge base) and then fans could explore by creating pieces using that knowledge base. contrast this dynamic with the artist creating a fixed body of work and the listeners having to comb through it, finding aspects that they like divided amongst many songs
+- continuous experience of the audio during development
+    - this ties to one of the goals of direct manipulation
+
+That's all that comes to mind ATM. I shold have written more down when it occurred to me.
+
+### Claude's take
+what's your take on the system we have built? The core idea, strengths, weakensses
+
+#### The core idea
+**AI should play the instrument, not replace the recording.** A request becomes a live, reversible change to the
+producer's own open project, made while it plays. It is not a new, closed piece of audio.
+
+Three of my points are this one idea:
+- controlling the tools that make sound, rather than generating the sound;
+- keeping every part of the artifact editable;
+- hearing the audio continuously while working on it.
+
+The code → decision AI → agent routing is what makes it practical. Without it, "live" turns back into turn-taking.
+The routing is the main technical idea; the openness of the artifact is the main interaction idea.
+
+#### Missing from my list: controls built for each request
+It's in the demo notes ("the system builds the handle your intent needs"), not in the list above. It's the strongest
+link to the theory:
+- Language is the opposite of direct manipulation: indirect, with no continuous view of the object.
+- In TakeDo, language *makes* a direct-manipulation handle (the DnB slider, a level dial, the crusher panel), which
+  you then ride by hand.
+- So language narrows the gulf of execution for intents that are hard to put into words, and the control it creates
+  keeps tuning continuous, incremental and reversible, as Shneiderman's principles ask.
+- Hand gestures going back in as demonstrations close the loop the other way.
+
+That's deep engagement with one theory, which the assignment asks for, rather than a mention of four.
+
+#### Strengths
+- **Reversibility changes the mixed-initiative trade-off.** Horvitz weighs the cost of acting on a wrong guess.
+  Because ✗ undoes a change cleanly even halfway through, TakeDo can act at lower confidence. That's why "now jazz,
+  then ✗" feels safe.
+- **Judging instead of generating** (report notes, 2026-12-07), with evidence: the templates, the sound verdicts and
+  the rules learned from corrections. It fits a producer who isn't a musician.
+- **The latency numbers make the case concretely:** a jazz bass line in 15.8 s written by code against 75 s written
+  by a model; a style change's first edit in 0.1 s.
+
+#### Weaknesses to state honestly
+1. **"Continuous" only holds for requests the system already covers.** The fast paths are fast because templates
+   and code were written ahead of time. A request outside them goes to a worker and takes 30 s or more: back to
+   turn-taking. The gulf of execution is narrow only for familiar requests. An insightful limitation, not an
+   obvious one.
+2. **The gulf of evaluation is underdeveloped.** Cards show what was asked, but the agents can't hear what they did.
+   Dials that do nothing and members failing without saying so have been the top bugs: an evaluation-gulf problem.
+3. **All the evidence comes from one person, who is also the designer.** Fine for this report, but it should drive
+   Planned Evaluation. Whether the stored taste carries over beyond demo_bach is untested.
+4. **The team metaphor has limits.** Not the core, but it does work: it says who to address and who owns each
+   change. Its limit: real session players push back and suggest ideas; these agents only comply.
+
+#### Move to Future Work
+- **The distributed control surface** (mood board, crowds on a stream, a play cued by video). The API makes it
+  plausible, but it's untested, and it raises a problem the change bus doesn't solve yet: whose intent wins when
+  several *humans* hold controls?
+- **Releasing an artist's sensibility as a knowledge base.** A striking idea for the conclusion's broader impact,
+  not a claim.
+- **"Who is this for: everyone."** Cut it. Pick one user, a producer who isn't a musician, which is what the evidence
+  supports; list the others as future work.
+
+#### A possible thesis
+> Generative AI is most useful in creative tools when it acts on an open, editable artifact during the work, not
+> when it produces a closed one. Routing each request through code, then a fast model, then an agent keeps the loop
+> continuous. Turning each request into a reversible change with its own controls keeps the user in direct control.
