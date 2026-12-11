@@ -157,10 +157,9 @@ v2 10 Dec 2026), bib key `wang2026coding2anything` in `final_report/references.b
 an HCI study: coding agents spreading past software into seven domains (audio and video among them) by using code
 to generate and control results instead of producing them directly.
 
-**How it was read:** the PDF is over 10 MB and couldn't be fetched. The HTML version
-(https://arxiv.org/html/2612.11844v2) was read only in part: §1.1–1.3, most of §4.2–4.5, §5.1–5.4.4. Not read:
-§2, §3, §1.4, the rest of §5.4 onward, §6 (including "6.2 From Generating Artifacts to Generating Production
-Processes"), §7. **Check every quote below against the paper before citing it.**
+**How it was read:** first from the HTML version in part; then, on 2026-12-11, the whole PDF (v2). The quotes below
+are checked against it. §6 and §7 are quoted in `final_report/references.md` (§4 there): models write the logic
+and tools run it "at their own timescales"; rules that change "during play" are named only as a future direction.
 
 **Where it supports TakeDo:**
 - **Controlling the tools that make sound, not generating the sound.** §5.4.3, "Editing an existing project": "A
