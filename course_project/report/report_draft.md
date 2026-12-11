@@ -1,4 +1,17 @@
-# Outline
+# Report Draft
+
+## Draft
+
+### Heading
+
+- Title: TakeDo
+- Subtitle: Continuous Music Composition and Performance via AI Control of Editable Artifacts.
+- Author: Travis Holt, travis.holt@umontreal.ca
+- Course: IFT6077 Fall 2026
+
+### Abstract
+
+## Outline
 
 - Abstract
 - Introduction
@@ -7,9 +20,108 @@
 - Limitations
 - Future Work
 
-# TODO
+## TODO
 
-# Notes
+## Notes
+
+## related work in products
+- amorph
+  - https://artistsindsp.gumroad.com/l/amorph
+  - free AI plugin builder
+- 
+
+### Claude's research (2026-12-11)
+Two web searches by agents. **Sources:** mostly vendor pages and press, not tried hands-on. Where a source says nothing
+about playback, undo or concurrency, that's "not stated", not "doesn't". Check any claim before it goes in the report.
+
+#### The gap, in one line
+No product or paper found edits the producer's *existing* DAW project *while it plays* (changes landing on the next
+bar), with several requests in flight, each kept or reverted on its own, and controls built for each request.
+- **Editable but not live:** the DAW agents (DAWZY, monody, Chorus, Logic Pro 13, Gopher) are turn by turn; none
+  documents edits during playback.
+- **Live but not the project:** Lyria RealTime generates its own audio stream; the Strudel agents edit code.
+
+#### Closest to TakeDo (ranked)
+1. **Chorus** (https://askchorus.io): a Mac agent inside Ableton Live 12, Logic Pro 12 and FL Studio. Reads the whole
+   project; proposes changes to notes, mix, devices and arrangement, each auditioned and applied or undone from a
+   history, with note diffs in colour. The closest to TakeDo's ✓/✗ review, but one proposal per turn, no generated
+   controls, nothing on playback. Free beta.
+2. **monody** (https://monody.ai): a desktop DAW whose assistant adds tracks, writes notes, turns knobs, draws
+   automation, routes effects and changes tempo; edits, never generates audio. Each request becomes labelled undo
+   steps with a before/after compare; Claude or Codex can also drive it over MCP. Almost TakeDo's operations, but
+   turn by turn, a linear undo stack, no generated controls.
+3. **DAWZY** (Elkins et al., arXiv 2512.03289; `elkins2025dawzy`): text, voice or humming to reversible ReaScript
+   edits in REAPER; MCP tools for state and effect parameters. User study (n=21): all scores above neutral, control
+   lowest (3.81). The closest paper; one request at a time.
+4. **Jamu** (https://www.jamu.ai, March 2026): text commands for Ableton Live (routing, clips, MIDI, devices,
+   automation). Poorly received on Reddit, per Resident Advisor.
+5. **MCP servers for Claude and other agents:** ableton-mcp (https://github.com/ahujasid/ableton-mcp; undo not
+   documented, "save your work before extensive experimentation"), Producer Pal (Max for Live chat + MCP), REAPER
+   Daemon (each change in a REAPER undo block), Bitwig and Logic servers. They can start playback and fire clips, so
+   live edits are possible in principle, but nothing schedules edits musically.
+6. **AI DAWs with a built-in agent** (all turn by turn):
+   - **Veena CoProducer** (https://www.veena.studio, browser, June 2025): builds or changes a song, three options per
+     part, checks its own work and reports what it skipped; undo, redo and rewind kept across reloads.
+   - **Suno Studio 2.0 "Studio Chat"** (August 2026): edits MIDI and audio, organises the project, builds effect
+     plugins; its core is generated audio.
+   - **Greysound Pro CoProducer** (November 2026), **Splice Create / Rheo** (Mac beta, November 2026; writes MIDI,
+     searches samples, never generates sound), **Soundverse "Agent One"** (edits under an AI avatar; can't change
+     tempo), **Mozart AI** (NeurIPS 2025 demo; chat "Vibe Sessions").
+7. **Assistants in established DAWs:**
+   - **Logic Pro 13 assistant** (Apple, beta November 2026): chat creates tracks, opens plugins, sets levels,
+     "refines an active project". CDM's reviewer: it "gets in the way far more than it helps."
+   - **FL Studio 2026 Gopher** (July 2026): changes levels, plugin parameters, mixer layout; "early, experimental";
+     can't write melodies or chords.
+   - **Tracktion Waveform 14.1 Assistant** (November 2026): reads the session, writes MIDI, analyses the mix, builds
+     plugins.
+   - **No agent:** Ableton Live 12–13 (rule-based MIDI generators; Live 13 adds no AI), Cubase 16 and Pro Tools
+     (stem separation only).
+8. **Live coding with LLM agents, the closest on liveness:**
+   - **Multi-Agent Swarm Syntax** (Hollowell, Bennett & Marshall, NIME 2026; https://nime.org/proc/nime2026_171/):
+     LLM agents as visible co-performers in Strudel, each with its own cursor, editing alongside the human while the
+     music runs. Finding: the performer shifts from creating to curating. **The closest prior work on several edits
+     in flight during playback**, but on code, not a DAW project. Worth a paper citation.
+   - **Apfelstrudel** (https://github.com/rcarmo/apfelstrudel): agent chat edits Strudel patterns and tempo live,
+     applied with one click.
+9. **Amorph** (Artists in DSP; public beta Feb 2026, 1.0 beta Sep 2026;
+   https://www.synthtopia.com/content/2026/09/22/free-tool-amorph-builds-custom-plugin-instruments-effects-based-on-your-description/):
+   a prompt becomes Cmajor DSP code compiled to a VST3/AU plugin with generated knobs. Builds devices, doesn't edit
+   the project. Related to TakeDo's controls built for each request, as are Suno's and Waveform's plugin builders;
+   but those are standalone plugins, not a handle on a request.
+
+#### The range of AI in audio production
+Output: **(a)** finished audio · **(b)** editable material in the user's project (MIDI, parameters, automation) ·
+**(c)** a suggestion the user applies.
+
+| Kind | Examples | Output |
+|---|---|---|
+| Full-song generation | Suno, Udio (both settled with labels in late 2025; licensed models due 2026), ElevenLabs Eleven Music, Stable Audio 2.5, MusicGen | (a) |
+| Stem separation | Moises (also inside Ableton Live 12.3), Logic Stem Splitter, Suno Studio, iZotope RX | (a) |
+| Notes and composition | Logic Session Players and Chord ID, Hookpad Aria (infill; 74k of 318k suggestions accepted, arXiv 2502.08122), Scaler 3, Orb Producer | (b), (c) |
+| Mixing and mastering | iZotope Ozone 12 / Neutron assistants, LANDR, Sonible smart:EQ, RoEx Automix | (b); RoEx (a) |
+| Sound design | Synplant 2 Genopatch, Neutone (RAVE), Splice sound search, Amorph | (b), (a) |
+| Vocals | ACE Studio 2.0, Synthesizer V 2, Kits.ai | (b) then (a) |
+| Natural-language DAW control | the list above | (b) |
+| Live and real-time | Lyria RealTime / Magenta RT (steerable stream, ~2 s control latency; Infinite Crate plugin), ReaLJam (CHI EA 2025, AI plays chords live), Strudel agents | (a), or code |
+| Text to effects | Text2FX (`chu2025text2fx`, offline, ~3 min), LLM2Fx and LLM2Fx-Tools (`doh2025llm`), Audealize | (b) |
+
+**Where the effort goes:**
+1. Most of the industry's AI renders finished audio (generation, separation); 2025–26 news there was licensing,
+   not new interaction.
+2. Inside DAWs, the established pattern is a one-shot "analyse, then propose settings" assistant on a stopped or
+   looped project (Ozone, LANDR, smart:EQ, Session Players).
+3. Agents that take language arrived only in late 2025–26, all framed as operating the studio between listens.
+4. Live systems generate their own stream or edit code.
+
+#### For the report
+- **Related Work:** DAWZY (have it), Multi-Agent Swarm Syntax (NIME 2026, add), ReaLJam (CHI EA 2025, add), Lyria
+  RealTime / "Live Music Models" (arXiv 2508.04651, add), Hookpad Aria (arXiv 2502.08122, optional), LLM2Fx-Tools
+  (arXiv 2512.01559, optional). Products in a sentence or footnotes: Logic Pro 13, Gopher, monody, Chorus.
+- **The positioning sentence:** commercial AI either renders audio or operates a DAW one request at a time between
+  listens; live systems generate their own stream or edit code. TakeDo edits the producer's own project while it
+  plays.
+- **Not verified:** Captain Plugins, Magenta Studio, XLN XO, Arturia, LALAL.AI, BandLab, Soundtrap, Native
+  Instruments; nothing found for Bitwig or Studio One natively (one search, not proof).
 
 ## The heart of the project
 
@@ -181,8 +293,4 @@ tests.
   not a claim.
 
 #### A possible thesis
-> Generative AI is most useful in creative tools when it acts on an open, editable artifact during the work, not
-> when it produces a closed one. Routing each request through code, then a fast model, then an agent keeps the loop
-> continuous. Turning each request into a reversible change with its own controls keeps the user in direct control.
-> Together they open producing to people who can describe what they want but can't operate the tool, and let those
-> who can operate it do more than their hands allow.
+> Generative AI is most useful in creative tools when it acts on an open, editable artifact during the work, not when it produces a closed one. Routing each request through code, then a fast model, then an agent keeps the loop continuous. Turning each request into a reversible change with its own controls keeps the user in direct control. Together they open producing to people who can describe what they want but can't operate the tool, and let those who can operate it do more than their hands allow.
