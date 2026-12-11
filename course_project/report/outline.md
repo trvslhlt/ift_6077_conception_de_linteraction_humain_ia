@@ -68,10 +68,11 @@ link to the theory:
 
 That's deep engagement with one theory, which the assignment asks for, rather than a mention of four.
 
-#### Who it's for: opening up who can produce (revised after the producer's pushback, 2026-12-10)
+#### Who it's for: opening up who can produce, and enlarging what DAW users can do (revised after the producer's pushback, 2026-12-10)
 My first take said to pick one user. Wrong for this project: widening who can produce audio with digital tools is
-the point, so it belongs in the thesis, not in Future Work. Keep the breadth, and make it a claim the report argues
-and the evaluation tests.
+the point, so it belongs in the thesis, not in Future Work. And it's two claims, not one: more people can produce,
+and people who already use DAWs can do more. Keep both, and make them claims the report argues and the evaluation
+tests.
 - **Why the design serves many users at once, not a lowest common denominator:**
   - **One input across the whole range of language,** from casual to technical: "make it sadder", "push the bass
     into the chorus" and "high-pass the keys at 200 Hz" all go through the same notes. Each user works at their own
@@ -83,6 +84,18 @@ and the evaluation tests.
   - **This is direct manipulation's own promise.** Shneiderman claimed it serves novices and experts alike. TakeDo
     adds language in front to lower the floor (the gulf of execution for someone who doesn't know the DAW's terms)
     and keeps direct manipulation underneath so the ceiling stays high.
+- **Enlarging what DAW users can already accomplish** (the higher ceiling, not only the lower floor):
+  - **Beyond two hands.** One idea ("let the bass breathe in the verse, push it in the chorus") is coordinated edits
+    across many tracks and values. An expert can make them, but not while the track plays. TakeDo makes them live, and
+    several at once (many changes in flight).
+  - **Controls that don't exist until asked for.** A dial for "how far toward DnB" blends whole arrangements; a
+    macro across several parameters is built on request instead of by menu work.
+  - **Moves that are impractical by hand:** a style change across parts, sounds, grooves, effects and mix in
+    seconds, gliding in during playback; trying "now jazz" and taking it back halfway with ✗.
+  - **Their gestures become reusable direction:** "vary the crunch like I did" turns a hand move into a kind of
+    action the agents can repeat in similar ways.
+  - **Theory:** direct manipulation acts on one object at a time, at the speed of the hands. Delegation extends the
+    reach past that while keeping each change open to direct manipulation afterward.
 - **The groups from "My take", each with what they get:** musicians who aren't producers (sketch and shape ideas
   without learning the software's vocabulary); producers who aren't musicians (generate the musical material they
   can judge but can't write); musician-producers (skip menus and macro building; demonstrations help most here);
@@ -91,7 +104,9 @@ and the evaluation tests.
 - **Be honest about the evidence:** the prototype has been used by one of these groups (a producer who isn't a
   musician). The breadth is argued from the design and tested in Planned Evaluation, not shown yet.
 - **For Planned Evaluation:** recruit across the groups and compare. Do novices and experts both reach their
-  intent? Where does each land on the range of language? Does the floor drop without the ceiling dropping?
+  intent? Where does each land on the range of language? Does the floor drop without the ceiling dropping? For
+  experienced DAW users, also test the gain: tasks they can't do live by hand (coordinated multi-track changes during
+  playback), with and without TakeDo.
 
 #### Strengths
 - **Reversibility changes the mixed-initiative trade-off.** Horvitz weighs the cost of acting on a wrong guess.
@@ -147,5 +162,5 @@ and the evaluation tests.
 > Generative AI is most useful in creative tools when it acts on an open, editable artifact during the work, not
 > when it produces a closed one. Routing each request through code, then a fast model, then an agent keeps the loop
 > continuous. Turning each request into a reversible change with its own controls keeps the user in direct control.
-> Together they open producing to people who can describe what they want but can't operate the tool, without
-> taking the tool away from those who can.
+> Together they open producing to people who can describe what they want but can't operate the tool, and let those
+> who can operate it do more than their hands allow.
