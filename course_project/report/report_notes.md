@@ -125,3 +125,27 @@ would be much more involved. these changes would make application to new scenari
 - A faster provider is a lever on the generation part of the time. The larger lever is structural:
   - send more requests through the fast path (TypeSafe/Jev) and the fixed operations, which skip the agent loop;
   - give workers fewer turns per edit, with better-targeted tools and less exploration.
+
+## The HCI theories the project draws on (2026-12-10)
+
+The proposal (`project_proposal/final_proposal/main.tex`, section on theory and related work) names three theories
+seen in class, plus two further ideas.
+
+**The three theories:**
+- **Interface metaphor** (Neale & Carroll 1997, `neale1997metaphors`). The producer directing a session team is a
+  familiar model for directing many performers and operators at once.
+- **Direct manipulation.**
+  - **Semantic and articulatory distance** (Hutchins, Hollan & Norman 1985, `hutchins1985direct`). Notes in musical
+    language keep semantic distance small, because the producer states the intent and not the parameters. They keep
+    articulatory distance small, because producers already give notes this way to engineers and players.
+  - **Delegation without losing direct manipulation** (Shneiderman 1983, `shneiderman1983direct`). Every agent
+    action is visible, incremental and reversible, and the producer can take over any control during playback.
+- **Mixed-initiative interaction** (Horvitz 1999, `horvitz1999principles`). Confident interpretations are carried out
+  at once, and uncertain ones wait for confirmation from later input.
+
+**Further ideas:**
+- **Demonstrational interfaces** (Myers 1992, `myers1992demonstrational`). The agents watch the producer's direct
+  edits and treat them as demonstrations of intent.
+- **Related systems that combine language with direct manipulation.** DirectGPT (`masson2024directgpt`), Stylette
+  (`kim2022stylette`) and AI-Instruments (`riche2025aiinstruments`). For music, DAWZY (`elkins2025dawzy`) and
+  Mathews' Conductor Program (`mathews1991radio`).
