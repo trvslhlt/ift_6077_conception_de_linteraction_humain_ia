@@ -135,6 +135,28 @@ tests.
     over each other, which gives the gulf of evaluation a new problem: which change made the sound you just heard?
     Cards that each own their changes are the system's answer, an incomplete one (weakness 2).
   - **Metaphor:** a real producer talks over a band that's still playing; they don't wait for each player to finish.
+- **It doesn't prescribe a workflow.** TakeDo can come in at any point of an existing way of working, and at several
+  points in the same one. (The producer's point, 2026-12-10: missing from many of the papers reviewed in the course.)
+  - **Any stage of a song.** It works on whatever openDAW project is open: a near-empty sketch, an imported piece
+    (`demo_bach.odb`), a finished arrangement to remix or mix. The session's mode (Compose or Perform, picked at the
+    start) changes how it acts, not which stage it serves: writing in the studio, or performing live.
+  - **In and out at will.** openDAW stays fully usable underneath. The producer can edit by hand, ask TakeDo, then
+    go back to the hand, in any order, in one session. Nothing has to be done "in TakeDo" first.
+  - **Its output is the tool's own data.** Every change is ordinary openDAW project data, so what comes out goes on
+    through the producer's usual steps (keep editing, export the `.odb`) without a hand-off from a separate tool.
+  - **Contrast with the readings.** Many of the systems reviewed are standalone environments built for one stage
+    of a task, with their own representation: Luminate (ideation, through generated dimensions), Sensecape
+    (exploring and making sense, on a canvas), VISAR (planning argumentative writing), TaleBrush (story generation
+    with a sketched curve). They work well for their stage, but the user has to adopt their workflow to get the
+    benefit. (Check each one's framing before writing this up; some may say they plug into existing tools.)
+  - **Closer precedents:** DirectGPT and Stylette act on an existing artifact (text, code, vector images; a web
+    page's CSS). Maes (Shneiderman & Maes 1997): an agent isn't a substitute for a good interface, and "users still
+    need to be able to bypass the agent". Textoshop borrows a familiar workflow by analogy ("rethink existing
+    workflows, while capitalizing on familiar features"), but is still a new tool.
+  - **Theory:** this is what keeping direct manipulation underneath buys beyond control: the agents are an
+    *addition* to the producer's instrument, not a replacement for it, so adoption costs nothing up front.
+  - **Caveat:** it is tied to one DAW, openDAW. The approach should carry over to any tool with a scriptable
+    project model, but a producer working in another DAW today can't use it.
 
 #### Weaknesses to state honestly
 1. **"Continuous" only holds for requests the system already covers.** The fast paths are fast because templates
