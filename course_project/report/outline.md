@@ -87,8 +87,8 @@ That's deep engagement with one theory, which the assignment asks for, rather th
   - **The UI is non-blocking.** The producer is almost never locked out while waiting for generation. A card whose
     work is still coming shows it (dashed border, italic state) but locks nothing. The only times the chat input
     is disabled (`takedo/page/TakeDoPanel.tsx`): until the session's way of working is picked at the start, and while
-    the connection to the backend is down. Contrast chat assistants and text-to-music tools, where the next
-    request waits for the current generation.
+    the connection to the backend is down. Contrast chat assistants, where the next message waits for the current
+    reply.
   - **Caveat:** the Team Lead's own planning turns are queued one at a time (`takedo/backend/src/captain.ts`, its
     turn queue). The work overlaps; the planning of each request doesn't.
   - **Theory:** Norman's action cycle assumes one action, its evaluation, then the next. TakeDo runs several cycles
