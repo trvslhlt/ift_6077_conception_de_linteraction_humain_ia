@@ -14,15 +14,107 @@
 ## Outline
 
 - Abstract
+  - context + problem
+    - Digital audio workstations are software applications that allow people to make music. They solve many problems, but introduce others. They take a lot of time to learn because their capabilities are so extensive. They don't solve the problem of needing additional expertise beyond controlling the software, like understanding music theory and knowing how to mix and master audio.
+  - approach + method
+    - TakeDo aims to address these problems by simulating a production team via chat interface and control panel. The use of the production team metaphor is an attempt to recorver some of the strengths of pre-DAW workflows.
+  - key findings + results
+    - The system was implemented successfully. The experience of using it feels substantially different from a standard DAW and generative AI audio tools.
+  - contributions + implications
+    - the system: AI editing during playback
+      - changes are reversible, all decisions are auditable and editable. 
+      - novelty
+    - tiered routing: code, JEV, LLM
+    - living knowledge base
+    - directions surface or create controls
+    - (fit into any workflow. enlarges both who can use a DAW and what you can do with it) 
 - Introduction
+  - the gap
+    - skills needed to work in a daw
+    - specialized skills required even when familiar with DAWs
+    - broad and varied control surface of the DAW, along with plugin system make learning and navigating labor intensive. lots of memorization and trial and error
+  - shortcomings of current approaches
+    - preAI: 
+      - project templates
+      - plugins
+      - codeable components
+      - presets
+  - thesis
+    - allow users to express their intent in the way that comes naturally to them. use AI, general knowledge, collected personal knowledge to translate that intent into concrete project changes
+  - contributions list
+    - elaborate on the contributions above
 - Related Work
+  - language plus direct manipulation
+  - steering during the process
+  - music generation and semantic audio
+  - production systems
 - System / Solution
+  - case walkthrough
+  - mechanics
+  - theory deep dive: gulfs, semantic and articulatory distance, direct engagement, schneiderman's principles
 - Limitations
+  - knowledge base speed ups and quality of output
+  - gulf of evaluation when multiple changes land at the same time
+  - metaphor breakdown
+  - only works with openDAW
+  - "The theory's own limits: an agent is an intermediary, and Hutchins et al. warn against interfaces that only do what we already can"
 - Future Work
+  - planned evaluation
+  - other work
+- Conclusion
+  - general imporvements offered by the system
+    - add a mechanism for analytical creativity, that supports generative creativity
+    - 
 
 ## TODO
 
 ## Notes
+
+## broad related work
+Related work outside HCI and outside DAWs (2026-12-11). Citations are from memory: check each before using it.
+**How to use it:** Related Work stays mostly HCI and music; the strongest of these (live coding, adaptive game
+music, commander's intent with grounding, supervisory control) make one short paragraph or go in the discussion,
+to show the ideas have roots outside HCI without turning Related Work into a survey.
+
+### From my list
+- **Vibe coding: strong.** The closest parallel outside music: an agent edits an editable artifact (code) from
+  intent, and the human judges the result instead of writing it. Karpathy coined the term (February 2025);
+  Coding2Anything is the scholarly anchor. Contrast: vibe coding is turn by turn; TakeDo edits while the "program"
+  runs.
+- **Live coding: very strong, maybe the best.** Hot-swapping synthesis code without breaking the audio is the same
+  problem as next-bar scheduling. Anchors: Collins et al. 2003, "Live Coding in Laptop Performance" (*Organised
+  Sound*); TidalCycles, Strudel, Sonic Pi. The NIME 2026 Strudel agents paper connects it to AI.
+- **Commander's intent, "what, not how": strong.** Mission command (*Auftragstaktik*): give the goal and the reason,
+  leave the method to the people doing it. The organisational version of small semantic distance, and theory behind
+  the producer metaphor.
+- **Teams adapting as they learn about each other: strong.** Transactive memory (Wegner 1987), shared mental models
+  (Cannon-Bowers & Salas 1993); closer to HCI, Clark & Brennan 1991, "Grounding in Communication". Fits the
+  knowledge base learning the producer's taste, and the producer learning which notes work.
+- **Building presets, sample packs, instruments: good.** An existing culture of packaging taste for reuse; supports
+  "releasing an artist's sensibility". Amorph and Synplant bridge it to AI.
+- **Max/MSP: moderate.** Patching is direct manipulation of signal flow, and precedent for users building their own
+  controls. Anchor: Puckette 2002, "Max at Seventeen" (*Computer Music Journal*). Contrast: in Max you build the
+  patch; in TakeDo the agents build it for each request.
+- **Spotify prompt playlists: weak.** Curation, not production, and the result is closed. At most one sentence:
+  language-to-media has gone mainstream.
+
+### Additions
+- **Adaptive game music: very strong.** LucasArts' iMUSE (1991); horizontal re-sequencing and vertical layering.
+  Music changes at bar boundaries in response to events, without stopping: next-bar changes 35 years earlier, minus
+  the language input.
+- **Supervisory control and levels of automation: strong, for the theory.** Sheridan 1992 (*Telerobotics,
+  Automation, and Human Supervisory Control*); Parasuraman, Sheridan & Wickens 2000. The human sets goals, the
+  automation acts, the human monitors and can override: a better vocabulary for the delegation story than the
+  agent-interface debate.
+- **Concurrent editing (operational transformation, CRDTs): good.** Ellis & Gibbs 1989 started operational
+  transformation. Technical precedent for many changes in flight and for a distributed control surface.
+- **Version control: good.** Per-request revert works like `git revert` on one commit. In HCI terms, selective
+  undo (Berlage 1994).
+- **How studios talk: good.** Porcello 2004, "Speaking of Sound" (*Social Studies of Science*): how engineers and
+  musicians put sound into words. Evidence for the producer metaphor and the vocabulary gap.
+- **DJing: moderate.** Transitions planned on phrase boundaries; a performance that's live but reversible in feel.
+- **Crowd control (Twitch Plays Pokémon, 2014): moderate.** A crowd steering one artifact; for the distributed
+  control surface in Future Work.
 
 ## related work in products
 - amorph
