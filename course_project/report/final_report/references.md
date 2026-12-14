@@ -393,6 +393,15 @@ The heart of "continuous", "many changes in flight" and "the UI never blocks".
 
 ### Expressive intent versus technical parameters
 
+**Porcello 2004, "Speaking of Sound"** · `porcello2004speaking` · *checked against the PDF*
+- Engineers are trained to translate musicians' words into technical moves. p. 739: "If, for example, a guitarist
+  tells an engineer that her sound is too 'thin', the engineer must be able to translate that spatial metaphor …
+  Take away some 800–1100s (Hz), add some 150–300s, and retranslate into a spatial metaphor: the guitar now sounds
+  more 'full'." p. 747: codified terms, "'boxy' referring quite specifically to an overabundance of sounds around
+  250–500 Hz". pp. 746–747: five strategies for talking about sound: singing/vocables, lexical onomatopoeia, pure
+  metaphor, association (citing other recordings), evaluation. **Use:** Introduction (studio talk); association
+  and singing are precedents for directions by reference and by demonstration.
+
 **Cartwright & Pardo 2013, Social-EQ** · `cartwright2013socialeq`
 **Stables et al. 2014, SAFE** · `stables2014safe`
 **Seetharaman & Pardo 2016, Audealize** · `seetharaman2016audealize`
