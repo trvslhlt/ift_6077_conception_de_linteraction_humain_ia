@@ -125,12 +125,15 @@ simple turn-taking between the writer and the AI" and lets writers steer a story
 lets writers "immediately hear" changes to a performance [wang2026script2screen]. Sensecape and VISAR argue against
 the linear chat as the only view of the interaction [suh2023sensecape; zhang2023visar]. In music, live coding has long
 changed the code of a running performance without stopping the sound [**TODO** check: Collins et al. 2003], and LLM
-agents now edit live-coding patterns alongside a performer, each with a visible cursor **[TODO: cite the NIME 2026
-"Multi-Agent Swarm Syntax" paper; add to bib]**. Adaptive game music changes at bar boundaries in response to events
-without stopping (LucasArts' iMUSE, 1991) **[TODO: check]**. The Fairy Cursor keeps an AI assistant at the user's
-cursor for "in-the-flow" help, and reports how users "tolerate presence" and "interpret initiatives"
-[**TODO** add to bib: Cao, Hollan & Xia 2026, DIS]. TakeDo is in-the-flow in time rather than in space: directions
-are given and carried out while the music plays.
+agents now edit Strudel live-coding patterns alongside a performer, each "through distinct cursors", with concurrent
+human and agent edits kept consistent; its authors observe that "visible machine participation shifts the performer
+from direct creation toward curation" [hollowell2026swarm]. It is the closest prior work on agents editing during a
+performance, but its object is code, not a DAW project. Adaptive game music changes at bar boundaries in response to events
+without stopping (LucasArts' iMUSE, 1991) **[TODO: check]**. The Fairy Cursor attaches an AI assistant to the
+user's cursor for "lightweight, continuous, in-the-flow help", noting that "chat-based agents are powerful for
+explicit requests, but pull users out of their workflow"; its study found "clear communication of the assistant's
+state and intent" critical [cao2026fairycursor]. TakeDo is in-the-flow in time rather than in space: directions are
+given and carried out while the music plays, and each direction's card communicates its state.
 
 ### 2.3 Music: semantic audio, generation and real-time control
 
@@ -312,11 +315,18 @@ is readily perceived, interpreted, and evaluated" [hutchins1985direct, p. 318]. 
 itself is the main feedback, and it is only available while the music plays. This is why continuity matters to the
 theory and not only to convenience: a turn-based assistant opens the gulf of evaluation on every request, because the
 producer must stop, wait, and listen again to judge the result, comparing it with a version they now only remember.
-In TakeDo the producer hears a change on the next bar, against the music they were just hearing. TakeDo adds the card's state and the
-team's short reply. But working through concurrent agents creates an evaluation problem that direct manipulation
-theory does not address. Norman's action cycle assumes one action, its evaluation, then the next [norman1986cognitive];
-in TakeDo several cycles overlap, and the producer must work out *which* direction made the sound they just heard.
-Cards that each own their changes help; they do not solve it.
+Norman names this cost directly: "if the change in system state does not occur immediately following the execution
+of the action sequence, the resulting delay can severely impede the process of evaluation, for the user may no
+longer remember the details of the intentions or the action sequence" [norman1986cognitive, p. 41 **(check page)**]. In TakeDo the
+producer hears a change on the next bar, against the music they were just hearing. TakeDo adds the card's state and the
+team's short reply. But working through concurrent agents creates an evaluation problem the theory only partly anticipates. Norman
+already noted that "real activity does not progress as a simple sequence of stages", and that a person monitoring
+"a complex, ongoing operation" works reactively, from what they observe [norman1986cognitive, pp. 41–42 **(check pages)**]. A producer
+directing agents during playback is in that position, with a difference: the changes they are evaluating were not
+made by their own hand, several are landing at once, and the outcome is heard as one mix. To evaluate, the producer
+must first work out *which* direction made the sound they just heard: a problem of attribution that the gulf of
+evaluation, framed around one user's own action, does not name. Cards that each own their changes help; they do not
+solve it.
 
 **Direct engagement and the intermediary.** Hutchins et al. describe direct engagement as "a feeling of involvement
 directly with a world of objects rather than of communication with an intermediary" [hutchins1985direct, p. 332].
@@ -326,13 +336,17 @@ so that after a direction is given, the producer's engagement with it can again 
 untouched and fully usable, in line with Maes's requirement that users can "bypass the agent"
 [shneiderman1997direct].
 
-**Mixed initiative and the cost of a wrong guess.** Horvitz frames an agent's decision to act on an uncertain
-inference as a trade between the benefit of acting and the cost of being wrong [horvitz1999principles]. Reversibility
-lowers that cost: because ✗ takes a direction back cleanly, even halfway, TakeDo can act at once on its best
-interpretation instead of asking first, and the producer can judge it by ear. Shneiderman made the matching point
-for the user's side: "easy reversibility reduces user anxiety about making mistakes" [shneiderman1983direct, p. 58 **(check page)**];
-here it also lowers the stakes of the agents' mistakes. Asking first would break the music's
-flow; acting reversibly keeps it.
+**Mixed initiative and the cost of a wrong guess.** Horvitz's principles for mixed-initiative interfaces ask
+agents to infer "ideal action in light of costs, benefits, and uncertainties", to provide "efficient means by which
+users can directly invoke or terminate the automated services", and to minimise "the cost of poor guesses, including
+appropriate timing out and natural gestures for rejecting attempts at service" [horvitz1999principles, pp. 159–160].
+TakeDo follows the last two closely: ✗ is a one-gesture termination that also undoes, and changes are timed to the
+bar. It departs from another. Horvitz recommends "doing less" under uncertainty, to "minimize the need for costly
+undoing or backtracking"; TakeDo instead acts at once on its best interpretation, because in TakeDo undoing is not
+costly: ✗ glides the music back within a couple of bars, without stopping it. Reversibility changes the trade Horvitz
+describes, and asking first would break the music's flow. Shneiderman made the matching point for the user's side:
+"easy reversibility reduces user anxiety about making mistakes" [shneiderman1983direct, p. 58 **(check page)**]; here
+it also lowers the stakes of the agents' mistakes.
 
 **Demonstration.** When the producer rides a control by hand and asks for "more like that", the hand movement is a
 demonstration in Myers's sense [myers1992demonstrational]: TakeDo infers a kind of motion and produces something
@@ -379,7 +393,7 @@ representation can be shared, moved and multiplied.
   nothing, or a part that fails silently, has been our most frequent defect.
 - **No sense of the agents' work in place.** Cards and the activity column show what is happening, but not *where* in
   the song: there is nothing like the agents' cursors in the timeline that the professor suggested, or the Fairy
-  Cursor's in-place presence.
+  Cursor's in-place presence [cao2026fairycursor].
 - **Discovery.** Little in the interface shows what TakeDo can do, beyond the starter controls.
 - **The metaphor's mismatch.** A real session team pushes back and suggests ideas; TakeDo's agents comply. The
   metaphor invites human expectations that the agents do not meet, a known barrier for non-experts
@@ -413,7 +427,8 @@ served by code and the decision model, and how often a dial or switch has no aud
 ### 6.2 Other directions
 
 - **The agents' work in place:** marking where each direction's edits land on the timeline, and letting the producer
-  drag or block them there, as the professor suggested [**TODO** cite the Fairy Cursor].
+  drag or block them there, as the professor suggested, in the
+  manner of the Fairy Cursor [cao2026fairycursor] or the live-coding agents' visible cursors [hollowell2026swarm].
 - **Agents that listen:** analysing the rendered audio to check that a change had the intended effect.
 - **The inputs and surfaces of Section 4.1,** starting with speech, which the original proposal planned.
 - **Richer knowledge:** linking the producer's vocabulary to facts about styles and instruments, so that taste
@@ -447,5 +462,4 @@ change theirs to edit.
   markdown until settled, then LaTeX.
 - **Numbers to check before submitting:** 0.1 s, 15.8 s vs 75 s, ~5 s for the sound switch, 136 → ~170 BPM, 21
   styles, 30 s+ for agents. They come from `report_notes.md` and the demo script.
-- **Add to the bib:** the Fairy Cursor (Cao, Hollan & Xia, DIS 2026, doi 10.1145/3800645.3813082), the NIME 2026
-  Strudel agents paper, Porcello 2004, Collins et al. 2003.
+- **Add to the bib:** Porcello 2004, Collins et al. 2003 (the Fairy Cursor and the NIME 2026 paper are in).

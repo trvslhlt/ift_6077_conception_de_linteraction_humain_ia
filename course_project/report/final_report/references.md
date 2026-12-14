@@ -92,8 +92,21 @@ and the gulfs are the strongest fit (see "Missing from My take" in `../outline.m
 **Norman 1986, "Cognitive Engineering"** · `norman1986cognitive`
 - In Norman & Draper (eds.), *User Centered System Design*, pp. 31–61: the source of the seven stages of action. The
   outline uses the action cycle (one action, its evaluation, then the next) to discuss many changes in flight.
-- **No open copy found.** Quote it from a library copy, or cite Hutchins et al. 1985 (above) for the gulfs and
-  Norman only for the stages. *The Design of Everyday Things* (revised ed., 2013) also has the seven stages.
+- **Checked** against the PDF in `../referenced_papers/` (2026-12-14). Pages are the book's; check the exact page.
+- **The seven stages (Fig. 3.3):** establishing the goal; forming the intention; specifying the action sequence;
+  executing the action; perceiving the system state; interpreting the state; evaluating the system state with
+  respect to the goals.
+- **Bridging the gulf of evaluation (pp. 40–41):** "Evaluation requires comparing the interpretation of system state
+  with the original goals and intentions."
+- **Delay (p. 41):** "if the change in system state does not occur immediately following the execution of the action
+  sequence, the resulting delay can severely impede the process of evaluation, for the user may no longer remember
+  the details of the intentions or the action sequence."
+  - **Use:** the continuity argument: a turn-based assistant delays evaluation on every request.
+- **Not a strict sequence (pp. 41–42):** "Real activity does not progress as a simple sequence of stages. Stages
+  appear out of order, some may be skipped, some repeated." And on monitoring "a complex, ongoing operation", the
+  person works reactively, "responding to events, as opposed to starting with goals and intentions."
+  - **Use:** Norman anticipated overlap; what he didn't name is attribution: which of several agents' changes made
+    what you hear.
 
 ### Delegation and direct manipulation together
 
@@ -122,8 +135,17 @@ and the gulfs are the strongest fit (see "Missing from My take" in `../outline.m
 ### Mixed initiative
 
 **Horvitz 1999, "Principles of Mixed-Initiative User Interfaces"** · `horvitz1999principles`
-- **Look at:** acting on uncertain inferences by weighing the cost of a wrong action against the benefit; the
-  principles on dialogue to resolve uncertainty and on easy invocation and dismissal.
+- **Checked** against the PDF in `../referenced_papers/` (2026-12-14); the principles span pp. 159–160.
+- (4) "Inferring ideal action in light of costs, benefits, and uncertainties."
+- (6) "providing efficient means by which users can directly invoke or terminate the automated services."
+- (7) "Designs for services and alerts should be undertaken with an eye to minimizing the cost of poor guesses,
+  including appropriate timing out and natural gestures for rejecting attempts at service."
+- (8) "A preference for "doing less" but doing it correctly under uncertainty can provide user's with a valuable
+  advance towards a solution and minimize the need for costly undoing or backtracking."
+- (1) "It is important to provide automated services that provide genuine value over solutions attainable with
+  direct manipulation."
+- **Use:** TakeDo follows (6) and (7) (✗ as one gesture; changes timed to the bar) and departs from (8): it acts at
+  once, because its undo is cheap (✗ glides back without stopping the music).
 - **Use:** reversibility (✗ even halfway) lowers the cost of a wrong guess, so TakeDo can act at lower
   confidence. If "mixed-initiative" goes in the subtitle, this needs real engagement (and an account of what the
   agents do on their own initiative).
@@ -563,7 +585,29 @@ into existing tools.
 Filled on 2026-12-11: BibTeX for every reference here; Hutchins et al. quotes (OCR of the course scan);
 Coding2Anything checked against the PDF, with §6 and §7; Myers quotes from the book version.
 
-- **Norman 1986:** no open copy. A quote for the seven stages, if the report uses them.
 - **Neale & Carroll 1997:** no open copy. Quotes on mismatches between metaphor and system.
 - **Myers 1992:** check the book-version quotes against the IEEE article, or cite the chapter.
 - **Hutchins et al.:** check the OCR quotes' punctuation against the scan.
+
+## 12. Added 2026-12-14
+
+**Cao, Hollan & Xia 2026, "Exploring Fairy Cursor as a Form of AI Agent for In-the-Flow Assistance"** (DIS '26) ·
+`cao2026fairycursor`
+- Suggested by the professor. **Checked** against the PDF in `../referenced_papers/`.
+- **Abstract:** an assistant at the cursor "promises lightweight, continuous, in-the-flow help, but also introduces
+  unique risks of intrusion"; findings on "how users tolerate presence, interpret initiatives, and balance assistance
+  with ongoing engagement."
+- **Introduction:** "Chat-based agents are powerful for explicit requests, but pull users out of their workflow."
+  "Autonomous agents can perform complex procedures, but often take over the interface, leaving little room for
+  shared control or in-the-moment adjustment."
+- **Findings:** critical factors include "temporally appropriate intervention, clear communication of the
+  assistant's state and intent, sensitivity to task context, and support for evolving personalization over time."
+- **Use:** in-the-flow help in space (the cursor) versus TakeDo's in time (during playback); the agents' work shown in
+  place as future work.
+
+**Hollowell, Bennett & Marshall 2026, "Multi-Agent Swarm Syntax: An Approach to Live Coding with AI"** (NIME '26,
+pp. 1355–1359) · `hollowell2026swarm`
+- **Checked** against the abstract on nime.org. LLM agents in Strudel "edit code through distinct cursors",
+  concurrent human and agent edits through a CRDT; "visible machine participation shifts the performer from direct
+  creation toward curation, while preserving the performative "liveness" of live coding."
+- **Use:** the closest prior work on agents editing during a performance; its object is code, not a DAW project.
