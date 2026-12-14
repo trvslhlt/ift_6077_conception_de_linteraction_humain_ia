@@ -22,3 +22,6 @@ build/
 .vscode/*
 !.vscode/settings.json
 *.swp
+
+# Papers kept locally for checking quotes (copyrighted, large)
+/course_project/report/referenced_papers/
