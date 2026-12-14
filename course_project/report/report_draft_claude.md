@@ -1,465 +1,437 @@
 # TakeDo: Continuous Music Composition and Performance via AI Control of Editable Artifacts
 
-Claude's first full draft (2026-12-14), written from `report_draft.md`, `report_notes.md`, `final_report/references.md`
-and the professor's feedback on the proposal (`proposal_feedback.md`). Citations are bib keys in
-`final_report/references.bib`, written `[key]`. **[TODO]** marks something only the author can supply or check.
-Figures are placeholders.
+Claude's draft, version 2 (2026-12-14), revised against the full assignment and its grading criteria. Citations are bib
+keys in `final_report/references.bib`, written `[key]`. **[TODO]** marks something only the author can supply or
+check. Figures are placeholders. Notes for the author are at the end.
+
+**Terms used throughout (keep them fixed):** *producer* (the person using TakeDo); *direction* (a request in words);
+*card* (the panel item for one direction); *control* (a dial, switch, choice or button on a card); *agents* (the AI
+programs that carry out directions); *project* (the producer's openDAW song).
 
 ---
 
 ## Abstract
 
-Digital audio workstations (DAWs) give musicians precise control over every note, sound and setting, but they accept
-only technical operations, while musicians think in terms of intent: the chorus should lift, the bass should sit under
-the kick. Generative AI closes this gap by rendering finished audio, which takes the work out of the musician's
-hands; AI assistants that edit a DAW project do so one request at a time, between listens. We present **TakeDo**, a
-prototype in which a producer gives *directions* in plain language while the music plays, and AI agents turn each one
-into edits on the producer's own project, landing on the next bar without stopping playback. TakeDo turns each
-direction into an object the producer can see and act on: a card that shows the work as it lands, can be kept or
-taken back even halfway, and carries controls built for that direction, such as a dial that blends the song toward
-drum and bass. Direction is handled at three speeds (code, a fast decision model, then language-model agents), so
-that most changes are heard within a bar or two and several can be in flight at once. Drawing on the theory of direct
-manipulation, we argue at two levels: that for a temporal medium, uninterrupted playback is itself the continuous
-representation of the object of interest, which turn-based AI assistants break; and that language can serve as a way
-to *create* objects of direct manipulation rather than to replace them. We discuss what this means for the gulfs of execution and evaluation when the user works through
-agents rather than on the project directly.
+Music software gives precise control over every note and sound. But it only accepts technical steps, while musicians
+think in goals: "the chorus should lift." AI music generators accept such goals, but they return new audio that the
+musician cannot edit. AI assistants that edit a project work one request at a time, with the music stopped. We
+present TakeDo. In TakeDo, a producer types directions while the music plays. AI agents turn each direction into
+edits to the producer's own project, and the edits land on the next bar. The music never stops. Each direction
+becomes a card. The card shows the work as it lands. It can be kept or taken back, even halfway. It can also carry
+controls made for that direction, such as a dial that blends the song toward drum and bass. We ground the design in
+direct manipulation. For sound, the music playing is the continuous view of the object of interest, so the music
+should not stop. And a direction in words can create objects to manipulate by hand, instead of replacing them. We
+discuss what this means for the gulfs of execution and evaluation when the producer works through agents.
 
 ## 1 Introduction
 
-A self-producing musician plays back a draft and hears that the chorus does not lift. The fix has no single control.
-It is spread across note velocities, the parts that play, the balance between tracks, the sounds, and the tempo. The
-musician has to work out which parameters to change, on which tracks, and by how much. A DAW offers every one of
-those operations, but only as operations: the gap between "make the chorus lift" and the edits that achieve it is
-the user's to cross. In the terms of Hutchins, Hollan and Norman, the *semantic distance* between the musician's
-intentions and the DAW's language is large [hutchins1985direct].
+**Music software asks musicians to translate their goals into many small technical steps.** A producer plays back a
+draft and hears that the chorus does not lift. No single control fixes this. The fix is spread over note loudness,
+which parts play, the balance between tracks, the sounds and the tempo. A digital audio workstation (DAW) offers all
+of these steps. But the producer must work out which ones to take, on which tracks, and by how much. Hutchins,
+Hollan and Norman call this gap between what a person wants and what the interface's language can say *semantic
+distance* [hutchins1985direct].
 
-That distance falls differently on different people. Newcomers face all of it: they must learn the DAW's concepts,
-its devices and their parameters, and some music theory and mixing practice, before an idea can become a sound.
-Experienced producers have automated much of the crossing, so the DAW feels direct to them; but, as Hutchins et al.
-note, "automatization does not reduce the semantic distance that must be spanned; the gulfs between a user's
-intentions and the interface must still be bridged by the user" [hutchins1985direct, p. 327]. Experts pay in time
-(building macros, programming automation, navigating plugins with unstandardised interfaces) and in reach: an idea
-that spans many tracks cannot be performed live with two hands.
+**This distance costs beginners and experts in different ways.** Beginners face all of it. They must learn the DAW,
+its instruments and effects, and some music theory before an idea can become a sound. Experts have learned to cross
+the gap quickly, so the DAW feels direct to them. But practice "does not reduce the semantic distance"; the user
+still has to bridge it [hutchins1985direct, p. 327]. Experts pay in time: building macros, drawing automation,
+learning each plugin's layout. And an idea that spans many tracks cannot be played live with two hands.
 
-Musicians already have a way of working across this gap: they talk. In a studio, a producer listens and gives notes
-("push the vocal into the chorus", "play the hats looser"), and engineers and session players turn them into moves
-on the console and the instruments, often while the track plays. Studio talk about sound is a practised,
-professional vocabulary [**TODO** check and cite Porcello 2004, "Speaking of Sound"], and the words producers use for
-sound ("warm", "bright") map consistently enough to settings that they have been crowdsourced into effect presets
-[cartwright2013socialeq; stables2014safe; seetharaman2016audealize].
+**In studios, people cross this gap by talking.** A producer listens and gives directions ("push the vocal into the
+chorus", "play the hats looser"). Engineers and session players turn them into moves on the console and the
+instruments, often while the track plays. Studio talk about sound is a skill that engineers learn [**TODO** check
+and cite Porcello 2004]. The words producers use for sound, like "warm" or "bright", are shared enough to be mapped
+to effect settings [cartwright2013socialeq; stables2014safe].
 
-Current AI tools take up this way of working only in part. Text-to-music generators accept expressive descriptions,
-but answer with new audio, a closed artifact the musician can regenerate but not shape [copet2023musicgen;
-hammad2025vibe]. AI assistants that edit a DAW project from language now exist, in research [elkins2025dawzy] and in
-products (Section 2.4), but each request is a turn: the user asks, the assistant edits, the user listens again.
+**Current AI tools support this way of working only in part.** Music generators take a description and return new
+audio [copet2023musicgen]. The musician can ask again, but cannot shape the result [hammad2025vibe]. Newer assistants
+edit the musician's own project from a typed request [elkins2025dawzy]. But each request is a turn: ask, wait, then
+play the music again to judge the result.
 
-**TakeDo** keeps the producer in the music. The producer gives *directions* (we use this word rather than "notes",
-which in music means something else) in text while the track plays. AI agents turn each direction into edits on the
-producer's own project in openDAW, an open-source web DAW [michelle2026opendaw]: tracks, notes, instruments,
-effects, automation and tempo. Changes land on the next bar, several directions can be in flight at once, and the
-interface never blocks while work is under way. The name plays on "take two": in a studio a *take* is one recorded
-performance, and every take in TakeDo can be redone; *do* is the direction the producer gives.
+**TakeDo lets a producer give directions while the music plays.** The producer types a direction. AI agents turn it
+into edits to the producer's own project in openDAW, an open-source DAW that runs in the browser
+[michelle2026opendaw]. The edits can change tracks, notes, instruments, effects, automation and tempo. They land on
+the next bar, and the music never stops. Several directions can be in progress at once, and the interface never
+blocks. The name plays on "take two": in a studio, a *take* is one recorded performance, and any take in TakeDo can
+be redone; *do* is the direction.
 
-Our main concern in this report is not the agent machinery but the interaction it makes possible, and how it
-relates to direct manipulation. A fair objection to a language interface over a DAW is that the DAW's continuous
-representation of the music is direct manipulation "by virtue of using a DAW" (the professor's feedback on our
-proposal), not by anything the language layer adds. We take the objection seriously, and answer it at two levels.
+**We ground TakeDo in direct manipulation, at two levels.** Our proposal claimed direct manipulation for TakeDo. A
+fair objection is that the DAW already shows the music, so the direct manipulation comes from the DAW, not from
+TakeDo. Our first answer is about the approach. Sound exists only in time. The music is only present while it
+plays. So for sound, the *continuous representation of the object of interest* [shneiderman1983direct] is the music
+playing. Assistants that stop the music for each request break it. Our second answer is about this system. TakeDo
+makes each direction an object the producer can see and act on: a card with its own controls, which can be kept or
+taken back. Words create the objects; the hands then work them. In Beaudouin-Lafon's terms, each control is an
+*instrument* for a direction [beaudouinlafon2000instrumental].
 
-*The approach: continuity of playback.* Sound exists only in time. A DAW's timeline and meters show *about* the
-music; the music itself is perceived only while it plays. For audio, then, the continuous representation of the
-object of interest that direct manipulation requires [shneiderman1983direct] is the playback itself, and every
-interaction that stops the music to make a request, wait and listen again breaks it. Turn-based AI assistants break
-it on every request. An approach in which directions are carried out *while the music plays* keeps the object of
-interest continuously present, and brings work through an AI closer to direct manipulation's ideal rather than
-further from it.
-
-*The implementation: directions as objects.* TakeDo also makes *the directions themselves* objects of interest:
-each direction becomes a card that shows its work, can be kept or reverted, and carries controls built for it.
-Language becomes a way to create direct-manipulation instruments [beaudouinlafon2000instrumental] rather than an
-alternative to them.
-
-**Contributions.**
-1. **TakeDo**, a working system in which AI agents edit the user's own, editable DAW project during playback, with
-   several directions in flight and a non-blocking interface (an artifact contribution). We found no product or
-   paper that combines editing the user's existing project with acting live (Section 2.4). We argue that this
-   continuity is itself a direct-manipulation property for a temporal medium: the playing music is the continuous
-   representation of the object of interest.
-2. **Directions as objects:** each direction is reified as a card with its own state, reversibility and generated
-   controls, so that language creates objects of direct manipulation (a design principle).
-3. **Three-speed handling of direction** (code, then a fast decision model, then agents), which keeps most changes
-   within the musical time of a bar or two and makes continuous interaction practical.
-4. An **analysis of the gulfs of execution and evaluation** when a user works through concurrent agents, including
-   where direct manipulation theory stops giving guidance.
+**This paper makes four contributions:**
+1. TakeDo, a working system in which AI agents edit the producer's own project while it plays, with several
+   directions in progress at once. We found no other system that does both (Section 2.4).
+2. Directions as objects: each direction becomes a card with its own state, controls, and a way to take it back.
+3. Three speeds for handling directions (plain code, then a fast decision model, then agents), so that most changes
+   are heard within a bar or two.
+4. An analysis of the gulfs of execution and evaluation when a person works through several agents at once.
 
 ## 2 Related Work
 
-### 2.1 Language combined with direct manipulation
+*Table 1 (single column): how TakeDo compares to the closest work.*
 
-The tension between delegating to agents and manipulating objects directly is old. Shneiderman argued for
-interfaces where users "feel in control" and "the system is predictable"; Maes replied that agents "are not an
-alternative for direct manipulation" and that "users still need to be able to bypass the agent"
-[shneiderman1997direct]. Recent systems combine the two. DirectGPT applies Shneiderman's principles
-[shneiderman1983direct] to an LLM interface, with a continuous representation of generated objects, manipulable
-outputs and undo; participants were 50% faster than with a chat baseline [masson2024directgpt]. Stylette turns a
-styling goal in language into changes to many CSS properties [kim2022stylette]. Closest to TakeDo's controls,
-DynaVis "synthesizes a persistent widget" after each language edit to a chart, which participants preferred over
-language alone [vaithilingam2024dynavis]; Malleable Prompting reifies the preferences in a prompt as sliders and
-toggles [zhang2026widgets]; Spatula generates in-situ attribute controls for motion graphics, a time-based medium
-[li2026spatula]; and AI-Instruments reify prompts as reusable instruments [riche2025aiinstruments], following
-Beaudouin-Lafon's notion of an instrument as "the reification of one or more commands"
-[beaudouinlafon2000instrumental]. The closest design is AniMate's *narrative motion blocks*, "clip-like components
-located on a timeline that let animators specify animated behaviors with a combination of textual and manual input"
-[bourgault2025motionblocks]. An animator names an action ("roll"), and the system generates sliders for it; a path
-drawn by hand creates a block too, much as a demonstration does in TakeDo. The authors suggest that "identifying one or
-multiple dimensions that can be represented and controlled manually to constrain the LLM's outcome" could help bring
-language into other domains; their evaluation, with three professional animators, found the generated parameters
-"effective for focusing on one action at a time". TakeDo shares the move from language to a control bound to a
-time-based object, but in a medium that keeps playing: the blocks are authored while the animation is stopped, while
-TakeDo's directions are created, steered and taken back during playback, several at once.
+| | Edits the user's own work | Acts while the music plays | Words create controls | Several requests at once |
+|---|---|---|---|---|
+| Music generators (Suno, MusicGen) | no | no | no | no |
+| DAW assistants (DAWZY, Logic Pro 13, FL Studio) | yes | no | no | no |
+| Live generation (Lyria RealTime) | no (own audio) | yes | no | no |
+| Live-coding agents [hollowell2026swarm] | yes (code) | yes | no | yes |
+| DynaVis, Malleable Prompting | yes | not a medium in time | yes | no |
+| AniMate [bourgault2025motionblocks] | yes | no | yes | no |
+| **TakeDo** | **yes** | **yes** | **yes** | **yes** |
 
-### 2.2 Steering while the work unfolds
+### 2.1 Agents versus direct manipulation
 
-Several systems argue against turn-taking with generative AI. TaleBrush notes that "existing systems often leverage
-simple turn-taking between the writer and the AI" and lets writers steer a story with a sketched curve
-[chung2022talebrush]; PromptPaint allows "changing of prompts during generation" [chung2023promptpaint]; Script2Screen
-lets writers "immediately hear" changes to a performance [wang2026script2screen]. Sensecape and VISAR argue against
-the linear chat as the only view of the interaction [suh2023sensecape; zhang2023visar]. In music, live coding has long
-changed the code of a running performance without stopping the sound [**TODO** check: Collins et al. 2003], and LLM
-agents now edit Strudel live-coding patterns alongside a performer, each "through distinct cursors", with concurrent
-human and agent edits kept consistent; its authors observe that "visible machine participation shifts the performer
-from direct creation toward curation" [hollowell2026swarm]. It is the closest prior work on agents editing during a
-performance, but its object is code, not a DAW project. Adaptive game music changes at bar boundaries in response to events
-without stopping (LucasArts' iMUSE, 1991) **[TODO: check]**. The Fairy Cursor attaches an AI assistant to the
-user's cursor for "lightweight, continuous, in-the-flow help", noting that "chat-based agents are powerful for
-explicit requests, but pull users out of their workflow"; its study found "clear communication of the assistant's
-state and intent" critical [cao2026fairycursor]. TakeDo is in-the-flow in time rather than in space: directions are
-given and carried out while the music plays, and each direction's card communicates its state.
+**A long debate asks whether agents and direct manipulation can work together.** Shneiderman argued that users should
+"feel in control" and that "the system is predictable". Maes replied that agents "are not an alternative for direct
+manipulation", and that users must be able to "bypass the agent" [shneiderman1997direct]. Horvitz proposed rules for
+when an agent should act and when it should ask [horvitz1999principles]. TakeDo sides with Maes. The agents work on
+top of a DAW that stays fully usable, and the producer's own hand always wins.
 
-### 2.3 Music: semantic audio, generation and real-time control
+**Recent systems turn words into controls the user can move.** DirectGPT applies Shneiderman's rules to a chat model:
+the user sees the objects and can undo. Its users were 50% faster than with plain chat [masson2024directgpt].
+DynaVis edits a chart from a request, then adds "a persistent widget" for further changes; users preferred it to
+words alone [vaithilingam2024dynavis]. Malleable Prompting turns the preferences in a prompt into sliders and toggles
+[zhang2026widgets]. AI-Instruments turn prompts into reusable instruments [riche2025aiinstruments]. The closest is
+AniMate. Its "narrative motion blocks" sit on an animation timeline. A phrase like "roll" on a block creates sliders
+for that motion [bourgault2025motionblocks]. TakeDo shares this idea, but in a medium that keeps playing. AniMate's
+blocks are made with the animation stopped. TakeDo's directions are made, steered and taken back while the music
+plays.
 
-Semantic audio research maps descriptive words to effect settings [cartwright2013socialeq; stables2014safe;
-seetharaman2016audealize], and language models can now predict effect parameters from text [doh2025llm;
-chu2025text2fx]; each makes one kind of adjustment, outside playback. Automatic mixing sets levels across tracks
-without direction [deman2017ten]. Text-to-music models generate audio from prompts [copet2023musicgen]; interfaces
-for them help creators explore prompts and outputs [yakura2023iteratta; hammad2025vibe], and steering tools give
-novices more ownership of generated music [louie2020novice]. Loop Copilot uses an LLM to conduct an ensemble of
-music models across dialogue turns, but edits generated audio, not a project [zhang2023loopcopilot]. On the
-performance side, the Radio Baton and Conductor Program let performers shape a stored score's tempo and dynamics as
-it plays [mathews1991radio], through fixed mappings [hunt2003mapping]; a gesture's sound must follow within about
-10 ms [wessel2001intimate], far faster than any language model, which is why TakeDo's controls run in code once
-built.
+### 2.2 Turn-taking versus steering during the work
 
-### 2.4 AI in production tools
+**Several systems argue against taking turns with AI.** TaleBrush notes that most writing tools "leverage simple
+turn-taking" and lets writers steer a story with a sketched line [chung2022talebrush]. PromptPaint lets users change
+prompts "during generation" [chung2023promptpaint]. Sensecape and VISAR argue against a linear chat as the only view
+[suh2023sensecape; zhang2023visar]. The Fairy Cursor keeps an AI helper next to the mouse cursor. Its authors note
+that chat-based agents "pull users out of their workflow" [cao2026fairycursor]. TakeDo stays in the user's flow in
+time rather than in space.
 
-Most of the industry's AI effort renders finished audio (full-song generators such as Suno and Udio; stem
-separation) or analyses a stopped project and proposes settings (mastering and mixing assistants). Assistants that
-operate a DAW from language arrived in 2025–2026: DAWZY turns text and voice into reversible ReaScript edits in REAPER
-[elkins2025dawzy]; Logic Pro 13 and FL Studio added chat assistants that create tracks and change levels and
-plugin parameters; monody and Chorus edit notes, devices and automation with per-request undo or review; and
-Model Context Protocol servers let general agents drive Ableton Live or REAPER. All are framed as operating the
-studio between listens: none documents edits that land during playback. Real-time systems exist, but generate their
-own audio stream (Google's Lyria RealTime) or edit code (the live-coding agents above). **[TODO: footnote URLs; these
-are from vendor pages and press, checked 2026-12-11.]**
+**Music has its own tradition of changing a piece while it plays.** Live coders rewrite the code of a running piece
+without stopping the sound [**TODO** check: Collins et al. 2003]. In a recent system, AI agents edit live code next to
+the performer, each with its own cursor; the performer shifts "from direct creation toward curation"
+[hollowell2026swarm]. Game music has long switched parts on bar lines in response to play [**TODO** check: iMUSE,
+1991]. Max Mathews' Conductor Program let a performer shape the tempo and loudness of a stored score as it played
+[mathews1991radio]. These systems change music live, but none edits a DAW project from directions in words.
+
+### 2.3 Generating audio versus shaping a project
+
+**Most music AI makes new audio or fixes one setting.** Text-to-music models create audio from a prompt
+[copet2023musicgen]. Interfaces for them help users explore prompts [yakura2023iteratta], and steering tools give
+beginners more sense of ownership [louie2020novice]. Loop Copilot uses a language model to direct several music
+models, but it edits generated audio, not a project [zhang2023loopcopilot]. Other work maps words to one effect's
+settings, from crowd data [cartwright2013socialeq; seetharaman2016audealize] or from language models
+[doh2025llm; chu2025text2fx]. Automatic mixing sets levels without direction [deman2017ten]. Each makes one kind of
+change, with the music stopped.
+
+### 2.4 AI in music products
+
+**Products now edit DAW projects from words, but only between listens.** DAWZY turns text and voice into reversible
+script edits in the REAPER DAW [elkins2025dawzy]. In 2026, Logic Pro and FL Studio added chat assistants that create
+tracks and change levels and plugin settings. Other new tools edit notes, devices and automation, with undo per
+request. None of them says it can edit while the music plays. Live systems exist, like Google's Lyria RealTime, but
+they generate their own audio stream. **[TODO: footnote URLs; from vendor pages and press, checked 2026-12-11.]**
+Table 1 sums up the gap TakeDo fills.
 
 ## 3 TakeDo
 
 ### 3.1 A session
 
-*Figure 1 (double column): the TakeDo panel beside openDAW during playback: the chat, direction cards with their
-controls, the team members' cards, and the activity column. [TODO screenshot]*
+*Figure 1 (two columns): TakeDo beside openDAW during playback. [TODO screenshot]*
 
-The producer opens a project in openDAW, here an arrangement of a Bach piece with a walking bass that is present
-but switched off, and opens the TakeDo panel beside it. The panel asks whether this is a *Compose* session (anything
-may change, at once) or a *Perform* session (changes glide in, nothing is lost); we describe Perform, which is where
-TakeDo differs most from other tools. The music starts and keeps playing for the rest of the session.
+**A session starts from an existing project.** Here the producer opens an arrangement of a Bach piece with a walking
+bass that is switched off. The TakeDo panel asks for a mode. *Compose* changes anything at once. *Perform* glides
+every change in and never deletes anything. We describe Perform. The music starts and plays for the whole session.
 
-**Orientation.** The team first analyses the project to orient its work, and offers starter controls on its cards:
-the composer's tempo, a switch for each parked part, an EQ from the sound designer. The producer's first action is
-not a request but a click: the bass switch brings the walking bass in at once.
+**The agents first study the project and offer controls.** They list the parts and suggest starting points: a tempo
+dial, a switch for each part that is off, an EQ. The producer's first action is a click, not a request. The bass
+switch brings in the walking bass at once.
 
-**A musical direction.** The producer types **"half-time main melody"**. From the next bar the melody plays at half
-speed, same notes. The direction is musical, not technical, and no model was needed to carry it out.
+**The producer gives a musical direction.** "Half-time main melody." From the next bar, the melody plays at half
+speed with the same notes. No AI model was needed; plain code did it.
 
-**A style, carried over.** **"Evolve into dnb"**: the reply and the first change arrive in about a tenth of a second,
-and over four bars the drums give way to an 808/909 kit, a 303 bass and a Rhodes come in one at a time, and the tempo
-climbs from 136 to about 170. The song changes style without losing what made it this song: the melody and harmony
-carry over into the new arrangement. A card for the direction appears with a **DnB dial**.
+**The producer changes the style.** "Evolve into dnb." The first change arrives in about a tenth of a second. Over four
+bars, a new drum kit, bass and keyboard come in one at a time, and the tempo climbs from 136 to about 170. The
+melody and harmony stay. A card for the direction appears, with a dial labelled "DnB".
 
-**Partial application.** Moving the dial to the middle blends the song before with the drum-and-bass version, at
-once: a large change can be applied in part, and the amount is set by hand, not by rephrasing.
+**The producer sets how far.** Moving the dial to the middle blends the old song with the drum-and-bass version, at
+once. A big change can be applied in part, by hand.
 
-**A direction from a non-expert.** **"Add a warm background"** names a feeling, not an instrument. Pads come in,
-fading from the next bar, and other pad sounds are offered on the composer's card. **"Lower the background"** then
-refers to what was just added.
+**A beginner's direction works too.** "Add a warm background" names a feeling, not an instrument. Pads fade in from
+the next bar, and other pad sounds appear as choices. "Lower the background" then refers back to the pads.
 
-**Reversal at two levels.** **"Now go to jazz"**: jazz parts begin to come in, and the producer changes their mind
-and presses ✗ on the jazz card while it is still landing. Within a couple of bars the song glides back to the
-drum-and-bass version: the jazz parts fade out and are parked, the earlier parts come back as they were, the jazz
-controls disappear, and the level never dips. Later, **"return to the original"** reverses an earlier direction by
-language, bringing the melody back to full speed: reversal works through the card and through words.
+**Directions can be taken back in two ways.** "Now go to jazz." Jazz parts start to come in. The producer changes
+their mind and presses ✗ on the jazz card while it is still landing. Within two bars, the song glides back to drum
+and bass. The jazz parts fade out, the old parts return, and the sound never drops out. Later, "return to the
+original" undoes an earlier direction in words: the melody goes back to full speed.
 
-**A technical direction, in context.** **"Add a bit crusher on master"** is a production direction in technical
-terms; it lands at once with a panel of its controls (crunch, bits, mix). **"And a delay"** adds a delay after it,
-the team understanding from the conversation where and what.
+**Technical directions work as well.** "Add a bit crusher on master" adds the effect at once, with a panel of its
+settings. "And a delay" adds a delay; the agents work out where from the conversation.
 
-**Show, don't tell.** The producer rides the crunch by hand for a few bars, then types **"play the crunch like I
-did"**. The team takes the hand movement as a demonstration of a kind of motion and continues in that style, not as
-a replay. A phrase played on a MIDI keyboard could serve the same way, as a sketch for the composer to elaborate.
+**The producer can show instead of tell.** The producer moves the crunch control by hand for a few bars, then types
+"play the crunch like I did." The agents take the hand movement as an example of a kind of motion. They make
+something similar, not a copy.
 
-Throughout, the producer never stops the music, never waits for one direction before giving the next, and can
-still use openDAW directly. Two things not shown here complete the picture: the producer's corrections update the
-team's knowledge during the session (Section 3.5), and the whole performance, the producer's hand moves and the
-agents' edits alike, is recorded as ordinary project data (notes, devices and automation) that can be edited by
-hand afterwards, or exported.
+**The music never stops during all this.** The producer never waits for one direction before giving the next. They
+can also use openDAW directly at any time. Two things are not shown above. The producer's corrections are saved, so
+later directions follow them (Section 3.5). And the whole performance is saved as ordinary project data: notes,
+instruments, effects and automation that can be edited by hand later.
 
 ### 3.2 Directions as objects
 
-*Figure 2 (single column, zoomed): a direction card: title in the producer's words, colour, the team's reply, its
-controls, ✓ and ✗. [TODO screenshot]*
+*Figure 2 (one column, zoomed): one card: the direction, its reply, its dial, ✓ and ✗. [TODO screenshot]*
 
-The professor's feedback on our proposal put the key question for this section: if direct manipulation requires a
-continuous representation of the object of interest, and the DAW already represents the music, what is the object
-of interest that TakeDo adds? Our answer is the producer's own directions, and the agents' work on them.
+**Each direction becomes a card.** The card shows the direction in the producer's words and the agents' short reply.
+A dashed border shows that its work is still landing. The card has two buttons. ✓ keeps the work and removes the
+card's controls. ✗ takes the work back, even halfway. In Perform mode, ✗ glides the music back; it never cuts to
+silence. Each card is separate: ✗ on one leaves the others alone. Like DirectGPT [masson2024directgpt] and Malleable
+Prompting [zhang2026widgets], TakeDo keeps requests on screen as objects, not as lines lost in a chat.
 
-Each direction becomes a **card**. The card shows the direction in the producer's words, in its own colour **[TODO: check
-whether the colour also marks its edits in the activity column]**; the team's reply; whether its work is still landing (a dashed border while it is);
-and the controls built for it. Two buttons settle it: ✓ keeps the work and clears the card's controls; ✗ takes the
-work back, even halfway through, and in Perform mode does so by gliding, never by cutting to silence. Cards are
-independent: ✗ on one leaves the others' work in place.
+**A card can carry controls made for its direction.** There are four kinds. A *dial* moves between two ends named in
+the producer's words ("original" to "drum and bass"). A *switch* turns something on or off (a part, half-time). A
+*choice* picks among a few named options (sounds, sections). A *button* fires a one-time event (a fill, a drop). The
+producer can also ask for a control over chosen settings ("give me a knob for the reverb"). This follows DynaVis
+[vaithilingam2024dynavis] and AniMate [bourgault2025motionblocks], which add controls after a request. Words are poor
+at amounts ("a bit more", "not that much") [zhang2026widgets]; a dial is not.
 
-A direction can also bring **controls**, built by the agents for that direction: a *dial* between two ends named in
-the producer's words ("original" to "drum and bass"), a *switch* (a part in or out, half-time or not), a *choice*
-among a few named options (sounds, sections), or a *button* for a one-shot (a fill, a drop). Once a direction's work
-has landed, its dial moves between two recorded states of the project, so moving it is handled by code: values glide
-and parts cross-fade as the hand moves, with no model involved. The producer can also ask for a control over specific
-parameters ("give me a knob for the reverb"), several bound together as a macro.
+**Once a direction's work has landed, its dial needs no AI.** TakeDo saves the project before and after the
+direction. The dial blends between the two. Values glide and parts cross-fade as the hand moves. This keeps the
+dial fast enough to play, since a musician expects sound to follow a gesture within about 10 ms
+[wessel2001intimate].
 
-Seen through Shneiderman's principles [shneiderman1983direct], the card applies direct manipulation to the
-direction rather than to the track:
-- *Continuous representation of the object of interest:* the card is visible as long as the direction matters,
-  with its state (landing or landed) and its controls.
-- *"Physical actions … or labeled button presses instead of complex syntax":* once created, a direction is refined
-  by moving a dial, flipping a switch or pressing ✗, not by rephrasing.
-- *"Rapid, incremental, reversible operations whose impact on the object of interest is immediately visible":* the dial blends continuously;
-  ✗ reverses a direction at any point; changes are heard within a bar.
+**The card applies Shneiderman's three rules to the direction** [shneiderman1983direct]:
+- *Continuous representation of the object of interest:* the card stays on screen while the direction matters.
+- *Physical actions instead of complex syntax:* the producer refines a direction with a dial, switch or ✗, not by
+  typing again.
+- *Rapid, incremental, reversible operations whose impact is immediately visible:* the dial blends as it moves; ✗
+  works at any time; changes are heard within a bar.
 
-In Beaudouin-Lafon's terms, each control is an instrument that reifies a direction [beaudouinlafon2000instrumental].
-The language input is the means of *creating* the instrument; the instrument is then used directly.
+### 3.3 Many directions at once
 
-### 3.3 Not turn-based: many directions in flight, and an interface that never blocks
+**TakeDo does not take turns.** The agents split a direction into parts and work on them in parallel. An edit meant
+for a later bar waits and lands on its own. Meanwhile, the producer can type the next direction, move a dial or press
+✗. The text box is locked only before a mode is picked and when the connection to the agents is down. One step is
+still one at a time: the agent that plans directions plans them in order. A long plan can delay the start of the next
+direction, but never the music.
 
-Directions do not wait for each other. A direction's work is split among agents that run in parallel; an edit for a
-later bar is scheduled and lands on its own; and the producer can type the next direction, ride a dial or press ✗
-while earlier work is still landing. The only times the chat is locked are before the session's mode is chosen and
-while the connection to the agents is down. One part is still sequential: the agent that plans directions (shown as
-the Team Lead) plans them one at a time, so a long plan can delay the start of the next one, though not its
-playback.
-
-This is what we mean by *continuous*: the producer's experience of the music is never interrupted to wait for the
-system, and the producer's intent can be revised while it is being carried out.
+**Changes land on bar lines.** Horvitz asks agents to consider "the timing of services" so they do not disturb the
+user [horvitz1999principles]. In music, the bar line is the natural time to change. Game music uses the same rule
+[**TODO** check: iMUSE].
 
 ### 3.4 Three speeds
 
-*Figure 3 (single column): the three speeds: code (immediate), a fast decision model (next bar), language-model
-agents (a phrase or more). [TODO: reuse three_speeds.png from the proposal]*
+*Figure 3 (one column): the three speeds. [TODO: reuse three_speeds.png from the proposal]*
 
-Continuity depends on speed, and language models are slow. TakeDo handles each direction on the fastest path that
-can serve it:
-1. **Code.** Directions that match a known operation (half-time, a style change from a stored template, a dial move
-   between two recorded states, a sound switch) are carried out by code. The first edit of a style change lands in
-   about 0.1 s; a bass line written by code from the song's chords takes 15.8 s, against 75 s when a model wrote it
-   note by note.
-2. **A fast decision model.** Routine mix and effect directions are classified by Jev, a model that returns typed
-   judgments rather than text [typesafe2026systemone], and carried out without a language-model turn.
-3. **Language-model agents.** Everything else goes to Claude Haiku agents that write and run scripts against
-   openDAW's API, in seconds to tens of seconds.
+**Language models are slow, so TakeDo uses them last.** Each direction goes to the fastest path that can handle it:
+1. **Plain code.** Known steps run as code: half-time, a style from a saved template, a dial move, a sound switch.
+   The first edit of a style change lands in about 0.1 s. A bass line written by code from the song's chords takes
+   15.8 s; written by a model note by note, it took 75 s.
+2. **A fast decision model.** Routine mix and effect directions go to Jev, a model that picks from fixed options
+   instead of writing text [typesafe2026systemone].
+3. **Agents.** Everything else goes to Claude Haiku agents. They write and run short programs against openDAW. This
+   takes seconds to tens of seconds.
 
-The order matters for the interaction, not only for cost. Hutchins et al. note that "a repetitive operation is
-probably best done via a script" [hutchins1985direct, p. 335]; TakeDo turns the agents' slow, general work into fast,
-specific code wherever it can, so that the producer can stay in the flow of the music.
+**The speed of a path shapes the interaction, not only the cost.** Beaudouin-Lafon calls the time between an action
+and its effect the *temporal offset* [beaudouinlafon2000instrumental]. A longer offset makes an instrument feel less
+direct. Hutchins et al. also note that "a repetitive operation is probably best done via a script"
+[hutchins1985direct, p. 335]. TakeDo turns common directions into code so that they stay within a bar or two.
 
 ### 3.5 Learning from corrections
 
-Style templates (21 styles, each with its parts, sounds, grooves, effects and mix), a library of reviewed sounds and a
-set of rules learned from the producer's corrections ("distortion stays light across the song", from "less
-distortion") let code carry out what used to need a model. They also change the producer's role: rather than
-composing, the producer reviews what the system proposes and corrects it, and each correction is kept. In our use,
-this turned generation into judgment: the producer's time went into critiquing and refining what was offered, and
-that judgment then made later generation cheap. **[TODO: keep or cut for length; evidenced only on one song so far.]**
+**The producer's corrections are kept.** TakeDo stores 21 style templates, a library of sounds the producer has
+reviewed, and rules learned from corrections. For example, "less distortion" became the rule "distortion stays light
+across the song." Code can then apply a style without a model. In our use, this changed the producer's job from
+writing parts to judging them. This follows Patchview, where user corrections "align the LLM's future behaviors"
+[chung2024patchview]. **[TODO: tested on one song so far; cut first if over length.]**
 
-### 3.6 Implementation
+### 3.6 How it is built
 
-The page is a modified build of openDAW, whose project state is observable and scriptable from the page. A Node
-backend runs the agents (Claude Haiku through the Claude Agent SDK), the Jev routing and the knowledge base, and talks
-to the page over a WebSocket. Every agent edit passes through a change bus that schedules it on a bar, records which
-direction it belongs to (so ✗ can revert exactly that work), and gives the producer's own hand priority over agent
-writes to the same control.
+**TakeDo runs in the browser beside openDAW.** We changed openDAW so the page can read and edit the project. A Node
+server runs the agents (Claude Haiku), the Jev routing and the saved knowledge. Every agent edit passes through one
+queue. The queue places each edit on a bar, records which direction it belongs to (so ✗ can undo exactly that work),
+and lets the producer's hand win over the agents on any control.
 
 ## 4 Discussion: the gulfs, through agents
 
-**The gulf of execution.** Hutchins et al. define the gulf of execution as bridged "by making the commands and
-mechanisms of the system match the thoughts and goals of the user" [hutchins1985direct, p. 318]. A direction in plain
-language narrows the *semantic* distance (the producer states the intent, not the parameters) and the *articulatory*
-distance (directions take the form producers already use with engineers and players). Hutchins et al.'s own musical
-example shows why this matters: a piano is more direct than a violin for producing a note, but "when the task is
-playing a musical piece well rather than simply producing notes, the directness of the interfaces can change"
-[hutchins1985direct, pp. 328–329]. A DAW's faders are direct for setting one value and indirect for "make the chorus
-lift". Language alone, however, is a poor instrument for degree ("a bit more", "not that much") [zhang2026widgets],
-and for perceptual qualities that are hard to name [chung2023promptpaint; shi2025brickify]. Generated controls take
-over where language is weak: the direction names *what*, the dial sets *how much*. The gulf of envisioning
-[subramonyam2024envisioning], knowing what to ask for, remains: TakeDo offers starter controls from its analysis of
-the project, but gives the producer little sense of what else it can do (Section 5).
+**Directions narrow the gulf of execution.** Hutchins et al. say this gulf is bridged "by making the commands and
+mechanisms of the system match the thoughts and goals of the user" [hutchins1985direct, p. 318]. A direction states
+the goal, not the settings. This shortens semantic distance. Directions also take the form producers already use with
+engineers and players. This shortens *articulatory distance*, the gap between the form of an input and its meaning
+[hutchins1985direct, p. 322]. Hutchins et al. give a musical example. A piano is more direct than a violin for
+playing a note. But for playing a piece well, "the directness of the interfaces can change" [hutchins1985direct,
+pp. 328–329]. In the same way, a DAW fader is direct for setting one value, and indirect for "make the chorus lift."
 
-**The gulf of evaluation.** Directness also requires that output "present a good conceptual model of the system that
-is readily perceived, interpreted, and evaluated" [hutchins1985direct, p. 318]. In a medium that plays, the music
-itself is the main feedback, and it is only available while the music plays. This is why continuity matters to the
-theory and not only to convenience: a turn-based assistant opens the gulf of evaluation on every request, because the
-producer must stop, wait, and listen again to judge the result, comparing it with a version they now only remember.
-Norman names this cost directly: "if the change in system state does not occur immediately following the execution
-of the action sequence, the resulting delay can severely impede the process of evaluation, for the user may no
-longer remember the details of the intentions or the action sequence" [norman1986cognitive, p. 41 **(check page)**]. In TakeDo the
-producer hears a change on the next bar, against the music they were just hearing. TakeDo adds the card's state and the
-team's short reply. But working through concurrent agents creates an evaluation problem the theory only partly anticipates. Norman
-already noted that "real activity does not progress as a simple sequence of stages", and that a person monitoring
-"a complex, ongoing operation" works reactively, from what they observe [norman1986cognitive, pp. 41–42 **(check pages)**]. A producer
-directing agents during playback is in that position, with a difference: the changes they are evaluating were not
-made by their own hand, several are landing at once, and the outcome is heard as one mix. To evaluate, the producer
-must first work out *which* direction made the sound they just heard: a problem of attribution that the gulf of
-evaluation, framed around one user's own action, does not name. Cards that each own their changes help; they do not
-solve it.
+**Words alone leave part of the gulf open.** Words are weak at amounts [zhang2026widgets], and at qualities that are
+hard to name [chung2023promptpaint; shi2025brickify]. The controls on a card fill this gap: the direction says what,
+the dial says how much. A gap remains before the first word, though. Users often do not know what to ask an AI for,
+a problem called the *gulf of envisioning* [subramonyam2024envisioning]. TakeDo's starting controls help a little.
 
-**Direct engagement and the intermediary.** Hutchins et al. describe direct engagement as "a feeling of involvement
-directly with a world of objects rather than of communication with an intermediary" [hutchins1985direct, p. 332].
-An agent team *is* an intermediary, and TakeDo does not pretend otherwise: the chat is communication. What it adds is
-that the intermediary's work becomes an object (the card), and the intermediary hands back instruments (the controls),
-so that after a direction is given, the producer's engagement with it can again be direct. The DAW underneath remains
-untouched and fully usable, in line with Maes's requirement that users can "bypass the agent"
-[shneiderman1997direct].
+**Continuous playback narrows the gulf of evaluation.** Hutchins et al. say this gulf is bridged when the output is
+"readily perceived, interpreted, and evaluated" [hutchins1985direct, p. 318]. For sound, the output is heard only while
+the music plays. A turn-based assistant stops the music for every request. The producer then judges the result
+against a version they only remember. Norman names this cost: when a change is delayed, "the resulting delay can
+severely impede the process of evaluation, for the user may no longer remember the details of the intentions"
+[norman1986cognitive, p. 41 **(check page)**]. In TakeDo, the producer hears each change on the next bar, next to the
+music they just heard.
 
-**Mixed initiative and the cost of a wrong guess.** Horvitz's principles for mixed-initiative interfaces ask
-agents to infer "ideal action in light of costs, benefits, and uncertainties", to provide "efficient means by which
-users can directly invoke or terminate the automated services", and to minimise "the cost of poor guesses, including
-appropriate timing out and natural gestures for rejecting attempts at service" [horvitz1999principles, pp. 159–160].
-TakeDo follows the last two closely: ✗ is a one-gesture termination that also undoes, and changes are timed to the
-bar. It departs from another. Horvitz recommends "doing less" under uncertainty, to "minimize the need for costly
-undoing or backtracking"; TakeDo instead acts at once on its best interpretation, because in TakeDo undoing is not
-costly: ✗ glides the music back within a couple of bars, without stopping it. Reversibility changes the trade Horvitz
-describes, and asking first would break the music's flow. Shneiderman made the matching point for the user's side:
-"easy reversibility reduces user anxiety about making mistakes" [shneiderman1983direct, p. 58 **(check page)**]; here
-it also lowers the stakes of the agents' mistakes.
+**But several agents at once make evaluation harder.** Norman already saw that "real activity does not progress as a
+simple sequence of stages", and that a person watching "a complex, ongoing operation" reacts to what they see
+[norman1986cognitive, pp. 41–42 **(check pages)**]. A producer directing agents is in this position, with one
+difference. The changes were not made by the producer's own hand. Several land at once. And all of them are heard as
+one mix. Before judging a change, the producer must first work out which direction made it. The theory has no name
+for this step. We call it *attribution*. Cards help, because each owns its changes. They do not solve it.
 
-**Demonstration.** When the producer rides a control by hand and asks for "more like that", the hand movement is a
-demonstration in Myers's sense [myers1992demonstrational]: TakeDo infers a kind of motion and produces something
-similar, not a replay. Myers's warnings apply: "any system that guesses will sometimes be wrong", and the user must
-see what was inferred so they can correct it [cypher1993watch]; in TakeDo, the reply on the card and the sound itself
-are that feedback.
+**An agent is a go-between, but its work can be made direct again.** Hutchins et al. describe *direct engagement* as
+"a feeling of involvement directly with a world of objects rather than of communication with an intermediary"
+[hutchins1985direct, p. 332]. Agents are an intermediary, and the text box is communication. TakeDo does not hide
+this. Instead, it turns the agents' work into an object (the card) and hands back instruments (the controls). After a
+direction is given, the producer works on it directly again.
 
-**Beyond what we can already do.** Hutchins et al. warn that an interface that only "allows us to do things we can
-already do and to think in ways we already think" misses "the most exciting potential of new technology"
-[hutchins1985direct, p. 336]. Each single edit TakeDo makes could be made by hand. What a person cannot do by hand is
-make many coordinated edits across a song while it plays, or decide which edits would realise an intent they can
-describe but not operate. TakeDo extends both who can produce and what an experienced producer can do live.
+**Because ✗ is cheap, TakeDo acts first and asks later.** Horvitz asks agents to weigh "costs, benefits, and
+uncertainties" before acting. He also asks for "efficient means … to directly invoke or terminate" a service, and for
+"natural gestures for rejecting" it [horvitz1999principles, pp. 159–160]. TakeDo follows these last two: ✗ is one
+gesture that stops and undoes. It departs from another rule. Horvitz suggests "doing less" when unsure, to avoid
+"costly undoing." TakeDo acts at once instead, because its undoing is not costly: ✗ glides the music back without
+stopping it. Asking first would stop the flow. Shneiderman made the same point from the user's side: "easy
+reversibility reduces user anxiety about making mistakes" [shneiderman1983direct, p. 58 **(check page)**].
 
-### 4.1 Directions as a common currency for interaction
+**Showing works with the same object.** When the producer moves a control and asks for "more like that", the hand
+movement is a demonstration [myers1992demonstrational]. TakeDo makes something similar, not a copy. Myers warns that
+"any system that guesses will sometimes be wrong", and that users need to see what was guessed [cypher1993watch].
+The card's reply and the sound itself are that feedback; ✗ is the way out.
 
-The interaction we have described has a property that reaches beyond this prototype. A direction, once created, is an
-object with its own state (landing, landed, kept, reverted), its own controls, and its own share of the project's
-changes. Nothing about that object depends on how it was created or where it is shown. Text is one way to create a
-direction; in TakeDo, a click on a switch and a demonstration by hand already are others. This makes the direction a
-kind of common currency between many possible ways of interacting with the same music:
-- **Other inputs.** Speech, for producers whose hands are busy or who cannot use a mouse; a phrase played on a MIDI
-  keyboard, as a demonstration for the composer to elaborate; images added to and removed from a mood board, each
-  addition a direction about the music's character.
-- **Other surfaces.** The same directions and their controls could be shown on a phone beside the instrument, on a
-  performer's foot controller, or to an audience: a crowd listening to a stream could each hold a few of the controls
-  and steer one composition together.
-- **Other timelines.** A play's script could be given ahead of time as a sequence of directions, each cued by the
-  action on stage, so that the music follows the actors' pacing rather than a fixed recording.
+**TakeDo does what a person cannot do by hand.** Hutchins et al. warn that an interface that only lets us "do things
+we can already do" misses "the most exciting potential of new technology" [hutchins1985direct, p. 336]. Each single
+edit TakeDo makes could be made by hand. But no one can make many linked edits across a song while it plays. And a
+beginner cannot choose the edits for a goal they can only describe.
 
-We do not claim these as contributions: none is built, and each raises its own questions (whose direction wins when
-several people hold controls; how an audience sees what its moves did). We raise them because they follow from
-treating directions as objects. Reifying a command as an instrument [beaudouinlafon2000instrumental] makes it a thing that can be
-placed, and a thing that can be placed can be operated from more than one place. Direct manipulation theory asks
-for a continuous representation of the object of interest; when the object of interest is the user's intent, that
-representation can be shared, moved and multiplied.
+### 4.1 Directions as a shared currency
+
+**A direction does not depend on how it was made or where it is shown.** It has a state (landing, landed, kept, taken
+back), its own controls, and its own share of the project's changes. Today a direction can come from text, a click,
+or a hand movement. Other inputs could create directions in the same way. Speech would help producers whose hands are
+busy or who cannot use a mouse. A phrase played on a MIDI keyboard could be an example for the agents to build on.
+Images on a mood board could each be a direction about the music's mood.
+
+**The same directions could also be shown in many places.** A phone beside the instrument, or a foot pedal, could
+hold a few controls. An audience listening to a stream could each hold one control and steer a piece together. A
+play's script could be written ahead as a list of directions, each started by the action on stage, so the music
+follows the actors' pace.
+
+**We do not claim these as contributions.** None is built. Each raises its own questions, such as whose direction wins
+when several people hold controls. We raise them because they follow from treating directions as objects. A command
+made into an instrument [beaudouinlafon2000instrumental] becomes a thing, and a thing can be placed anywhere.
 
 ## 5 Limitations
 
-- **Continuity holds only for familiar directions.** The fast paths are fast because templates and code were
-  written ahead of time. A direction outside them goes to the agents and takes 30 s or more, and the interaction falls
-  back toward turn-taking.
-- **Evaluation with concurrent directions** (Section 4) is only partly supported: the producer can tell what was
-  asked, not always which change made which sound. The agents also cannot hear the result: a dial that changes
-  nothing, or a part that fails silently, has been our most frequent defect.
-- **No sense of the agents' work in place.** Cards and the activity column show what is happening, but not *where* in
-  the song: there is nothing like the agents' cursors in the timeline that the professor suggested, or the Fairy
-  Cursor's in-place presence [cao2026fairycursor].
-- **Discovery.** Little in the interface shows what TakeDo can do, beyond the starter controls.
-- **The metaphor's mismatch.** A real session team pushes back and suggests ideas; TakeDo's agents comply. The
-  metaphor invites human expectations that the agents do not meet, a known barrier for non-experts
-  [zamfirescupereira2023johnny].
-- **One DAW.** TakeDo depends on openDAW's scriptable project; it is not a layer over any DAW.
-- **One user.** All evidence so far comes from a single producer who is also the designer.
+**Continuous use only holds for directions TakeDo already knows.** The fast paths are fast because templates and code
+were written ahead of time. A new kind of direction goes to the agents and can take 30 s or more. Then TakeDo falls
+back toward taking turns. This mirrors a limit of direct manipulation itself. Hutchins et al. note that directness
+"increases the ease and power of performing some activities at a potential cost of generality and flexibility"
+[hutchins1985direct, p. 335]. TakeDo's fast paths make the same trade.
+
+**The theory of the gulfs assumes the user acts alone.** As Section 4 shows, evaluating several agents' changes at
+once needs a step the theory does not name: working out which direction caused a sound. TakeDo only partly supports
+it. The agents also cannot hear their own results. A dial that changes nothing, or a part that fails without notice,
+has been our most common bug.
+
+**TakeDo shows what the agents do, but not where.** Cards list each direction's work. Nothing marks, on the timeline,
+where an agent is about to change the song. The Fairy Cursor [cao2026fairycursor] and the live-coding agents
+[hollowell2026swarm] show agents' work in place; TakeDo does not.
+
+**The team metaphor promises more than the agents give.** A real session player pushes back and suggests ideas.
+TakeDo's agents mostly do as they are told. A metaphor sets expectations, and broken expectations mislead users
+[neale1997metaphors]. Users who treat AI like a person also tend to give up after one failure
+[zamfirescupereira2023johnny].
+
+**All evidence so far comes from one producer, who is also the designer.** TakeDo also works only with openDAW.
 
 ## 6 Future Work
 
 ### 6.1 Planned evaluation
 
-**Study 1: directing during playback.** A within-subjects study comparing TakeDo with two baselines on the same
-projects: (a) openDAW alone, and (b) TakeDo with playback stopped and one direction at a time (a turn-based,
-DAWZY-like condition).
-- **Participants:** about 24, in three groups: producers who are not musicians, musicians who are not producers,
-  and musician-producers, recruited from university music and media programs; DAW experience recorded, since
-  language may cost experts effort [kim2022stylette].
-- **Tasks:** realise target changes given as reference audio and as descriptions ("make the chorus lift",
-  "evolve this loop toward house over 16 bars"), plus one open task on the participant's own idea.
-- **Independent variables:** condition; participant group.
-- **Dependent variables:** task success judged by blind listeners against the target [chu2025text2fx]; time; number
-  and length of directions [masson2024directgpt]; use of controls and ✗; sense of control and agency
-  [zhang2024vrcopilot]; perceived ownership [louie2020novice]; whether participants rephrase after a failure
-  [zamfirescupereira2023johnny].
-- **Hypotheses:** TakeDo reaches targets faster than both baselines for non-producers; for experienced producers,
-  it matches or beats openDAW alone on multi-track changes during playback and costs time on single-parameter edits.
+**Study 1 tests our main claim: directing while the music plays beats taking turns.** It is a within-subjects study
+with three conditions, in balanced order:
+- **A. openDAW alone.**
+- **B. TakeDo, turn-based:** the music stops for each direction, and one direction runs at a time.
+- **C. TakeDo, live:** as described in this paper.
 
-**Study 2: technical benchmark.** For a fixed set of directions, the latency on each path, the share of directions
-served by code and the decision model, and how often a dial or switch has no audible effect.
+Comparing B and C isolates the effect of continuity. Comparing A with B and C shows the effect of directions.
 
-### 6.2 Other directions
+**Participants:** 24 adults in three groups of 8: producers who are not musicians, musicians who are not producers,
+and people who are both. We would recruit them from university music and media programs. We record DAW experience,
+since words can slow down experts [kim2022stylette].
 
-- **The agents' work in place:** marking where each direction's edits land on the timeline, and letting the producer
-  drag or block them there, as the professor suggested, in the
-  manner of the Fairy Cursor [cao2026fairycursor] or the live-coding agents' visible cursors [hollowell2026swarm].
-- **Agents that listen:** analysing the rendered audio to check that a change had the intended effect.
-- **The inputs and surfaces of Section 4.1,** starting with speech, which the original proposal planned.
-- **Richer knowledge:** linking the producer's vocabulary to facts about styles and instruments, so that taste
-  captured on one song carries over to others.
+**Tasks:** each session uses a 16-bar loop. Each condition has three matched tasks:
+1. Match a target: make the loop sound like a reference recording that differs in style and mix.
+2. Follow a written goal, such as "make the chorus lift" or "slowly turn this into house over 16 bars."
+3. One free task on the participant's own idea, about 10 minutes.
+
+**Procedure:** a 10-minute training per condition, the three tasks, then a short questionnaire. Each session lasts
+about 90 minutes and is screen- and audio-recorded.
+
+**Measures:**
+- **Task success:** listeners who do not know the condition rate how close each result is to the target
+  [chu2025text2fx].
+- **Time** to finish each task, and **time with the music stopped**.
+- **Number and length of directions** [masson2024directgpt]; **use of controls and ✗**.
+- **Rephrasing after a failure**, from the logs [zamfirescupereira2023johnny].
+- **Sense of control, agency and ownership,** by questionnaire [zhang2024vrcopilot; louie2020novice].
+
+**Expected results:** C beats B on time and on sense of control for all groups. For non-producers, both TakeDo
+conditions beat A on task success. For experienced producers, C matches A on single-setting edits and beats it on
+changes across many tracks.
+
+**Study 2 is a technical benchmark.** For a fixed set of 100 directions, we measure the time on each path, the share
+served by code and by the decision model, and how often a control has no audible effect.
+
+### 6.2 Other improvements and new uses
+
+**Show the agents' work in place.** We would mark, on the timeline, where each direction will change the song, and
+let the producer drag or block it there. This follows the Fairy Cursor [cao2026fairycursor] and the live-coding
+agents' cursors [hollowell2026swarm]. *[TODO: optional mock-up figure.]*
+
+**Let the agents listen.** Agents could analyse the sound after a change and check that it did what was asked.
+
+**Add other inputs and surfaces,** starting with speech, as described in Section 4.1.
+
+**Carry taste to new songs.** Linking the producer's words to facts about styles and instruments could let corrections
+made on one song help on others.
+
+**Apply the approach to other media.** Any tool with a scriptable project could work this way. In video editing, a
+director could give directions while a cut plays. In game design, a designer could change rules while a level is
+being played. In each case, the person directs by goal, and every change stays theirs to edit.
 
 ## 7 Conclusion
 
-TakeDo lets a producer direct changes to their own project in plain language while the music plays, and turns each
-direction into an object they can see, steer with controls built for it, keep, or take back. The prototype shows
-that agents can edit an existing, editable project live, with several directions in flight, and that handling
-direction at three speeds makes this continuous rather than turn-based. We argued that this extends direct
-manipulation rather than abandoning it: language narrows the gulf of execution by creating instruments, which the
-producer then uses directly. Its open problems, evaluating overlapping changes and seeing where agents work, are
-problems of the gulf of evaluation, which become central once the user works through agents. The approach is not
-specific to music: any tool with a scriptable project could let people direct it by intent while keeping every
-change theirs to edit.
+**TakeDo lets a producer direct changes to their own project while the music plays.** Each direction becomes a card
+that the producer can see, steer with its own controls, keep, or take back. Three speeds of handling keep most
+changes within a bar or two, so the work does not turn into taking turns. We argued that this extends direct
+manipulation instead of leaving it. For sound, continuous playback is the continuous view of the object of interest.
+And words can create instruments that the hands then use. The open problems are about evaluation: knowing which
+direction made which sound, and where agents will act next. These problems grow as people work through agents. The
+broader promise is twofold: more people could make music, and people who already do could do more than their hands
+allow.
 
 ---
 
 ## Notes for the author (not part of the report)
 
-- **Length:** roughly 5,500 words before figures, likely over 8 pages in two columns with three figures. Cut first:
-  3.5 (learning from corrections), 2.4 (products, to a paragraph), the mixed-initiative and demonstration
-  paragraphs in Section 4.
-- **The platform idea** is Section 4.1, framed as an interaction (a reified direction, a "common currency" between
-  inputs and surfaces) rather than as a technical platform, and explicitly not claimed as a contribution, since the
-  feedback says the technical side isn't the course's focus.
-- **Interview decisions (2026-12-14):** core claim at two levels (continuity of playback for the approach; directions
-  as objects for this implementation); platform as a Discussion subsection; direct manipulation deep, others brief;
-  3.5 kept short; the name explained; 3-condition study; Perform walkthrough following the author's case list;
-  markdown until settled, then LaTeX.
-- **Numbers to check before submitting:** 0.1 s, 15.8 s vs 75 s, ~5 s for the sound switch, 136 → ~170 BPM, 21
-  styles, 30 s+ for agents. They come from `report_notes.md` and the demo script.
-- **Add to the bib:** Porcello 2004, Collins et al. 2003 (the Fairy Cursor and the NIME 2026 paper are in).
+- **The professor's warning about AI-written text.** The rubric says he will notice AI phrasing and will ignore what
+  he can't read. This version uses short sentences and plain words, but it is still Claude's writing. Rewrite it in
+  your own words before submitting; that is the safest way to meet the clarity criterion and his request.
+- **Length:** about 4,700 words with the table; probably 7–8 pages with three figures. Cut first: 3.5, the "Showing"
+  paragraph in Section 4, and the second paragraph of 4.1.
+- **Checks before submitting:** the TODOs; the "(check page)" citations; the numbers (0.1 s, 15.8 s vs 75 s, 136 →
+  ~170 BPM, 21 styles, 30 s+); Table 1's product rows (from vendor pages).
+- **Terms to keep fixed:** producer, direction, card, control (dial, switch, choice, button), agents, project.
+- **Interview decisions (2026-12-14)** still apply: two-level core claim; the platform idea as a Discussion subsection
+  (4.1); direct manipulation deep, others brief; 3.5 short; three-condition study; Perform walkthrough.
+- **Also due with the grade:** a video demo (max 5 min) and the in-class demo, each graded out of 10.
