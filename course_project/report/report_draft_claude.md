@@ -357,8 +357,8 @@ kind of common currency between many possible ways of interacting with the same 
 
 We do not claim these as contributions: none is built, and each raises its own questions (whose direction wins when
 several people hold controls; how an audience sees what its moves did). We raise them because they follow from
-treating directions as objects. In Beaudouin-Lafon's terms, once a command is reified as an instrument, it can be
-operated from wherever the instrument can be placed [beaudouinlafon2000instrumental]. Direct manipulation theory asks
+treating directions as objects. Reifying a command as an instrument [beaudouinlafon2000instrumental] makes it a thing that can be
+placed, and a thing that can be placed can be operated from more than one place. Direct manipulation theory asks
 for a continuous representation of the object of interest; when the object of interest is the user's intent, that
 representation can be shared, moved and multiplied.
 
