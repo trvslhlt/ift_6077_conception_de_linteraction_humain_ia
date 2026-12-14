@@ -107,10 +107,15 @@ language alone [vaithilingam2024dynavis]; Malleable Prompting reifies the prefer
 toggles [zhang2026widgets]; Spatula generates in-situ attribute controls for motion graphics, a time-based medium
 [li2026spatula]; and AI-Instruments reify prompts as reusable instruments [riche2025aiinstruments], following
 Beaudouin-Lafon's notion of an instrument as "the reification of one or more commands"
-[beaudouinlafon2000instrumental]. Narrative Motion Blocks combine language and direct manipulation on an animation
-timeline [bourgault2025motionblocks] **[TODO: read; it may be the closest]**. TakeDo shares the move from language to
-a control, but applies it to a medium that keeps playing, where each control belongs to a direction whose work is
-still landing.
+[beaudouinlafon2000instrumental]. The closest design is AniMate's *narrative motion blocks*, "clip-like components
+located on a timeline that let animators specify animated behaviors with a combination of textual and manual input"
+[bourgault2025motionblocks]. An animator names an action ("roll"), and the system generates sliders for it; a path
+drawn by hand creates a block too, much as a demonstration does in TakeDo. The authors suggest that "identifying one or
+multiple dimensions that can be represented and controlled manually to constrain the LLM's outcome" could help bring
+language into other domains; their evaluation, with three professional animators, found the generated parameters
+"effective for focusing on one action at a time". TakeDo shares the move from language to a control bound to a
+time-based object, but in a medium that keeps playing: the blocks are authored while the animation is stopped, while
+TakeDo's directions are created, steered and taken back during playback, several at once.
 
 ### 2.2 Steering while the work unfolds
 
@@ -230,9 +235,9 @@ Seen through Shneiderman's principles [shneiderman1983direct], the card applies 
 direction rather than to the track:
 - *Continuous representation of the object of interest:* the card is visible as long as the direction matters,
   with its state (landing or landed) and its controls.
-- *Physical actions instead of complex syntax:* once created, a direction is refined by moving a dial or flipping a
-  switch, not by rephrasing.
-- *Rapid, incremental, reversible operations whose impact is immediately visible:* the dial blends continuously;
+- *"Physical actions … or labeled button presses instead of complex syntax":* once created, a direction is refined
+  by moving a dial, flipping a switch or pressing ✗, not by rephrasing.
+- *"Rapid, incremental, reversible operations whose impact on the object of interest is immediately visible":* the dial blends continuously;
   ✗ reverses a direction at any point; changes are heard within a bar.
 
 In Beaudouin-Lafon's terms, each control is an instrument that reifies a direction [beaudouinlafon2000instrumental].
@@ -324,7 +329,9 @@ untouched and fully usable, in line with Maes's requirement that users can "bypa
 **Mixed initiative and the cost of a wrong guess.** Horvitz frames an agent's decision to act on an uncertain
 inference as a trade between the benefit of acting and the cost of being wrong [horvitz1999principles]. Reversibility
 lowers that cost: because ✗ takes a direction back cleanly, even halfway, TakeDo can act at once on its best
-interpretation instead of asking first, and the producer can judge it by ear. Asking first would break the music's
+interpretation instead of asking first, and the producer can judge it by ear. Shneiderman made the matching point
+for the user's side: "easy reversibility reduces user anxiety about making mistakes" [shneiderman1983direct, p. 58 **(check page)**];
+here it also lowers the stakes of the agents' mistakes. Asking first would break the music's
 flow; acting reversibly keeps it.
 
 **Demonstration.** When the producer rides a control by hand and asks for "more like that", the hand movement is a

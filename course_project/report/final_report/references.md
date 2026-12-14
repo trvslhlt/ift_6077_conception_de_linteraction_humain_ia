@@ -73,8 +73,17 @@ and the gulfs are the strongest fit (see "Missing from My take" in `../outline.m
 - **(p. 336):** "It is important not to equate directness with ease of use."
 
 **Shneiderman 1983, "Direct Manipulation: A Step Beyond Programming Languages"** · `shneiderman1983direct`
-- **Checked:** "Rapid, incremental, reversible operations whose impact on the object of interest is immediately
-  visible."
+- *IEEE Computer* 16(8), pp. 57–69. **Checked** against the PDF in `../referenced_papers/` (2026-12-14). The three
+  principles and the benefits are listed together, around p. 64 (check the page in the PDF):
+  - "Continuous representation of the object of interest."
+  - "Physical actions (movement and selection by mouse, joystick, touch screen, etc.) or labeled button presses
+    instead of complex syntax."
+  - "Rapid, incremental, reversible operations whose impact on the object of interest is immediately visible."
+  - Benefits: "Novices can learn basic functionality quickly, usually through a demonstration by a more experienced
+    user." "Experts can work extremely rapidly to carry out a wide range of tasks, even defining new functions and
+    features."
+- **Checked (on display editors, p. 58, check):** "This easy reversibility reduces user anxiety about making mistakes
+  or destroying a file."
 - **Use:** argue each principle against the system: reversible (✗ on a card, undo), visible (edits are ordinary
   project data, cards), incremental (per bar, ahead of the playhead), rapid (code first, then Jev, then agents).
 - **Also look at:** his claim that direct manipulation serves novices and experts alike. It backs the "opening up
@@ -252,10 +261,19 @@ and the gulfs are the strongest fit (see "Missing from My take" in `../outline.m
 
 **Bourgault, Wei, Jacobs & Kazi 2025, "Narrative Motion Blocks: Combining Direct Manipulation and Natural Language
 Interactions for Animation Creation"** (DIS '25, pp. 1366–1386) · `bourgault2025motionblocks`
-- "clip-like components located on a timeline" combining text and manual input (Adobe Research listing). Likely the
-  closest analogue in the syllabus: a timeline medium, language plus direct manipulation.
-- **Not read:** the ACM Digital Library refused automated access, and there's no arXiv copy. Read it through the
-  university's access: https://doi.org/10.1145/3715336.3735766
+- **Checked** against the PDF in `../referenced_papers/` (2026-12-14). The system is AniMate.
+- **Abstract:** narrative motion blocks are "clip-like components located on a timeline that let animators specify
+  animated behaviors with a combination of textual and manual input." "focusing on intermediate-level actions
+  provides a common representation for animators to work across both interaction modalities."
+- **How it works (Fig. 1):** a block plus a phrase ("roll tomato") yields generated sliders; dragging an object
+  along a path creates a block (a demonstration); more language adds more controls.
+- **Discussion (§7.2):** "identifying one or multiple dimensions that can be represented and controlled manually to
+  constrain the LLM's outcome could help designers integrate natural language as an interaction modality in other
+  contexts."
+- **Evaluation:** three professional animators; the per-block parameters were "effective for focusing on one action
+  at a time", but needed explanations and better organisation.
+- **Use:** the closest design in the syllabus. Difference: blocks are authored with the animation stopped; TakeDo's
+  directions are created, steered and reverted during playback, several at once.
 
 ---
 
@@ -548,5 +566,4 @@ Coding2Anything checked against the PDF, with §6 and §7; Myers quotes from the
 - **Norman 1986:** no open copy. A quote for the seven stages, if the report uses them.
 - **Neale & Carroll 1997:** no open copy. Quotes on mismatches between metaphor and system.
 - **Myers 1992:** check the book-version quotes against the IEEE article, or cite the chapter.
-- **Narrative Motion Blocks:** refused by the ACM Digital Library; read it through the university.
 - **Hutchins et al.:** check the OCR quotes' punctuation against the scan.
