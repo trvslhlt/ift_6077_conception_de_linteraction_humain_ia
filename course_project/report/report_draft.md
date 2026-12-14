@@ -11,6 +11,22 @@
 
 ### Abstract
 
+### Introduction
+
+- [INTRO AND PROBLEM] A digital audio workstation (DAW) is a software application used to produce audio. DAWs allow users to record, process, mix, render, and much more (add a [wikipedia](https://en.wikipedia.org/wiki/Digital_audio_workstation) reference here). This broad set of affordances DAWs offer come at a cost. Navigating and controlling the workstation is a modest barrier to entry for novice users. They must learn core metaphors and technical things (TODO: wording) before being able translate their goals into actions. Other challenges using DAWs affect experienced users. (TODO: wording) 3rd party extensions offer unstandardized inferfaces, coordinating changes is limited by the user's physical and mental capabilities, defining macros takes time and limits flexibility, etc. Another implicit challenge facing users of all experience levels is choosing what role to assume while using a DAW: musician, sound designer, etc. Each role has it's own considerations and tools. 
+
+- [EXISTING APPROACHES]
+Some DAWs help novice users by offering a limited set of functionality (TODO: what functionality). Apple's GarageBand does this. Many tutorials are available online for propular DAWs. Each DAW has documentation. DAWs are packaged with instruments, effects, and presets. When trying to realize a specific idea users are still limited by their technical understanding of digital audio production and their understanding of the abstractions employed by the DAW. Expert users can make use of all the same resources. Their gaps to idea realization center around time expenditure: learning domain specific laguages (both graphical and textual), defining macros (parameters controlling other parameters), and programming automations (parameter value changes over time).
+
+- [THESIS]
+We close the gaps for all users by providing an natural language intent expression layer to DAWs. 
+
+
+Contributions
+
+
+ They take a lot of time to learn because their capabilities are so extensive. They don't solve the problem of needing additional expertise beyond controlling the software, like understanding music theory and knowing how to mix and master audio.
+
 ## Outline
 
 - Abstract
@@ -41,32 +57,108 @@
       - presets
   - thesis
     - allow users to express their intent in the way that comes naturally to them. use AI, general knowledge, collected personal knowledge to translate that intent into concrete project changes
+    - make music production more accessible
+    - make music production more efficient
   - contributions list
     - elaborate on the contributions above
 - Related Work
   - language plus direct manipulation
+    - the use of language is not DM, but it can be used to summon controls that can be used for DM
   - steering during the process
+    - controls show alternatives agents considered and let users adjust decisions made
   - music generation and semantic audio
   - production systems
 - System / Solution
   - case walkthrough
+    - click to turn on the walking bass
+      - the system analyzes the project to orient its work and suggest actions
+    - "half-time main melody"
+      - musical direction
+    - "evolve into dnb"
+      - smooth style transition and preservation of musical characteristics
+    - adjust style slider
+      - large changes can be partially applied
+    - "add a warm background"
+      - non-expert direction
+    - lower the background
+    - "now go to jazz"
+    - click "x" on jazz direction
+      - directions are reversible
+    - "return to the original"
+      - another level of reversability
+    - "add a bit crusher on master"
+      - technical production direction
+    - "and a delay"
+      - aware of conversational context
+    - perform manipulation on control, then "play crunch like i did"
+      - demonstrational interaction
+      - the capability would work just as well by plugging in a midi keyboard, sketching a musical figure, then asking the composer to elaborate on it
+      - system accommodates "show don't tell"
+    - (not demonstrated)
+      - in process knowledge base updates
+      - entire performance recorded and editable
   - mechanics
+    - implementation
+      - high level
+        - frontend: built on openDAW
+        - backend
+          - node server managing agents
+          - knowledge base
+        - external services
+          - claude: haiku LLM
+          - JAV: system one / decision model
+      - critical aspects
+        - host environment (DAW)
+          - programmatic DAW API
+          - observable change bus
+        - tiered, prioritized direction execution
+          - instant: code
+          - quick: decision model
+          - slow: thinking LLM model
   - theory deep dive: gulfs, semantic and articulatory distance, direct engagement, schneiderman's principles
+    - interaction theories?
+      - demonstrational interaction
+      - mixed initiative
+      - DM
+      - maleable interfaces
+    - gulfs
+      - envisioning
+      - execution
+      - evaluation
+    - 
 - Limitations
+  - there is no good way to explore the capabilities of the system
+  - direction reuse is low
+    - but how much does this matter?
   - knowledge base speed ups and quality of output
   - gulf of evaluation when multiple changes land at the same time
   - metaphor breakdown
   - only works with openDAW
   - "The theory's own limits: an agent is an intermediary, and Hutchins et al. warn against interfaces that only do what we already can"
+    - #ASK this is only doing "what we already can" in a narrow sense. We cannot make changes as fast sa the agents make them. The fact that each individual change can be made without this system is besides the point. Further, we can't already delegate decisions about what action to take. That's part of the core contribution claim here. The system can translate intent/desire into actions. For some user the desired actions are unknown, for others the translation of intent into action takes time.
 - Future Work
   - planned evaluation
   - other work
+    - additional inputs and controls
+    - shared/distributed control
+    - digetic direction (?) / in project direction
+      - agents reacting to the musical output
+      - getting direction from unintentional inputs
+    - knowledge base
+      - artists releasing their own knowledge base
+        - bridges gap between plugins/instruments/sample packs and stems
+        - similarly artists can expand what a released work is. from a closed artifact to an open generative one
 - Conclusion
-  - general imporvements offered by the system
+  - abstract contributions offered by the system
     - add a mechanism for analytical creativity, that supports generative creativity
     - 
 
 ## TODO
+
+### find a home for these
+- use cases
+  - communal creation
+  - dynmic DAW use when hands aren't available (playing a guitar. verbally give directions)
 
 ## Notes
 
