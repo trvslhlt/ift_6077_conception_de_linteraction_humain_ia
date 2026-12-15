@@ -1,0 +1,34 @@
+%% The three speeds (Section 3.4), in TakeDo's team-view style: light panels with a member's colour on the left
+%% edge, a direction as a coloured chip. Colours from takedo/page/TakeDoPanel.tsx (MemberColors) and
+%% takedo/shared/protocol.ts (DirectionColors).
+\definecolor{tdpanel}{HTML}{E6E9EC}
+\definecolor{tdline}{HTML}{C3C9CF}
+\definecolor{tdink}{HTML}{16191D}
+\definecolor{tdmuted}{HTML}{5A6570}
+\definecolor{tdcode}{HTML}{8FD18F}
+\definecolor{tdjev}{HTML}{7FB0FF}
+\definecolor{tdagent}{HTML}{E8C468}
+\definecolor{tddir}{HTML}{4DD4FF}
+\begin{tikzpicture}[font=\sffamily\small, >={Stealth[length=5pt]},
+    panel/.style={draw=tdline, fill=tdpanel, rounded corners=3pt, minimum width=6.2cm, minimum height=1.05cm,
+      text width=5.7cm, align=left, inner xsep=8pt},
+    chip/.style={fill=#1, rounded corners=2pt, text=tdink, font=\sffamily\footnotesize\bfseries, inner sep=3pt},
+    note/.style={text=tdmuted, font=\sffamily\scriptsize},
+    flow/.style={->, draw=tdmuted, line width=0.7pt}]
+  \node[chip=tddir] (dir) at (0, 0) {``evolve into dnb''};
+  \node[note, right=4pt of dir] {a direction};
+  \foreach \y/\c/\name/\speed/\what [count=\i] in {
+      -1.25/tdcode/Plain code/{$\approx$0.1\,s}/{half-time, saved styles, slider moves, sound switches},
+      -2.55/tdjev/Decision model (Jev)/{picks from fixed options}/{routine mix and effect directions},
+      -3.85/tdagent/Agents (Claude Haiku)/{seconds to tens of seconds}/{everything else: they write and run short programs}} {
+    \node[panel] (p\i) at (0, \y) {\textbf{\name}\hfill{\color{tdmuted}\scriptsize\speed}\\[-1pt]{\color{tdmuted}\scriptsize\what}};
+    \fill[\c] ([xshift=0.4pt, yshift=-0.4pt]p\i.north west) rectangle ([xshift=3.2pt, yshift=0.4pt]p\i.south west);
+  }
+  \draw[flow] (dir.south) -- (p1.north) node[midway, right, note] {fastest path that can handle it};
+  \draw[flow] (p1.south) -- (p2.north) node[midway, right, note] {if code can't};
+  \draw[flow] (p2.south) -- (p3.north) node[midway, right, note] {if no option fits};
+  \node[panel, minimum height=0.8cm, text width=5.7cm] (q) at (0, -5.25)
+    {\textbf{One queue}\hfill{\color{tdmuted}\scriptsize every edit lands on a bar}\\[-1pt]
+     {\color{tdmuted}\scriptsize tagged with its direction, so \ding{55}\ undoes exactly that work}};
+  \foreach \i in {1, 2, 3} {\draw[flow] (p\i.east) -- ++(0.35, 0) |- (q.east);}
+\end{tikzpicture}

@@ -7,6 +7,8 @@
 
 \usepackage{pifont}
 \usepackage{subcaption}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
 \newcommand{\topic}[1]{#1}  %% topic sentences; \textbf{#1} to see them
 \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
 
@@ -159,8 +161,8 @@ Audio software gives precise control over many production operations, but only t
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\columnwidth]{figures/three_speeds.png}
-  \caption{The three speeds.}
+  \input{figures/three_speeds.tikz}
+  \caption{The three speeds. Each direction goes to the fastest path that can handle it.}
   \label{fig:speeds}
 \end{figure}
 
