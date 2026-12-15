@@ -67,7 +67,7 @@ Audio software gives precise control over many production operations, but only t
 
 ### 3.1 A session
 
-*Figure 1 (two columns): (a) openDAW's own view and (b) TakeDo's view of the same song, one click apart, during playback. [TODO screenshot]*
+*Figure 1 (two columns): (a) openDAW's own view and (b) TakeDo's view of the same song, one click apart, during playback.*
 
 **A session starts from an existing project.** Here the producer opens an arrangement of a Bach piece with a walking bass that is switched off. The TakeDo chat asks for a mode. *Compose* changes anything at once. *Perform* glides every change in and never deletes anything. We describe Perform. Playback starts and runs for the whole session.
 
@@ -91,7 +91,7 @@ Audio software gives precise control over many production operations, but only t
 
 ### 3.2 Directions as objects
 
-*Figure 2 (one column, zoomed): a direction's card in the chat, and its controls in a team member's panel. [TODO screenshot]*
+*Figure 2 (one column, zoomed): a direction's card in the chat, and its controls in a team member's panel.*
 
 **Each direction becomes a card.** The card sits in the chat. It shows the direction in the producer's words, the agents' short reply, and the changes that are planned, in progress and completed. The card reads "working…" while its work lands, and it has a colour of its own. Its controls appear in the panel of the team member who made them (Section 3.6), tagged with the same colour. The card has two buttons. ✓ accepts the work and removes its controls. ✗ rejects it, even halfway. The producer can also modify the work, with its controls or by hand in openDAW. In Perform mode, ✗ glides the sound back; it never cuts to silence. Each card is separate: ✗ on one leaves the others alone. Like DirectGPT [masson2024directgpt] and Malleable Prompting [zhang2026widgets], TakeDo keeps each request on screen as an object with its own state, not as a line of text that scrolls away.
 
@@ -112,7 +112,7 @@ Audio software gives precise control over many production operations, but only t
 
 ### 3.4 Three speeds
 
-*Figure 3 (one column): the three speeds. [TODO: reuse three_speeds.png from the proposal]*
+*Figure 3 (one column): the three speeds.*
 
 **Language models are slow, so TakeDo uses them last.** Each direction goes to the fastest path that can handle it:
 1. **Plain code.** Known steps run as code: half-time, a style from a saved template, a slider move, a sound switch. The first edit of a style change lands in about 0.1 s. A bass line written by code from the song's chords takes 15.8 s; written by a model note by note, it took 75 s.
@@ -131,9 +131,9 @@ Audio software gives precise control over many production operations, but only t
 
 ## 4 Discussion: the gulfs, through agents
 
-**Continuous playback narrows the gulf of evaluation.** Hutchins et al. say this gulf is bridged when the output is "readily perceived, interpreted, and evaluated" [hutchins1985direct, p. 318]. For sound, the output is heard only while it plays. A turn-based assistant stops playback for every request. The producer then judges the result against a version they only remember. Norman names this cost: when a change is delayed, "the resulting delay can severely impede the process of evaluation, for the user may no longer remember the details of the intentions" [norman1986cognitive, p. 41 **(check page)**]. In TakeDo, the producer hears each change on the next bar, next to what they just heard.
+**Continuous playback narrows the gulf of evaluation.** Hutchins et al. say this gulf is bridged when the output is "readily perceived, interpreted, and evaluated" [hutchins1985direct, p. 318]. For sound, the output is heard only while it plays. A turn-based assistant stops playback for every request. The producer then judges the result against a version they only remember. Norman names this cost: when a change is delayed, "the resulting delay can severely impede the process of evaluation, for the user may no longer remember the details of the intentions" [norman1986cognitive, p. 41]. In TakeDo, the producer hears each change on the next bar, next to what they just heard.
 
-**But several agents at once make evaluation harder.** Norman already saw that "real activity does not progress as a simple sequence of stages", and that a person watching "a complex, ongoing operation" reacts to what they see [norman1986cognitive, pp. 41–42 **(check pages)**]. A producer directing agents is in this position, with one difference. The changes were not made by the producer's own hand. Several land at once. And all of them are heard as one mix. Before judging a change, the producer must first work out which direction made it. The theory has no name for this step. We call it *attribution*. Cards help, because each owns its changes. They do not solve it.
+**But several agents at once make evaluation harder.** Norman already saw that "real activity does not progress as a simple sequence of stages", and that a person watching "a complex, ongoing operation" reacts to what they see [norman1986cognitive, p. 42]. A producer directing agents is in this position, with one difference. The changes were not made by the producer's own hand. Several land at once. And all of them are heard as one mix. Before judging a change, the producer must first work out which direction made it. The theory has no name for this step. We call it *attribution*. Cards help, because each owns its changes. They do not solve it.
 
 **Directions narrow the gulf of execution.** Hutchins et al. say this gulf is bridged "by making the commands and mechanisms of the system match the thoughts and goals of the user" [hutchins1985direct, p. 318]. A direction states the goal, not the settings. This shortens semantic distance. Directions also take the form producers already use with engineers and players. This shortens *articulatory distance*, the gap between the form of an input and its meaning [hutchins1985direct, p. 322]. Hutchins et al. give a musical example. A piano is more direct than a violin for playing a note. But for playing a piece well, "the directness of the interfaces can change" [hutchins1985direct, pp. 328–329]. In the same way, a DAW fader is direct for setting one value, and indirect for "make the chorus lift."
 
@@ -141,7 +141,7 @@ Audio software gives precise control over many production operations, but only t
 
 **An agent is a go-between, but its work can be made direct again.** Hutchins et al. describe *direct engagement* as "a feeling of involvement directly with a world of objects rather than of communication with an intermediary" [hutchins1985direct, p. 332]. Agents are an intermediary, and the text box is communication. TakeDo does not hide this. Instead, it turns the agents' work into an object (the card) and hands back instruments (the controls). After a direction is given, the producer works on it directly again.
 
-**Because ✗ is cheap, TakeDo acts first and asks later.** Horvitz asks agents to weigh "costs, benefits, and uncertainties" before acting. He also asks for "efficient means … to directly invoke or terminate" a service, and for "natural gestures for rejecting" it [horvitz1999principles, pp. 159–160]. TakeDo follows these last two: ✗ is one gesture that stops and undoes. It departs from another rule. Horvitz suggests "doing less" when unsure, to avoid "costly undoing." TakeDo acts at once instead, because its undoing is not costly: ✗ glides the sound back without stopping it. Asking first would stop the flow. Shneiderman made the same point from the user's side: "easy reversibility reduces user anxiety about making mistakes" [shneiderman1983direct, p. 58 **(check page)**].
+**Because ✗ is cheap, TakeDo acts first and asks later.** Horvitz asks agents to weigh "costs, benefits, and uncertainties" before acting. He also asks for "efficient means … to directly invoke or terminate" a service, and for "natural gestures for rejecting" it [horvitz1999principles, pp. 159–160]. TakeDo follows these last two: ✗ is one gesture that stops and undoes. It departs from another rule. Horvitz suggests "doing less" when unsure, to avoid "costly undoing." TakeDo acts at once instead, because its undoing is not costly: ✗ glides the sound back without stopping it. Asking first would stop the flow. Shneiderman made the same point from the user's side: "easy reversibility reduces user anxiety about making mistakes" [shneiderman1983direct, p. 59].
 
 **Showing works with the same object.** When the producer moves a control and asks for "more like that", the hand movement is a demonstration [myers1992demonstrational]. TakeDo makes something similar, not a copy. Myers warns that "any system that guesses will sometimes be wrong", and that users need to see what was guessed [cypher1993watch]. The card's reply and the sound itself are that feedback; ✗ is the way out.
 
