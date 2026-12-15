@@ -31,7 +31,9 @@ const ControlReplyMs = 15000
 
 const browser = await chromium.launch({args: ["--autoplay-policy=no-user-gesture-required"]})
 // A scenario may set a smaller window (viewport: [width, height]), as a laptop shows the studio.
-const page = await (await browser.newContext({viewport: scenario.viewport === undefined ? {width: 1440, height: 900} : {width: scenario.viewport[0], height: scenario.viewport[1]}})).newPage()
+// "scale": 2 takes screenshots at twice the pixels (the report's figures).
+const page = await (await browser.newContext({viewport: scenario.viewport === undefined ? {width: 1440, height: 900} : {width: scenario.viewport[0], height: scenario.viewport[1]},
+    deviceScaleFactor: scenario.scale ?? 1})).newPage()
 page.setDefaultTimeout(60000)
 const problems = []
 page.on("pageerror", error => problems.push(`pageerror: ${error.message}`))
@@ -229,6 +231,13 @@ try {
             run.watched = [...run.watched ?? [], {ref: step.watch, values}]
             run.messages.push({text, watch: step.watch, replyMs: 0, settledMs: 0, settled: true, replies: []})
             console.log(`> ${text}`)
+            continue
+        }
+        if (step.toggle === true) {
+            // The robot button: closes TakeDo's team view onto openDAW's own, or opens it again ({"toggle": true}).
+            await page.getByTestId("takedo-toggle").click()
+            await page.waitForTimeout(1000)
+            console.log("> (toggled the team view)")
             continue
         }
         if (step.screenshot !== undefined) {

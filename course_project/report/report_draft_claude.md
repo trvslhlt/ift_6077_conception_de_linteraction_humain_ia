@@ -2,7 +2,7 @@
 
 Claude's draft, version 2 (2026-12-14), revised against the full assignment and its grading criteria. Citations are bib keys in `final_report/references.bib`, written `[key]`. **[TODO]** marks something only the author can supply or check. Figures are placeholders. Notes for the author are at the end.
 
-**Terms used throughout (keep them fixed):** *producer* (the person using TakeDo); *direction* (a request in words); *card* (the panel item for one direction); *control* (a dial, switch, choice or button on a card); *agents* (the AI programs that carry out directions); *project* (the producer's openDAW song).
+**Terms used throughout (keep them fixed):** *producer* (the person using TakeDo); *direction* (a request in words); *card* (the chat item for one direction); *control* (a slider, knob, switch, choice or button); *agents* (the AI programs that carry out directions); *project* (the producer's openDAW song).
 
 ---
 
@@ -67,15 +67,15 @@ Audio software gives precise control over many production operations, but only t
 
 ### 3.1 A session
 
-*Figure 1 (two columns): TakeDo beside openDAW during playback. [TODO screenshot]*
+*Figure 1 (two columns): (a) openDAW's own view and (b) TakeDo's view of the same song, one click apart, during playback. [TODO screenshot]*
 
 **A session starts from an existing project.** Here the producer opens an arrangement of a Bach piece with a walking bass that is switched off. The TakeDo chat asks for a mode. *Compose* changes anything at once. *Perform* glides every change in and never deletes anything. We describe Perform. Playback starts and runs for the whole session.
 
-**The agents first study the project and offer controls.** They list the parts and suggest starting points: a tempo slider, a switch for each part that is off, an EQ. The producer's first action is a click, not a request. The bass switch brings in the walking bass at once.
+**The agents first study the project and offer controls.** They list the parts and suggest starting points: a tempo dial, a switch for each part that is off, an EQ. The producer's first action is a click, not a request. The bass switch brings in the walking bass at once.
 
 **The producer gives a musical direction.** "Half-time main melody." From the next bar, the melody plays at half speed with the same notes. No AI model was needed; plain code did it.
 
-**The producer changes the style.** "Evolve into dnb." The first change arrives in about a tenth of a second. Over four bars, a new drum kit, bass and keyboard come in one at a time, and the tempo climbs from 136 to about 170. The melody and harmony stay. A card for the direction appears, with a slider labelled "DnB".
+**The producer changes the style.** "Evolve into dnb." The first change arrives in about a tenth of a second. Over four bars, a new drum kit, bass and keyboard come in one at a time, and the tempo climbs from 136 to about 170. The melody and harmony stay. A card for the direction appears in the chat, and a slider from "before" to "dnb" appears in the team lead's panel (Figure 1b).
 
 **The producer sets how far.** Moving the slider to the middle blends the old song with the drum-and-bass version, at once. A big change can be applied in part, by hand.
 
@@ -91,11 +91,11 @@ Audio software gives precise control over many production operations, but only t
 
 ### 3.2 Directions as objects
 
-*Figure 2 (one column, zoomed): one card: the direction, its reply, its slider, ✓ and ✗. [TODO screenshot]*
+*Figure 2 (one column, zoomed): a direction's card in the chat, and its controls in a team member's panel. [TODO screenshot]*
 
-**Each direction becomes a card.** The card sits in the chat. It shows the direction in the producer's words, the agents' short reply, and the changes that are planned, in progress and completed. A dashed border shows that its work is still landing. The card has two buttons. ✓ accepts the work and removes the card's controls. ✗ rejects it, even halfway. The producer can also modify the work, with the card's controls or by hand in openDAW. In Perform mode, ✗ glides the sound back; it never cuts to silence. Each card is separate: ✗ on one leaves the others alone. Like DirectGPT [masson2024directgpt] and Malleable Prompting [zhang2026widgets], TakeDo keeps each request on screen as an object with its own state, not as a line of text that scrolls away.
+**Each direction becomes a card.** The card sits in the chat. It shows the direction in the producer's words, the agents' short reply, and the changes that are planned, in progress and completed. The card reads "working…" while its work lands, and it has a colour of its own. Its controls appear in the panel of the team member who made them (Section 3.6), tagged with the same colour. The card has two buttons. ✓ accepts the work and removes its controls. ✗ rejects it, even halfway. The producer can also modify the work, with its controls or by hand in openDAW. In Perform mode, ✗ glides the sound back; it never cuts to silence. Each card is separate: ✗ on one leaves the others alone. Like DirectGPT [masson2024directgpt] and Malleable Prompting [zhang2026widgets], TakeDo keeps each request on screen as an object with its own state, not as a line of text that scrolls away.
 
-**A card can carry controls made for its direction.** There are four kinds. A *slider* moves between two ends named in the producer's words ("original" to "drum and bass"). A *switch* turns something on or off (a part, half-time). A *choice* picks among a few named options (sounds, sections). A *button* fires a one-time event (a fill, a drop). The producer can also ask for a control over chosen settings ("give me a knob for the reverb"). This follows DynaVis [vaithilingam2024dynavis] and AniMate [bourgault2025motionblocks], which add controls after a request. Words are poor at amounts ("a bit more", "not that much") [zhang2026widgets]; a slider is not.
+**A card can carry controls made for its direction.** There are five kinds. A *slider* moves between two ends named in words ("before" to "dnb"). A *knob* sets one of a device's settings, such as a crusher's crunch (Figure 2). A *switch* turns something on or off (a part, half-time). A *choice* picks among a few named options (sounds, sections). A *button* fires a one-time event (a fill, a drop). The producer can also ask for a control over chosen settings ("give me a knob for the reverb"). This follows DynaVis [vaithilingam2024dynavis] and AniMate [bourgault2025motionblocks], which add controls after a request. Words are poor at amounts ("a bit more", "not that much") [zhang2026widgets]; a slider is not.
 
 **Once a direction's work has landed, its slider needs no AI.** TakeDo saves the project before and after the direction. The slider blends between the two. Values glide and parts cross-fade as the hand moves. This keeps the slider fast enough to play, since a performer expects sound to follow a gesture within about 10 ms [wessel2001intimate].
 
@@ -127,7 +127,7 @@ Audio software gives precise control over many production operations, but only t
 
 ### 3.6 How it is built
 
-**TakeDo runs in the browser beside openDAW.** We changed openDAW so the page can read and edit the project. A Node server runs the agents (Claude Haiku), the Jev routing and the saved knowledge. Every agent edit passes through one queue. The queue places each edit on a bar, records which direction it belongs to (so ✗ can undo exactly that work), and lets the producer's hand win over the agents on any control.
+**TakeDo runs inside openDAW's page.** A button switches between openDAW's own view and TakeDo's, which keeps openDAW's transport in reach. TakeDo's view has three columns: the activity, the team and the chat. The team has a panel for each agent. A team lead plans each direction and hands its parts to members for notes (composer), playing (performer), sound (sound designer), balance (mix engineer), time and form (conductor), and parts coming in and out (arranger). We changed openDAW so the page can read and edit the project. A Node server runs the agents (Claude Haiku), the Jev routing and the saved knowledge. Every agent edit passes through one queue. The queue places each edit on a bar, records which direction it belongs to (so ✗ can undo exactly that work), and lets the producer's hand win over the agents on any control.
 
 ## 4 Discussion: the gulfs, through agents
 
@@ -137,7 +137,7 @@ Audio software gives precise control over many production operations, but only t
 
 **Directions narrow the gulf of execution.** Hutchins et al. say this gulf is bridged "by making the commands and mechanisms of the system match the thoughts and goals of the user" [hutchins1985direct, p. 318]. A direction states the goal, not the settings. This shortens semantic distance. Directions also take the form producers already use with engineers and players. This shortens *articulatory distance*, the gap between the form of an input and its meaning [hutchins1985direct, p. 322]. Hutchins et al. give a musical example. A piano is more direct than a violin for playing a note. But for playing a piece well, "the directness of the interfaces can change" [hutchins1985direct, pp. 328–329]. In the same way, a DAW fader is direct for setting one value, and indirect for "make the chorus lift."
 
-**Words alone leave part of the gulf open.** Words are weak at amounts [zhang2026widgets], and at qualities that are hard to name [chung2023promptpaint; shi2025brickify]. The controls on a card fill this gap: the direction says what, the slider says how much. A gap remains before the first word, though. Users often do not know what to ask an AI for, a problem called the *gulf of envisioning* [subramonyam2024envisioning]. TakeDo's starting controls help a little.
+**Words alone leave part of the gulf open.** Words are weak at amounts [zhang2026widgets], and at qualities that are hard to name [chung2023promptpaint; shi2025brickify]. A direction's controls fill this gap: the direction says what, the slider says how much. A gap remains before the first word, though. Users often do not know what to ask an AI for, a problem called the *gulf of envisioning* [subramonyam2024envisioning]. TakeDo's starting controls help a little.
 
 **An agent is a go-between, but its work can be made direct again.** Hutchins et al. describe *direct engagement* as "a feeling of involvement directly with a world of objects rather than of communication with an intermediary" [hutchins1985direct, p. 332]. Agents are an intermediary, and the text box is communication. TakeDo does not hide this. Instead, it turns the agents' work into an object (the card) and hands back instruments (the controls). After a direction is given, the producer works on it directly again.
 
@@ -221,6 +221,6 @@ Comparing B and C isolates the effect of continuity. Comparing A with B and C sh
 - **The professor's warning about AI-written text.** The rubric says he will notice AI phrasing and will ignore what he can't read. This version uses short sentences and plain words, but it is still Claude's writing. Rewrite it in your own words before submitting; that is the safest way to meet the clarity criterion and his request.
 - **Length:** about 4,700 words with the table; probably 7–8 pages with three figures. Cut first: 3.5, the "Showing" paragraph in Section 4, and the second paragraph of 4.1.
 - **Checks before submitting:** the TODOs; the "(check page)" citations; the numbers (0.1 s, 15.8 s vs 75 s, 136 → ~170 BPM, 21 styles, 30 s+); Table 1's product rows (from vendor pages).
-- **Terms to keep fixed:** producer, direction, card, control (slider, switch, choice, button), agents, project.
+- **Terms to keep fixed:** producer, direction, card, control (slider, knob, switch, choice, button), agents, project.
 - **Interview decisions (2026-12-14)** still apply: two-level core claim; the platform idea as a Discussion subsection (4.1); direct manipulation deep, others brief; 3.5 short; three-condition study; Perform walkthrough.
 - **Also due with the grade:** a video demo (max 5 min) and the in-class demo, each graded out of 10.

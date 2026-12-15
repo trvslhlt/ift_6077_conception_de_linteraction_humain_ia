@@ -1,0 +1,21 @@
+{"//": "The report's figures (2026-12-14): the walkthrough's directions in Perform mode on demo_bach, the team view after them, a direction card while its work is landing, then openDAW's own view of the same song.",
+ "project": "demo_bach.odb", "mode": "perform", "viewport": [1440, 900], "scale": 2, "messages": [
+  {"wait_ms": 4000},
+  {"text": "half-time main melody"},
+  {"text": "evolve into dnb"},
+  {"control": "", "widget": "dial", "last": true, "value": 0.5},
+  {"wait_ms": 6000},
+  {"text": "add a warm background"},
+  {"text": "add a bit crusher on master"},
+  {"wait_ms": 4000},
+  {"screenshot": "team", "whole": true},
+  {"text": "now go to jazz", "no_settle": true},
+  {"wait_ms": 5000},
+  {"screenshot": "landing", "whole": true},
+  {"wait_ms": 30000},
+  {"toggle": true},
+  {"screenshot": "opendaw", "whole": true},
+  {"toggle": true},
+  {"screenshot": "after", "whole": true}
+ ]
+}
